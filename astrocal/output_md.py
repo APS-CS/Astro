@@ -21,13 +21,16 @@ def table_row(cells: Sequence[str]) -> str:
     return "| " + " | ".join(cells) + " |"
 
 
-NOTES_GEO = [
-    "† Names and boundaries follow Natural Earth, which draws de facto boundaries "
-    "as a stated policy. Inclusion does not imply a position on sovereignty.",
-    "Lunar eclipse visibility ignores the difference between geodetic and geocentric "
-    "latitude (at most about 0.2°).",
-    "Country boundaries are accurate to about 1 km.",
-]
+NOTE_DAGGER = ("† Names and boundaries follow Natural Earth, which draws de facto "
+               "boundaries as a stated policy. Inclusion does not imply a position on "
+               "sovereignty.")
+NOTE_CENTRAL_LINE = ("Countries are determined from the central line only. The path of "
+                     "totality is typically 100–300 km wide, so countries reached only by "
+                     "the edge of the path are not listed, and territories narrower than "
+                     "about 5 km along the line may be missed.")
+NOTE_LATITUDE = ("Lunar eclipse visibility ignores the difference between geodetic and "
+                 "geocentric latitude (at most about 0.2°).")
+NOTE_BOUNDARIES = "Country boundaries are accurate to about 1 km."
 
 
 def header_lines(year: int, events: List[Event], generated: _dt.datetime,
@@ -80,9 +83,15 @@ def eclipse_lines(events: List[Event]) -> List[str]:
         if info.central_line:
             start, end = info.central_line
             lines.append(f"- Central line: {_clock(start)}–{_clock(end)} UTC")
-        if info.non_central:
+        if info.non_central and info.maximum_near is not None:
+            lines.append(f"- Non-central total eclipse; maximum near {info.maximum_near}")
+        elif info.non_central:
             kind = e.text.split()[0].lower()  # "total", "annular" or "hybrid"
             lines.append(f"- Non-central {kind} eclipse: the central line misses the Earth")
+        if info.path is not None:
+            lines.append(f"- Path: {' → '.join(info.path) or 'none'}")
+            lines.append(f"- Countries: {', '.join(t for _, t in info.path_countries) or 'none'}")
+            lines.append(f"- Seas: {', '.join(info.path_seas) or 'none'}")
         if info.visible_from is not None:
             names = ", ".join(text for _, text in info.visible_from) or "no country"
             lines.append(f"- Totality visible from: {names}")
@@ -90,11 +99,23 @@ def eclipse_lines(events: List[Event]) -> List[str]:
 
 
 def footer_lines(events: List[Event]) -> List[str]:
-    """Everything after the table: the Eclipses section and, when countries
-    are listed, the notes that explain them."""
+    """Everything after the table: the Eclipses section, then the notes that
+    explain what it shows, each once."""
+    infos = [e.eclipse for e in events if e.eclipse is not None]
+    solar = any(i.path is not None or i.maximum_near is not None for i in infos)
+    lunar = any(i.visible_from is not None for i in infos)
+    notes = []
+    if solar or lunar:
+        notes.append(NOTE_DAGGER)
+    if solar:
+        notes.append(NOTE_CENTRAL_LINE)
+    if lunar:
+        notes.append(NOTE_LATITUDE)
+    if solar or lunar:
+        notes.append(NOTE_BOUNDARIES)
     lines = eclipse_lines(events)
-    if any(e.eclipse is not None and e.eclipse.visible_from is not None for e in events):
-        lines += ["", "## Notes", *(f"- {note}" for note in NOTES_GEO)]
+    if notes:
+        lines += ["", "## Notes", *(f"- {note}" for note in notes)]
     return lines
 
 

@@ -160,6 +160,78 @@ class DirectionTest(unittest.TestCase):
         self.assertIsNone(geo.direction([(6.4, 6.4)], Polygon([ring(*box(0, 0, 10, 10))])))
 
 
+def sea_feature(name, coords):
+    return {"type": "Feature", "properties": {"name": name},
+            "geometry": {"type": "Polygon", "coordinates": coords}}
+
+
+class SeaTest(unittest.TestCase):
+    def setUp(self):
+        land = collection(feature([box(0, 0, 10, 10)], ADM0_A3="LND", ADMIN="Land",
+                                  SOVEREIGNT="Land"))
+        # Distances are measured to vertices, so the polar sea gets one vertex
+        # per degree along its edge at 180°.
+        polar = ([[170, 70]] + [[180, lat] for lat in range(70, 81)] + [[170, 80], [170, 70]])
+        seas = collection(sea_feature("BIG OCEAN", [box(-60, -60, 60, 60), box(-1, -1, 11, 11)]),
+                          sea_feature("Small Bay", [box(20, 20, 25, 25)]),
+                          sea_feature(None, [box(70, 0, 75, 5)]),
+                          sea_feature("Polar Sea", [polar]))
+        self.countries = geo.load_countries(land, "test")
+        self.seas = geo.load_seas(seas, "test")
+
+    def place(self, lon, lat):
+        return geo.classify(self.countries, self.seas, lon, lat)
+
+    def test_names(self):
+        self.assertEqual([s.name for s in self.seas], ["Big Ocean", "Small Bay", "Polar Sea"])
+        self.assertEqual(geo.sea_name("Gulf of Olen‘k"), "Gulf of Olen‘k")
+
+    def test_land_then_smallest_sea(self):
+        self.assertEqual(self.place(5, 5), geo.Place("country", "Land", "LND"))
+        self.assertEqual(self.place(22, 22), geo.Place("sea", "Small Bay"))   # inside both seas
+        self.assertEqual(self.place(40, 0), geo.Place("sea", "Big Ocean"))
+
+    def test_open_ocean(self):
+        # Inside the ocean's hole but not on land, near the hole's corner.
+        self.assertEqual(self.place(10.5, 10.5).name, "open ocean (near Big Ocean)")
+        self.assertEqual(self.place(72, 2), geo.Place("open ocean", "open ocean"))  # unnamed skipped
+        self.assertEqual(self.place(-120, 0).name, "open ocean")                    # far from all
+
+    def test_nearest_sea_across_180_and_near_the_pole(self):
+        sea, km = geo.nearest_sea(self.seas, -178, 75)          # 2° east of 180
+        self.assertEqual(sea.name, "Polar Sea")
+        self.assertLess(km, 70)
+        # At 80° N, 400 km is about 20° of longitude: beyond a plain 5° margin.
+        sea, km = geo.nearest_sea(self.seas, 160, 80)
+        self.assertEqual(sea.name, "Polar Sea")
+        self.assertLess(km, 500)
+
+    def test_distance(self):
+        self.assertAlmostEqual(geo.distance_km(0, 0, 1, 0), 111.19, delta=0.05)
+        self.assertAlmostEqual(geo.distance_km(179.5, 0, -179.5, 0), 111.19, delta=0.05)
+
+
+class PathTest(unittest.TestCase):
+    LAND = geo.Place("country", "Land", "LND")
+    SEA = geo.Place("sea", "Sea")
+    GAP = geo.Place("open ocean", "open ocean (near Sea)")
+
+    def test_coastal_gaps_are_dropped_and_neighbours_merged(self):
+        runs = [(self.LAND, 300), (self.GAP, 3), (self.LAND, 50), (self.GAP, 10), (self.SEA, 400)]
+        self.assertEqual(eclipse_geo.drop_coastal_gaps(runs), [self.LAND, self.SEA])
+
+    def test_long_open_ocean_and_path_ends_are_kept(self):
+        runs = [(self.GAP, 3), (self.SEA, 100), (self.GAP, 400), (self.LAND, 20), (self.GAP, 2)]
+        self.assertEqual(eclipse_geo.drop_coastal_gaps(runs),
+                         [self.GAP, self.SEA, self.GAP, self.LAND, self.GAP])
+
+    def test_runs(self):
+        pts = [eclipse_geo.LinePoint(0, True, lon, 0) for lon in (0, 1, 2, 3)]
+        runs = eclipse_geo.place_runs(pts, [self.SEA, self.SEA, self.LAND, self.LAND])
+        self.assertEqual([p for p, _ in runs], [self.SEA, self.LAND])
+        self.assertAlmostEqual(runs[0][1], 2 * 111.19, delta=0.2)   # to the first land point
+
+
 class LunarVisibilityTest(unittest.TestCase):
     SQUARE = Polygon([ring(*box(0, 0, 10, 10))])
 

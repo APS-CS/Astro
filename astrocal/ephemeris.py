@@ -78,6 +78,13 @@ def moon_equatorial(jd: float) -> Tuple[float, float, float]:
     return xx[0], xx[1], xx[2]
 
 
+def eclipse_central_point(jd: float) -> Tuple[int, float, float]:
+    """Flags and geographic longitude and latitude of a solar eclipse's central
+    line (or point of maximum when non-central). Return order verified in phase 0."""
+    flags, geopos, _ = swe.sol_eclipse_where(jd, swe.FLG_MOSEPH)
+    return flags, geopos[0], geopos[1]
+
+
 def sidereal_hours(jd: float) -> float:
     """Greenwich apparent sidereal time in hours (apparent: verified in phase 0)."""
     return swe.sidtime(jd)

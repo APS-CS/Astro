@@ -85,7 +85,7 @@ def year_events(year: int, geodata: Optional[geo.GeoData] = None) -> List[ev.Eve
     """The calendar year's events, computed over the year's whole search window,
     with the countries added to total lunar eclipses when geodata is given."""
     events = ev.in_year(ev.all_events(ev.build_grid(year), year), year)
-    return eclipse_geo.add_geography(events, geodata.countries) if geodata else events
+    return eclipse_geo.add_geography(events, geodata) if geodata else events
 
 
 def _write_new(out: Path, name: str, text: str) -> int:

@@ -121,6 +121,7 @@ td:first-child, td:last-child { white-space: nowrap; font-variant-numeric: tabul
 .eclipse .wide-cell { grid-column: 1 / -1; }
 .places { columns: 15rem; column-gap: 28px; margin: 2px 0 0; padding-left: 18px; }
 .places li { break-inside: avoid; }
+.eclipse .path { line-height: 1.7; }
 .notes h3 { margin: 24px 0 8px; font-size: 1.1rem; }
 .notes ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 0.9rem; }
 details { margin-top: 18px; }
@@ -243,20 +244,26 @@ _SCRIPT = r"""
   // listing countries spans the full width, with the countries in columns.
   // (Natural Earth names contain no commas; a comma would only split the
   // display here, never the copied text.)
+  const LIST_ITEMS = ["Totality visible from", "Countries", "Seas"];
   const eclipseCard = ({ title: heading, items }) => {
     const [type, when] = heading.split(" — ");
     const card = element("article", undefined, "eclipse");
     const list = element("dl");
     items.forEach((item) => {
       const cut = item.indexOf(": ");
+      const key = item.slice(0, cut);
+      const value = item.slice(cut + 2);
       if (cut < 0) {
         list.append(element("dd", item, "note"));
-      } else if (item.startsWith("Totality visible from: ")) {
+      } else if (LIST_ITEMS.includes(key) && value !== "none") {
         const places = element("ul", undefined, "places");
-        item.slice(cut + 2).split(", ").forEach((place) => places.append(element("li", place)));
+        value.split(", ").forEach((place) => places.append(element("li", place)));
         const cell = element("dd", undefined, "wide-cell");
         cell.append(places);
-        list.append(element("dt", item.slice(0, cut), "wide-cell"), cell);
+        list.append(element("dt", key, "wide-cell"), cell);
+        card.classList.add("wide");
+      } else if (key === "Path") {
+        list.append(element("dt", key, "wide-cell"), element("dd", value, "wide-cell path"));
         card.classList.add("wide");
       } else {
         list.append(element("dt", item.slice(0, cut)), element("dd", item.slice(cut + 2)));

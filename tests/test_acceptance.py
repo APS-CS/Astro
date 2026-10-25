@@ -46,6 +46,52 @@ class LunarEclipseAcceptanceTest(unittest.TestCase):
         self.assertIn("SWZ", seen)
 
 
+def solar(date):
+    """The solar eclipse on date, with geography added."""
+    year = int(date[:4])
+    for e in ev.eclipses(year_start_jd(year), year_start_jd(year + 1)):
+        if e.eclipse.solar and format_utc(jd_to_minute(e.jd)).startswith(date):
+            return eclipse_geo.add_geography([e], geodata())[0]
+    raise AssertionError(f"no solar eclipse on {date}")
+
+
+@unittest.skipUnless(HAVE_DATA, "Natural Earth files not in data/")
+class SolarEclipseAcceptanceTest(unittest.TestCase):
+    def test_2026_08_12_greenland_and_spain_on_the_central_line(self):
+        # The specification also named Iceland, but the central line passes
+        # some 34 km west of it: Iceland lies in the path of totality, not on
+        # its central line, which is all this program follows (decided in
+        # phase 5).
+        e = solar("2026-08-12")
+        codes = [code for code, _ in e.eclipse.path_countries]
+        self.assertIn("GRL", codes)
+        self.assertIn("ESP", codes)
+        self.assertNotIn("ISL", codes)
+        iceland = [c for c in geodata().countries if c.code == "ISL"][0]
+        closest = min(geo.distance_km(p.lon, p.lat, x, y)
+                      for p in eclipse_geo.central_line(*e.eclipse.central_line)
+                      for x, y in iceland.main.vertices()
+                      if -27 < p.lon < -20 and 64 < p.lat < 67)
+        self.assertLess(closest, 50)
+
+    def test_known_paths(self):
+        cases = {"2024-04-08": {"MEX", "USA", "CAN"},
+                 "2023-04-20": {"AUS", "TLS", "IDN"},    # hybrid: the total part only
+                 "2027-08-02": {"MAR", "DZA", "TUN", "LBY", "EGY", "SAU", "YEM", "SOM"}}
+        for date, expected in cases.items():
+            codes = {code for code, _ in solar(date).eclipse.path_countries}
+            self.assertEqual(codes, expected, date)
+
+    def test_paths_have_no_short_coastal_gaps(self):
+        e = solar("2026-08-12")
+        self.assertEqual(e.eclipse.path[0], "Russia (northern)")
+        self.assertEqual(e.eclipse.path_seas[-1], "Mediterranean Sea")
+        self.assertNotIn("open ocean (near Greenland Sea)", e.eclipse.path)
+
+    def test_non_central_total_eclipse(self):
+        self.assertEqual(solar("2043-04-09").eclipse.maximum_near, "Russia")
+
+
 @unittest.skipUnless(HAVE_DATA, "Natural Earth files not in data/")
 class CountryDataAcceptanceTest(unittest.TestCase):
     def test_names_and_codes(self):

@@ -50,6 +50,11 @@ class EclipseInfo:
     non_central: bool = False                           # one of those without central line
     # Total lunar, with geodata: (ADM0_A3, text) per country seeing totality.
     visible_from: Optional[Tuple[Tuple[str, str], ...]] = None
+    # Total and hybrid solar, with geodata: places along the central line.
+    path: Optional[Tuple[str, ...]] = None
+    path_countries: Optional[Tuple[Tuple[str, str], ...]] = None  # (ADM0_A3, text)
+    path_seas: Optional[Tuple[str, ...]] = None
+    maximum_near: Optional[str] = None  # non-central total: place of maximum
 
 
 @dataclass(frozen=True)

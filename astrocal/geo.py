@@ -230,12 +230,27 @@ def _polygons(geometry, source: str) -> List[Polygon]:
 
 # --- countries --------------------------------------------------------------
 
+def _bbox(polygons: Sequence[Polygon]) -> Tuple[float, float, float, float]:
+    return (min(p.bbox[0] for p in polygons), min(p.bbox[1] for p in polygons),
+            max(p.bbox[2] for p in polygons), max(p.bbox[3] for p in polygons))
+
+
+def _in_bbox(bbox, lon: float, lat: float) -> bool:
+    return bbox[0] <= lon <= bbox[2] and bbox[1] <= lat <= bbox[3]
+
+
 @dataclass
 class Country:
     code: str                 # ADM0_A3 (ISO_A3 is -99 for e.g. France and Norway)
     name: str                 # display name, e.g. "Greenland (Denmark)", "Kosovo†"
     polygons: List[Polygon]
     main: Polygon             # largest polygon by area
+
+    def __post_init__(self):
+        self.bbox = _bbox(self.polygons)
+
+    def contains(self, lon: float, lat: float) -> bool:
+        return _in_bbox(self.bbox, lon, lat) and any(p.contains(lon, lat) for p in self.polygons)
 
 
 def display_name(admin, sovereign, kind) -> str:
@@ -271,9 +286,118 @@ def load_countries(raw: bytes, source: str) -> List[Country]:
 def country_at(countries: Sequence[Country], lon: float, lat: float) -> Optional[Country]:
     lon = normalize_lon(lon)
     for country in countries:
-        if any(p.contains(lon, lat) for p in country.polygons):
+        if country.contains(lon, lat):
             return country
     return None
+
+
+# --- seas -------------------------------------------------------------------
+
+EARTH_MEAN_RADIUS_KM = 6371.0
+OPEN_OCEAN_NEAR_KM = 500.0  # "open ocean (near X)" when X is at most this far
+NEAR_MARGIN_DEG = 5.0       # bounding-box margin for the nearest-sea search
+
+
+@dataclass
+class Sea:
+    name: str
+    polygons: List[Polygon]
+
+    def __post_init__(self):
+        self.bbox = _bbox(self.polygons)
+        # Overlapping seas: the smallest wins, measured on the largest outer ring.
+        self.area = max(p.area for p in self.polygons)
+
+    def contains(self, lon: float, lat: float) -> bool:
+        return _in_bbox(self.bbox, lon, lat) and any(p.contains(lon, lat) for p in self.polygons)
+
+
+def sea_name(value) -> str:
+    """Natural Earth's name, with all-capital names in title case (decided in
+    phase 4): 'SOUTHERN OCEAN' becomes 'Southern Ocean'."""
+    name = safe_name(value)
+    return name.title() if name.isupper() else name
+
+
+def load_seas(raw: bytes, source: str) -> List[Sea]:
+    """Named marine polygons; the unnamed ones are skipped (decided in phase 4)."""
+    features = _features(raw, source)
+    seas = []
+    for feature in features:
+        props = feature.get("properties") if isinstance(feature, dict) else None
+        if not isinstance(props, dict) or "name" not in props:
+            raise GeoDataError(f"{source}: feature without a name field")
+        name = sea_name(props["name"])
+        if name:
+            seas.append(Sea(name, _polygons(feature.get("geometry"), source)))
+    del features
+    gc.collect()
+    return seas
+
+
+def distance_km(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
+    """Great-circle distance (haversine)."""
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    a = (math.sin((p2 - p1) / 2) ** 2
+         + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lon2 - lon1) / 2) ** 2)
+    return 2.0 * EARTH_MEAN_RADIUS_KM * math.asin(min(1.0, math.sqrt(a)))
+
+
+def _lon_gap(lon: float, west: float, east: float) -> float:
+    """Degrees of longitude from lon to the interval [west, east], across 180° if shorter."""
+    if west <= lon <= east:
+        return 0.0
+    return min((west - lon) % 360.0, (lon - east) % 360.0)
+
+
+def nearest_sea(seas: Sequence[Sea], lon: float, lat: float) -> Optional[Tuple[Sea, float]]:
+    """The sea with the closest vertex, among seas whose bounding box widened
+    by 5° contains the point, and that distance in km.
+
+    The longitude margin grows with latitude (5° divided by the cosine), so
+    that it still covers 500 km near the poles, where 5° of longitude is far
+    less than 500 km.
+    """
+    lon = normalize_lon(lon)
+    cos_lat = math.cos(math.radians(min(89.0, abs(lat) + NEAR_MARGIN_DEG)))
+    lon_margin = min(180.0, NEAR_MARGIN_DEG / cos_lat)
+    best: Optional[Tuple[Sea, float]] = None
+    for sea in seas:
+        west, south, east, north = sea.bbox
+        if not (south - NEAR_MARGIN_DEG <= lat <= north + NEAR_MARGIN_DEG
+                and _lon_gap(lon, west, east) <= lon_margin):
+            continue
+        for polygon in sea.polygons:
+            for ring in polygon.rings:
+                for x, y in zip(ring.xs, ring.ys):
+                    d = distance_km(lon, lat, x, y)
+                    if best is None or d < best[1]:
+                        best = (sea, d)
+    return best
+
+
+@dataclass(frozen=True)
+class Place:
+    """What lies under a point: a country, a named sea or open ocean."""
+    kind: str        # "country", "sea" or "open ocean"
+    name: str        # display text
+    code: str = ""   # ADM0_A3 for countries
+
+
+def classify(countries: Sequence[Country], seas: Sequence[Sea], lon: float, lat: float) -> Place:
+    """Section 11.5: land first, then the smallest containing sea, then open
+    ocean, named after the nearest sea within 500 km."""
+    lon = normalize_lon(lon)
+    country = country_at(countries, lon, lat)
+    if country is not None:
+        return Place("country", country.name, country.code)
+    hits = [sea for sea in seas if sea.contains(lon, lat)]
+    if hits:
+        return Place("sea", min(hits, key=lambda sea: sea.area).name)
+    near = nearest_sea(seas, lon, lat)
+    if near is not None and near[1] <= OPEN_OCEAN_NEAR_KM:
+        return Place("open ocean", f"open ocean (near {near[0].name})")
+    return Place("open ocean", "open ocean")
 
 
 # --- direction --------------------------------------------------------------
@@ -322,8 +446,12 @@ def direction(points: Sequence[Tuple[float, float]], polygon: Polygon) -> Option
 @dataclass
 class GeoData:
     countries: List[Country]
+    seas: List[Sea]
     countries_file: DataFile
     marine_file: DataFile
+
+    def classify(self, lon: float, lat: float) -> Place:
+        return classify(self.countries, self.seas, lon, lat)
 
     def source_lines(self) -> List[str]:
         return [f"Countries data: {self.countries_file.describe()}",
@@ -335,7 +463,8 @@ NO_GEO_LINES = ["Countries data: not used (--no-geo)", "Marine data: not used (-
 
 def load(countries_path: str, marine_path: str, countries_sha256: Optional[str] = None,
          marine_sha256: Optional[str] = None) -> GeoData:
-    """Check both files, then load the countries. (The seas follow in phase 5.)"""
+    """Check both files' checksums first, then load countries and seas."""
     countries_file, countries_raw = read_file(countries_path, countries_sha256)
-    marine_file, _ = read_file(marine_path, marine_sha256)
-    return GeoData(load_countries(countries_raw, countries_file.name), countries_file, marine_file)
+    marine_file, marine_raw = read_file(marine_path, marine_sha256)
+    return GeoData(load_countries(countries_raw, countries_file.name),
+                   load_seas(marine_raw, marine_file.name), countries_file, marine_file)
