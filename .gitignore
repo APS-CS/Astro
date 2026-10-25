@@ -3,8 +3,17 @@
 __pycache__/
 *.pyc
 
-# Generated calendars
+# Generated calendars and built deliveries
 output/
+dist/
 
-# Natural Earth data: downloaded manually and pinned by SHA-256, not versioned
+# Files downloaded by hand: Python, pyswisseph wheel, tzdata package
+vendor/
+
+# Data downloaded by hand and pinned by SHA-256, not versioned. The
+# checksum list and the asteroid list in data/ are versioned.
+data/naturalearth/
+data/geonames/
+data/ephe/
+data/zoneinfo/
 data/*.geojson
