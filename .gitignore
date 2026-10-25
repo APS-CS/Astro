@@ -1,0 +1,10 @@
+# Virtual environment and Python caches
+.venv/
+__pycache__/
+*.pyc
+
+# Generated calendars
+output/
+
+# Natural Earth data: downloaded manually and pinned by SHA-256, not versioned
+data/*.geojson

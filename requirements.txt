@@ -1,0 +1,4 @@
+# Only external dependency. Wheel for CPython 3.11, Windows x86-64.
+# Install with: pip install --require-hashes -r requirements.txt
+pyswisseph==2.10.3.2 \
+    --hash=sha256:2b4a24f7954e1456ecbd3bb091b7c2a8a2e9838ff56e0d8af0f9e897fa84eb25

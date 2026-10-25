@@ -1,0 +1,223 @@
+"""Events from the real ephemeris (no data files)."""
+import math
+import unittest
+
+import swisseph as swe
+
+from astrocal import events as ev
+from astrocal.ephemeris import (BODY_NAMES, PLANETS, Grid, body_position,
+                                format_utc, jd_to_minute, search_window,
+                                year_start_jd)
+from astrocal.search import unwrap
+
+YEARS = (2025, 2026, 2027)
+_cache = {}
+
+
+def computed(year):
+    """Grid and all window events for a year, computed once per test run."""
+    if year not in _cache:
+        grid = ev.build_grid(year)
+        _cache[year] = (grid, ev.all_events(grid, year))
+    return _cache[year]
+
+
+def by_text(events, prefix):
+    return [e for e in events if e.text.startswith(prefix)]
+
+
+class KnownEventsTest(unittest.TestCase):
+    """Published times, allowed to differ by up to two minutes."""
+
+    KNOWN = [
+        ("Sun enters Aries", "2025-03-20 09:01"),
+        ("Sun enters Cancer", "2025-06-21 02:42"),
+        ("Sun enters Capricorn", "2025-12-21 15:03"),
+        ("New Moon", "2025-01-29 12:36"),
+        ("Full Moon", "2025-09-07 18:09"),
+    ]
+
+    def test_known(self):
+        _, events = computed(2025)
+        for text, when in self.KNOWN:
+            hits = [e for e in events if e.text == text
+                    and format_utc(jd_to_minute(e.jd))[:10] == when[:10]]
+            self.assertEqual(len(hits), 1, text)
+            got = jd_to_minute(hits[0].jd)
+            hh, mm = map(int, when[11:].split(":"))
+            delta = abs((got.hour * 60 + got.minute) - (hh * 60 + mm))
+            self.assertLessEqual(delta, 2, f"{text}: {format_utc(got)}")
+
+    def test_mercury_retrograde_spring_2025(self):
+        texts = [e.text for e in ev.in_year(computed(2025)[1], 2025)
+                 if e.text.startswith("Mercury")
+                 and "2025-03-01" <= format_utc(jd_to_minute(e.jd)) < "2025-04-20"]
+        self.assertEqual(texts, [
+            "Mercury enters Aries",
+            "Mercury stations retrograde",
+            "Mercury re-enters Pisces (retrograde)",
+            "Mercury stations direct",
+            "Mercury re-enters Aries",
+        ])
+
+
+class StructureTest(unittest.TestCase):
+    def test_lunations_alternate_and_counts(self):
+        for year in YEARS:
+            lun = sorted(by_text(computed(year)[1], "New Moon")
+                         + by_text(computed(year)[1], "Full Moon"), key=lambda e: e.jd)
+            for a, b in zip(lun, lun[1:]):
+                self.assertNotEqual(a.text, b.text, f"{year}: {format_utc(jd_to_minute(b.jd))}")
+            in_year = ev.in_year(lun, year)
+            for name in ("New Moon", "Full Moon"):
+                self.assertIn(len([e for e in in_year if e.text == name]), (12, 13))
+            new = [e.jd for e in lun if e.text == "New Moon"]
+            for a, b in zip(new, new[1:]):
+                self.assertTrue(29.1 <= b - a <= 30.0, b - a)
+
+    def test_sun_ingresses(self):
+        for year in YEARS:
+            sun = ev.in_year(by_text(computed(year)[1], "Sun "), year)
+            self.assertEqual(len(sun), 12)
+            self.assertTrue(all(" enters " in e.text for e in sun))
+
+    def test_stations_alternate(self):
+        for year in YEARS:
+            for body in PLANETS:
+                name = BODY_NAMES[body]
+                st = sorted(by_text(computed(year)[1], f"{name} stations"),
+                            key=lambda e: e.jd)
+                for a, b in zip(st, st[1:]):
+                    self.assertNotEqual(a.text, b.text, f"{year} {name}")
+            mercury = ev.in_year(by_text(computed(year)[1], "Mercury stations"), year)
+            self.assertTrue(6 <= len(mercury) <= 8, len(mercury))
+
+    def test_ingress_balance_and_direction(self):
+        for year in YEARS:
+            grid, events = computed(year)
+            for body in (swe.SUN,) + PLANETS:
+                name = BODY_NAMES[body]
+                ingresses = [e for e in events
+                             if e.kind == "Ingress" and e.bodies == (name,)]
+                backward = [e for e in ingresses if e.text.endswith("(retrograde)")]
+                forward = len(ingresses) - len(backward)
+                lon = unwrap(grid.lon[body])
+                sign_diff = math.floor(lon[-1] / 30) - math.floor(lon[0] / 30)
+                self.assertEqual(forward - len(backward), sign_diff, f"{year} {name}")
+                for e in ingresses:
+                    speed = body_position(e.jd, body)[1]
+                    if e in backward:
+                        self.assertLess(speed, 0, e.text)
+                    else:
+                        self.assertGreater(speed, 0, e.text)
+
+
+class PassLabelTest(unittest.TestCase):
+    START, END = 0.0, 2000.0
+
+    def labels(self, times):
+        return ev.pass_labels(times, self.START, self.END)
+
+    def test_single_hit(self):
+        self.assertEqual(self.labels([1000.0]), [None])
+
+    def test_series_inside_window(self):
+        self.assertEqual(self.labels([800.0, 900.0, 1100.0]),
+                         ["pass 1 of 3", "pass 2 of 3", "pass 3 of 3"])
+
+    def test_series_reaching_edge(self):
+        self.assertEqual(self.labels([1300.0, 1500.0, 1700.0]),
+                         ["pass 1", "pass 2", "pass 3"])
+        self.assertEqual(self.labels([100.0, 450.0]), ["pass 1", "pass 2"])
+
+    def test_gap_of_400_days_splits(self):
+        self.assertEqual(self.labels([600.0, 1000.0, 1300.0]),
+                         [None, "pass 1 of 2", "pass 2 of 2"])
+
+
+class AspectTest(unittest.TestCase):
+    def aspects(self, year):
+        return [e for e in computed(year)[1] if e.kind == "Aspect"]
+
+    def test_great_conjunction_2020(self):
+        hits = [e for e in self.aspects(2020) if e.text == "Jupiter conjunct Saturn"]
+        self.assertEqual(len(hits), 1)
+        got = format_utc(jd_to_minute(hits[0].jd))
+        self.assertEqual(got[:13], "2020-12-21 18")
+        self.assertLessEqual(abs(int(got[14:16]) - 20), 2, got)
+        self.assertEqual(hits[0].position,
+                         "Jupiter 0°29′ Aquarius, Saturn 0°29′ Aquarius")
+
+    def test_jupiter_pluto_2020_three_passes(self):
+        hits = ev.in_year([e for e in self.aspects(2020)
+                           if e.text.startswith("Jupiter conjunct Pluto")], 2020)
+        self.assertEqual([(format_utc(jd_to_minute(e.jd))[:10], e.text) for e in hits], [
+            ("2020-04-05", "Jupiter conjunct Pluto (pass 1 of 3)"),
+            ("2020-06-30", "Jupiter conjunct Pluto (pass 2 of 3)"),
+            ("2020-11-12", "Jupiter conjunct Pluto (pass 3 of 3)"),
+        ])
+
+    def test_saturn_neptune_2026(self):
+        hits = ev.in_year([e for e in self.aspects(2026)
+                           if e.text.startswith("Saturn conjunct Neptune")], 2026)
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0].text, "Saturn conjunct Neptune")
+        self.assertEqual(format_utc(jd_to_minute(hits[0].jd))[:10], "2026-02-20")
+
+    def test_series_started_before_window(self):
+        # The series began 2025-08-29, before the 2027 search window, and its
+        # last pass lies more than 400 days before the window end.
+        hits = ev.in_year([e for e in self.aspects(2027)
+                           if e.text.startswith("Uranus sextile Neptune")], 2027)
+        self.assertEqual([(format_utc(jd_to_minute(e.jd))[:10], e.text) for e in hits], [
+            ("2027-01-15", "Uranus sextile Neptune (pass 4 of 5)"),
+            ("2027-06-06", "Uranus sextile Neptune (pass 5 of 5)"),
+        ])
+
+    def test_carry_over_labels_are_final(self):
+        # 2011-01-04 falls in the carry-over period of 2010 and ends its series.
+        grid = Grid(*search_window(2010), bodies=ev.ASPECT_BODIES)
+
+        def label(horizon):
+            return [e.text for e in ev.aspects(grid, horizon)
+                    if e.text.startswith("Jupiter conjunct Uranus")
+                    and format_utc(jd_to_minute(e.jd)).startswith("2011-01-04")]
+
+        # Without a horizon the series seems to reach the window end.
+        self.assertEqual(label(None), ["Jupiter conjunct Uranus (pass 3)"])
+        self.assertEqual(label(year_start_jd(2011) + ev.MAX_LEAD_DAYS),
+                         ["Jupiter conjunct Uranus (pass 3 of 3)"])
+
+    def test_pass_numbers_agree_between_runs(self):
+        numbers = {}
+        for year in YEARS:
+            for e in self.aspects(year):
+                if "(pass " not in e.text:
+                    continue
+                key = (e.bodies, e.detail, format_utc(jd_to_minute(e.jd)))
+                n = e.text.split("(pass ")[1].split()[0].rstrip(")")
+                self.assertEqual(numbers.setdefault(key, n), n, f"{year}: {e.text}")
+
+    def test_only_window_hits_returned(self):
+        grid = computed(2027)[0]
+        self.assertTrue(all(e.jd >= grid.start for e in self.aspects(2027)))
+
+    def test_separation_is_exact(self):
+        names = {v: k for k, v in BODY_NAMES.items()}
+        angles = {v: k for k, v in ev.ASPECT_NAMES.items()}
+        for year in (2020,) + YEARS:
+            for e in self.aspects(year):
+                a, b = (body_position(e.jd, names[n])[0] for n in e.bodies)
+                sep = abs((a - b + 180.0) % 360.0 - 180.0)
+                self.assertAlmostEqual(sep, angles[e.detail], delta=1e-4, msg=e.text)
+
+    def test_no_duplicates(self):
+        for year in (2020,) + YEARS:
+            hits = sorted(self.aspects(year), key=lambda e: (e.bodies, e.detail, e.jd))
+            for x, y in zip(hits, hits[1:]):
+                if (x.bodies, x.detail) == (y.bodies, y.detail):
+                    self.assertGreater(y.jd - x.jd, 1.0, y.text)
+
+
+if __name__ == "__main__":
+    unittest.main()
