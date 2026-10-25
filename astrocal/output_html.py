@@ -13,11 +13,12 @@ import datetime as _dt
 import hashlib
 import html
 import json
-from typing import Dict, List, Sequence
+from typing import Dict, List, Sequence, Tuple
 
 from .ephemeris import format_utc, jd_to_minute
 from .events import TYPE_ORDER, Event
-from .output_md import footer_lines, header_lines
+from .output_md import (NO_CARRY_OVER, carry_heading, eclipse_lines, header_lines,
+                        notes_lines)
 
 # --- style ------------------------------------------------------------------
 
@@ -122,7 +123,7 @@ td:first-child, td:last-child { white-space: nowrap; font-variant-numeric: tabul
 .places { columns: 15rem; column-gap: 28px; margin: 2px 0 0; padding-left: 18px; }
 .places li { break-inside: avoid; }
 .eclipse .path { line-height: 1.7; }
-.notes h3 { margin: 24px 0 8px; font-size: 1.1rem; }
+.carry h3, .notes h3 { margin: 24px 0 8px; font-size: 1.1rem; }
 .notes ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 0.9rem; }
 details { margin-top: 18px; }
 summary { cursor: pointer; color: var(--muted); font-weight: 600; }
@@ -198,23 +199,29 @@ _SCRIPT = r"""
     return { blocks, notes };
   };
 
-  // Table rows plus the exact Markdown text for one year and lead time.
+  // Carry-over cut-off: 1 January next year plus the lead days, as YYYY-MM-DD.
+  const carryCutoff = (year, lead) => new Date(Date.UTC(year + 1, 0, 1 + lead)).toISOString().slice(0, 10);
+
+  const tableCells = (lead) => ([utc, kind, text, position]) =>
+    [utc, text, position, data.types[kind], publishBy(utc, lead)];
+  const tableLine = (cells) => "| " + cells.join(" | ") + " |";
+
+  // Table rows plus the exact Markdown text for one year and lead time, in
+  // the file's order: header, events, eclipses, carry-over table, notes.
   const build = (year, lead) => {
     const entry = data.years[year];
-    const rows = entry.events.map(([utc, kind, text, position]) =>
-      [utc, text, position, data.types[kind], publishBy(utc, lead)]);
-    const lines = entry.header.concat(rows.map((cells) => "| " + cells.join(" | ") + " |"),
-                                      entry.footer);
-    return { entry, rows, markdown: lines.join("\n") + "\n" };
+    const rows = entry.events.map(tableCells(lead));
+    const cutoff = carryCutoff(Number(year), lead);
+    const carryRows = entry.carry.filter(([utc]) => utc.slice(0, 10) < cutoff).map(tableCells(lead));
+    const tableHeader = entry.header.slice(-2);
+    const carryLines = entry.carryHeading.concat(carryRows.length
+      ? tableHeader.concat(carryRows.map(tableLine)) : ["", data.noCarryOver]);
+    const lines = entry.header.concat(rows.map(tableLine), entry.eclipses, carryLines, entry.notes);
+    return { entry, rows, carryRows, markdown: lines.join("\n") + "\n" };
   };
 
-  // Formatted copy for word processors and e-mail, built as DOM nodes so
-  // that every value is escaped when serialised.
-  const clipboardHtml = (title, meta, head, rows, { blocks, notes }) => {
-    const root = element("div");
-    root.append(element("h2", title));
-    const list = element("ul");
-    meta.forEach((line) => list.append(element("li", line)));
+  // A table for the clipboard copy (plain HTML, read by word processors).
+  const plainTable = (head, rows) => {
     const table = element("table");
     table.setAttribute("border", "1");
     table.setAttribute("cellpadding", "4");
@@ -225,13 +232,25 @@ _SCRIPT = r"""
       const tr = body.insertRow();
       cells.forEach((value) => { tr.insertCell().textContent = value; });
     });
-    root.append(list, table);
+    return table;
+  };
+
+  // Formatted copy for word processors and e-mail, built as DOM nodes so
+  // that every value is escaped when serialised.
+  const clipboardHtml = (title, meta, head, rows, { blocks, notes }, carry) => {
+    const root = element("div");
+    root.append(element("h2", title));
+    const list = element("ul");
+    meta.forEach((line) => list.append(element("li", line)));
+    root.append(list, plainTable(head, rows));
     if (blocks.length) root.append(element("h3", "Eclipses"));
     blocks.forEach(({ title: heading, items }) => {
       const details = element("ul");
       items.forEach((item) => details.append(element("li", item)));
       root.append(element("h4", heading), details);
     });
+    root.append(element("h3", carry.title),
+                carry.rows.length ? plainTable(head, carry.rows) : element("p", data.noCarryOver));
     if (notes.length) {
       const noteList = element("ul");
       notes.forEach((note) => noteList.append(element("li", note)));
@@ -275,26 +294,16 @@ _SCRIPT = r"""
 
   // --- display --------------------------------------------------------------
 
-  const show = (year, lead) => {
-    const { entry, rows, markdown } = build(year, lead);
-    const title = entry.header[0].slice(2);
-    const meta = metadataLines(entry.header);
-    const head = columnNames(entry.header);
+  // Fill one of the page's tables: column headings and rows, with the type
+  // shown as a coloured label.
+  const fillTable = (headRow, body, head, rows) => {
     const typeColumn = head.indexOf("Type");
-
-    $("result-title").textContent = title;
-    $("table-caption").textContent = "Events in " + year;
-    $("event-count").textContent = rows.length + " events";
-    $("metadata").replaceChildren(...meta.flatMap((line) => {
-      const cut = line.indexOf(": ");
-      return [element("dt", line.slice(0, cut)), element("dd", line.slice(cut + 2))];
-    }));
-    $("events-head").replaceChildren(...head.map((name) => {
+    headRow.replaceChildren(...head.map((name) => {
       const th = element("th", name);
       th.scope = "col";
       return th;
     }));
-    $("events-body").replaceChildren(...rows.map((cells) => {
+    body.replaceChildren(...rows.map((cells) => {
       const tr = element("tr");
       cells.forEach((value, col) => {
         const td = element("td");
@@ -304,13 +313,35 @@ _SCRIPT = r"""
       });
       return tr;
     }));
-    const parts = footerParts(entry.footer);
+  };
+
+  const show = (year, lead) => {
+    const { entry, rows, carryRows, markdown } = build(year, lead);
+    const title = entry.header[0].slice(2);
+    const meta = metadataLines(entry.header);
+    const head = columnNames(entry.header);
+    const carry = { title: entry.carryHeading[1].slice(3), rows: carryRows };
+
+    $("result-title").textContent = title;
+    $("table-caption").textContent = "Events in " + year;
+    $("event-count").textContent = rows.length + " events";
+    $("metadata").replaceChildren(...meta.flatMap((line) => {
+      const cut = line.indexOf(": ");
+      return [element("dt", line.slice(0, cut)), element("dd", line.slice(cut + 2))];
+    }));
+    fillTable($("events-head"), $("events-body"), head, rows);
+    $("carry-title").textContent = carry.title;
+    fillTable($("carry-head"), $("carry-body"), head, carryRows);
+    $("carry-table").hidden = carryRows.length === 0;
+    $("carry-empty").textContent = data.noCarryOver;
+    $("carry-empty").hidden = carryRows.length > 0;
+    const parts = footerParts(entry.eclipses.concat(entry.notes));
     $("eclipse-list").replaceChildren(...parts.blocks.map(eclipseCard));
     $("eclipses").hidden = parts.blocks.length === 0;
     $("notes-list").replaceChildren(...parts.notes.map((note) => element("li", note)));
     $("notes").hidden = parts.notes.length === 0;
     $("plain-text").textContent = markdown;
-    current = { markdown, html: clipboardHtml(title, meta, head, rows, parts) };
+    current = { markdown, html: clipboardHtml(title, meta, head, rows, parts, carry) };
     copyStatus.textContent = "";
     $("empty-state").hidden = true;
     $("result").hidden = false;
@@ -474,6 +505,16 @@ _TEMPLATE = """<!doctype html>
       <h3 id="eclipses-title">Eclipses</h3>
       <div id="eclipse-list" class="eclipse-grid"></div>
     </section>
+    <section class="carry" aria-labelledby="carry-title">
+      <h3 id="carry-title"></h3>
+      <div id="carry-table" class="table-wrap">
+        <table>
+          <thead><tr id="carry-head"></tr></thead>
+          <tbody id="carry-body"></tbody>
+        </table>
+      </div>
+      <p id="carry-empty" class="hint" hidden></p>
+    </section>
     <section id="notes" class="notes" aria-labelledby="notes-title" hidden>
       <h3 id="notes-title">Notes</h3>
       <ul id="notes-list"></ul>
@@ -505,30 +546,41 @@ def _csp_source(text: str) -> str:
     return "'sha256-%s'" % base64.b64encode(digest).decode("ascii")
 
 
-def render_page(years: Dict[int, List[Event]], generated: _dt.datetime,
+def _rows(events: Sequence[Event]) -> List[list]:
+    """Compact table rows [UTC, type index, event, position]."""
+    return [[format_utc(jd_to_minute(e.jd)), TYPE_ORDER.index(e.kind), e.text, e.position]
+            for e in events]
+
+
+def render_page(years: Dict[int, Tuple[List[Event], List[Event]]], generated: _dt.datetime,
                 pyswisseph_version: str, lead_days: int, max_lead_days: int,
-                sources: Sequence[str] = ()) -> str:
-    """The complete page. years maps consecutive years to their sorted events."""
+                sources: Sequence[str] = (), geo_used: bool = False) -> str:
+    """The complete page. years maps consecutive years to (events, carry-over
+    events up to the longest lead time), both sorted."""
     if not years or sorted(years) != list(range(min(years), max(years) + 1)):
         raise ValueError("years must be a non-empty run of consecutive years")
 
-    # Per year: the Markdown header and Eclipses section (shared with
-    # output_md, so the copied text matches the file) and compact table rows
-    # [UTC, type index, event, position].
+    # Per year: the Markdown pieces that do not depend on the lead time
+    # (shared with output_md, so the copied text matches the file) and the
+    # table rows; the script adds the publish-by dates and cuts the
+    # carry-over table for the lead time chosen.
     payload = {
         "first": min(years),
         "last": max(years),
         "leadDays": lead_days,
         "maxLeadDays": max_lead_days,
         "types": list(TYPE_ORDER),
+        "noCarryOver": NO_CARRY_OVER,
         "years": {
             str(year): {
                 "header": header_lines(year, events, generated, pyswisseph_version, sources),
-                "events": [[format_utc(jd_to_minute(e.jd)), TYPE_ORDER.index(e.kind),
-                            e.text, e.position] for e in events],
-                "footer": footer_lines(events),
+                "events": _rows(events),
+                "eclipses": eclipse_lines(events),
+                "carryHeading": carry_heading(year),
+                "carry": _rows(carry),
+                "notes": notes_lines(geo_used),
             }
-            for year, events in sorted(years.items())
+            for year, (events, carry) in sorted(years.items())
         },
     }
     data = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))

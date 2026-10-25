@@ -5,6 +5,10 @@
     python -m astrocal --webpage --countries C --marine M --out output/
         every year as one HTML page
     (--no-geo instead of --countries and --marine skips all geodata)
+
+Exit codes: 0 success; 1 input error (arguments, data files, output files);
+2 a structural self-check failed; 3 ephemeris or internal error. With 2 and
+3 no file is written and the reason goes to standard error.
 """
 from __future__ import annotations
 
@@ -12,15 +16,20 @@ import argparse
 import datetime as _dt
 import re
 import sys
+import traceback
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Sequence, Tuple
 
-from . import eclipse_geo, geo, output_html, output_md
+import swisseph as swe
+
+from . import checks, eclipse_geo, geo, output_html, output_ics, output_md
 from . import events as ev
-from .ephemeris import pyswisseph_version
+from .ephemeris import EphemerisError, pyswisseph_version
 
 EXIT_OK = 0
 EXIT_INPUT = 1
+EXIT_SELF_CHECK = 2
+EXIT_INTERNAL = 3
 
 # Years covered by the wide verification runs; widen only after re-running them.
 MIN_YEAR, MAX_YEAR = 1900, 2100
@@ -81,32 +90,53 @@ def _now() -> _dt.datetime:
     return _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0)
 
 
-def year_events(year: int, geodata: Optional[geo.GeoData] = None) -> List[ev.Event]:
-    """The calendar year's events, computed over the year's whole search window,
-    with the countries added to total lunar eclipses when geodata is given."""
-    events = ev.in_year(ev.all_events(ev.build_grid(year), year), year)
-    return eclipse_geo.add_geography(events, geodata) if geodata else events
+def year_events(year: int, geodata: Optional[geo.GeoData] = None
+                ) -> Tuple[List[ev.Event], List[ev.Event]]:
+    """The calendar year's events and the carry-over events of early next
+    year, computed over the year's whole search window. With geodata, the
+    year's eclipses get their countries, paths and seas.
+
+    The self-checks run on the whole window: structural problems raise
+    checks.SelfCheckError, implausible counts are printed as warnings.
+    """
+    grid = ev.build_grid(year)
+    window = ev.all_events(grid, year)
+    checks.structural(grid, window)
+    for warning in checks.plausibility(year, window):
+        print(f"astrocal: warning: {warning}", file=sys.stderr)
+    events = ev.in_year(window, year)
+    if geodata:
+        events = eclipse_geo.add_geography(events, geodata)
+    return events, ev.carry_over(window, year)
 
 
-def _write_new(out: Path, name: str, text: str) -> int:
-    """Write text to out/name, never over an existing file; return the exit code."""
-    path = out / name
+def _write_new(out: Path, files: Sequence[Tuple[str, str, str]]) -> int:
+    """Write (name, text, newline) files into out, never over an existing file.
+
+    Either all files are written or none: if one fails, the ones already
+    written by this call are removed again. Returns the exit code.
+    """
     try:
         out.mkdir(parents=True, exist_ok=True)
     except OSError as exc:  # includes --out naming an existing file
         print(f"astrocal: cannot create output directory: {exc}", file=sys.stderr)
         return EXIT_INPUT
-    # Mode "x" fails atomically if the name exists: no check-then-write race.
-    try:
-        with open(path, "x", encoding="utf-8", newline="\n") as fh:
-            fh.write(text)
-    except FileExistsError:
-        print(f"astrocal: refusing to overwrite {path}", file=sys.stderr)
-        return EXIT_INPUT
-    except OSError as exc:
-        print(f"astrocal: cannot write output: {exc}", file=sys.stderr)
-        return EXIT_INPUT
-    print(path)
+    written: List[Path] = []
+    for name, text, newline in files:
+        path = out / name
+        # Mode "x" fails atomically if the name exists: no check-then-write race.
+        try:
+            with open(path, "x", encoding="utf-8", newline=newline) as fh:
+                written.append(path)
+                fh.write(text)
+        except OSError as exc:
+            reason = "refusing to overwrite" if isinstance(exc, FileExistsError) else "cannot write"
+            print(f"astrocal: {reason} {path}: {exc.strerror or exc}", file=sys.stderr)
+            for done in written:
+                done.unlink(missing_ok=True)
+            return EXIT_INPUT
+    for path in written:
+        print(path)
     return EXIT_OK
 
 
@@ -125,6 +155,25 @@ def main(argv: Optional[List[str]] = None) -> int:
         return EXIT_INPUT
     sources = geodata.source_lines() if geodata else geo.NO_GEO_LINES
 
+    # Everything below computes first and writes last, so any failure here
+    # leaves no file behind.
+    try:
+        return _run(args, geodata, sources, generated, stamp, version)
+    except checks.SelfCheckError as exc:
+        print("astrocal: self-check failed, no files written:", file=sys.stderr)
+        for problem in exc.problems:
+            print(f"  {problem}", file=sys.stderr)
+        return EXIT_SELF_CHECK
+    except (EphemerisError, ev.SearchLimitError, swe.Error) as exc:
+        print(f"astrocal: ephemeris error, no files written: {exc}", file=sys.stderr)
+        return EXIT_INTERNAL
+    except Exception:  # an unexpected bug: show where, for diagnosis
+        traceback.print_exc()
+        print("astrocal: internal error, no files written", file=sys.stderr)
+        return EXIT_INTERNAL
+
+
+def _run(args, geodata, sources, generated, stamp, version) -> int:
     if args.webpage:
         # Every year is computed exactly as for its own Markdown file, so the
         # page and the files always agree. Progress goes to standard error.
@@ -136,12 +185,18 @@ def main(argv: Optional[List[str]] = None) -> int:
             years[year] = year_events(year, geodata)
         print(file=sys.stderr)
         page = output_html.render_page(years, generated, version, args.lead_days,
-                                       ev.MAX_LEAD_DAYS, sources)
-        return _write_new(args.out, f"astro-calendar-{first}-{last}_{stamp}.html", page)
+                                       ev.MAX_LEAD_DAYS, sources, geodata is not None)
+        return _write_new(args.out, [(f"astro-calendar-{first}-{last}_{stamp}.html", page, "\n")])
 
-    text = output_md.render(args.year, year_events(args.year, geodata), generated,
-                            args.lead_days, version, sources)
-    return _write_new(args.out, f"astro-calendar-{args.year}_{stamp}.md", text)
+    # One year: the Markdown file and the iCalendar file, written as a pair.
+    events, carry = year_events(args.year, geodata)
+    text = output_md.render(args.year, events, generated, args.lead_days, version,
+                            sources, carry, geodata is not None)
+    calendar = output_ics.render(args.year, events + ev.within_lead(carry, args.year, args.lead_days),
+                                 args.lead_days)
+    base = f"astro-calendar-{args.year}_{stamp}"
+    return _write_new(args.out, [(f"{base}.md", text, "\n"),
+                                 (f"{base}.ics", calendar, "")])  # "" keeps the CRLFs
 
 
 if __name__ == "__main__":

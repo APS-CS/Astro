@@ -283,5 +283,24 @@ class EclipseTest(unittest.TestCase):
             self.assertTrue(4 <= len(found) <= 7 and 2 <= solar <= 5, (year, len(found), solar))
 
 
+class CarryOverTest(unittest.TestCase):
+    def test_carry_over_window(self):
+        carry = ev.carry_over(computed(2026)[1], 2026)
+        start, end = ev.carry_cutoff(2026, 0), ev.carry_cutoff(2026, ev.MAX_LEAD_DAYS)
+        self.assertTrue(carry)
+        self.assertTrue(all(start <= jd_to_minute(e.jd) < end for e in carry))
+        self.assertEqual(carry, sorted(carry, key=ev.Event.sort_key))
+        # Eclipse rows drop the pointer to the Eclipses section.
+        eclipses = [e for e in carry if e.kind == "Eclipse"]
+        self.assertTrue(eclipses and all("see Eclipses" not in e.position for e in eclipses))
+
+    def test_within_lead(self):
+        carry = ev.carry_over(computed(2026)[1], 2026)
+        self.assertEqual(ev.within_lead(carry, 2026, 0), [])
+        week = ev.within_lead(carry, 2026, 7)
+        self.assertTrue(all(jd_to_minute(e.jd) < ev.carry_cutoff(2026, 7) for e in week))
+        self.assertEqual(ev.within_lead(carry, 2026, ev.MAX_LEAD_DAYS), carry)
+
+
 if __name__ == "__main__":
     unittest.main()

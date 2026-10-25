@@ -102,7 +102,7 @@ class GeodataInputTest(unittest.TestCase):
         argv = ["--year", "2026", "--countries", self.countries, "--marine", self.marine,
                 "--out", self.out, *extra]
         with mock.patch.object(cli, "_now", return_value=FIXED), \
-                mock.patch.object(cli, "year_events", return_value=[]) as compute:
+                mock.patch.object(cli, "year_events", return_value=([], [])) as compute:
             return quiet(cli.main, argv), compute
 
     def test_matching_checksums_are_accepted_and_reported(self):
@@ -134,7 +134,7 @@ class GeodataInputTest(unittest.TestCase):
     def test_no_geo_is_reported(self):
         with tempfile.TemporaryDirectory() as d, \
                 mock.patch.object(cli, "_now", return_value=FIXED), \
-                mock.patch.object(cli, "year_events", return_value=[]):
+                mock.patch.object(cli, "year_events", return_value=([], [])):
             self.assertEqual(quiet(cli.main, ["--year", "2026", "--out", d] + NO_GEO), 0)
             with open(os.path.join(d, "astro-calendar-2026_20261025T120000Z.md"),
                       encoding="utf-8") as fh:
@@ -142,24 +142,45 @@ class GeodataInputTest(unittest.TestCase):
 
 
 class OutputTest(unittest.TestCase):
-    def test_never_overwrites(self):
+    BASE = "astro-calendar-2026_20261025T120000Z"
+
+    def test_writes_markdown_and_icalendar_and_never_overwrites(self):
         with tempfile.TemporaryDirectory() as d, \
                 mock.patch.object(cli, "_now", return_value=FIXED):
             argv = ["--year", "2026", "--out", d] + NO_GEO
             self.assertEqual(quiet(cli.main, argv), 0)
-            path = os.path.join(d, "astro-calendar-2026_20261025T120000Z.md")
-            with open(path, "rb") as fh:
-                first = fh.read()
+            self.assertEqual(sorted(os.listdir(d)), [self.BASE + ".ics", self.BASE + ".md"])
+            before = {}
+            for name in os.listdir(d):
+                with open(os.path.join(d, name), "rb") as fh:
+                    before[name] = fh.read()
+            self.assertIn(b"\r\nBEGIN:VEVENT\r\n", before[self.BASE + ".ics"])
+            self.assertNotIn(b"\r", before[self.BASE + ".md"])
             self.assertEqual(quiet(cli.main, argv), 1)
-            with open(path, "rb") as fh:
-                self.assertEqual(fh.read(), first)
-            self.assertEqual(os.listdir(d), [os.path.basename(path)])
+            for name, content in before.items():
+                with open(os.path.join(d, name), "rb") as fh:
+                    self.assertEqual(fh.read(), content)
+            self.assertEqual(len(os.listdir(d)), 2)
+
+    def test_pair_is_written_whole_or_not_at_all(self):
+        # If the iCalendar file cannot be written, the Markdown file written
+        # just before it is removed again.
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(cli, "_now", return_value=FIXED), \
+                mock.patch.object(cli, "year_events", return_value=([], [])):
+            blocker = os.path.join(d, self.BASE + ".ics")
+            with open(blocker, "w") as fh:
+                fh.write("keep")
+            self.assertEqual(quiet(cli.main, ["--year", "2026", "--out", d] + NO_GEO), 1)
+            self.assertEqual(os.listdir(d), [self.BASE + ".ics"])
+            with open(blocker) as fh:
+                self.assertEqual(fh.read(), "keep")
 
     def test_webpage_written_once(self):
         # The page itself is tested in test_output_html; skip the computation here.
         with tempfile.TemporaryDirectory() as d, \
                 mock.patch.object(cli, "_now", return_value=FIXED), \
-                mock.patch.object(cli, "year_events", return_value=[]):
+                mock.patch.object(cli, "year_events", return_value=([], [])):
             argv = ["--webpage", "--from-year", "2026", "--to-year", "2027", "--out", d] + NO_GEO
             self.assertEqual(quiet(cli.main, argv), 0)
             path = os.path.join(d, "astro-calendar-2026-2027_20261025T120000Z.html")
@@ -178,6 +199,40 @@ class OutputTest(unittest.TestCase):
             self.assertEqual(quiet(cli.main, ["--year", "2026", "--out", target] + NO_GEO), 1)
             with open(target) as fh:
                 self.assertEqual(fh.read(), "keep")
+
+
+class ExitCodeTest(unittest.TestCase):
+    """2 for a failed self-check, 3 for ephemeris and internal errors; no files."""
+
+    def run_failing(self, error):
+        stderr = io.StringIO()
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(cli, "year_events", side_effect=error), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
+            out = os.path.join(d, "out")
+            code = cli.main(["--year", "2026", "--out", out] + NO_GEO)
+            self.assertFalse(os.path.exists(out), "no file or folder may be written")
+        return code, stderr.getvalue()
+
+    def test_self_check_failure(self):
+        code, err = self.run_failing(cli.checks.SelfCheckError(["Mars: something impossible"]))
+        self.assertEqual(code, 2)
+        self.assertIn("self-check failed", err)
+        self.assertIn("Mars: something impossible", err)
+
+    def test_ephemeris_errors(self):
+        for error in (cli.EphemerisError("Moshier ephemeris not used"),
+                      cli.swe.Error("swisseph failure"),
+                      cli.ev.SearchLimitError("series not traced")):
+            code, err = self.run_failing(error)
+            self.assertEqual(code, 3, error)
+            self.assertIn("ephemeris error", err)
+
+    def test_unexpected_error_shows_traceback(self):
+        code, err = self.run_failing(ZeroDivisionError("bug"))
+        self.assertEqual(code, 3)
+        self.assertIn("Traceback", err)
+        self.assertIn("internal error, no files written", err)
 
 
 if __name__ == "__main__":

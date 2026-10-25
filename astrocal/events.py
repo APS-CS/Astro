@@ -7,7 +7,8 @@ and how to label the results.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+import datetime as _dt
+from dataclasses import dataclass, replace
 from itertools import combinations
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -282,6 +283,28 @@ def all_events(grid: Grid, year: int) -> List[Event]:
     horizon = year_start_jd(year + 1) + MAX_LEAD_DAYS
     return (lunations(grid) + ingresses_and_stations(grid) + aspects(grid, horizon)
             + eclipses(grid.start, grid.end))
+
+
+def carry_cutoff(year: int, lead_days: int) -> _dt.datetime:
+    """End of the carry-over table: 1 January next year, 00:00 UTC, plus the
+    lead days. Events before it can still be published within the year."""
+    return _dt.datetime(year + 1, 1, 1, tzinfo=_dt.timezone.utc) + _dt.timedelta(days=lead_days)
+
+
+def carry_over(events: List[Event], year: int) -> List[Event]:
+    """Events of the next year up to the longest lead time, sorted, for the
+    carry-over table. Eclipse rows lose their 'see Eclipses' pointer, since
+    the Eclipses section only covers the year itself."""
+    start, end = carry_cutoff(year, 0), carry_cutoff(year, MAX_LEAD_DAYS)
+    rows = sorted((e for e in events if start <= jd_to_minute(e.jd) < end), key=Event.sort_key)
+    return [replace(e, position=e.eclipse.position) if e.eclipse is not None else e
+            for e in rows]
+
+
+def within_lead(carry: List[Event], year: int, lead_days: int) -> List[Event]:
+    """The part of the carry-over that applies for this lead time."""
+    cutoff = carry_cutoff(year, lead_days)
+    return [e for e in carry if jd_to_minute(e.jd) < cutoff]
 
 
 def in_year(events: List[Event], year: int) -> List[Event]:

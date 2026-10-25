@@ -40,12 +40,21 @@ def parts(page):
 def copied_text(data, year, lead):
     """The text the copy button produces, computed the way the script does."""
     entry = data["years"][str(year)]
-    rows = []
-    for utc, kind, text, position in entry["events"]:
-        day = dt.date.fromisoformat(utc[:10]) - dt.timedelta(days=lead)
-        cells = [utc, text, position, data["types"][kind], day.isoformat()]
-        rows.append("| " + " | ".join(cells) + " |")
-    return "\n".join(entry["header"] + rows + entry["footer"]) + "\n"
+
+    def lines(rows):
+        out = []
+        for utc, kind, text, position in rows:
+            day = dt.date.fromisoformat(utc[:10]) - dt.timedelta(days=lead)
+            out.append("| " + " | ".join([utc, text, position, data["types"][kind],
+                                          day.isoformat()]) + " |")
+        return out
+
+    cutoff = (dt.date(year + 1, 1, 1) + dt.timedelta(days=lead)).isoformat()
+    carry = [row for row in entry["carry"] if row[0][:10] < cutoff]
+    carry_part = entry["carryHeading"] + (entry["header"][-2:] + lines(carry) if carry
+                                          else ["", data["noCarryOver"]])
+    return "\n".join(entry["header"] + lines(entry["events"]) + entry["eclipses"]
+                     + carry_part + entry["notes"]) + "\n"
 
 
 class PageSecurityTest(unittest.TestCase):
@@ -58,7 +67,7 @@ class PageSecurityTest(unittest.TestCase):
             event(dt.datetime(2026, 6, 1, 8, 0, tzinfo=UTC), cls.HOSTILE, kind="Aspect",
                   position='<img src="x" onerror="alert(1)">'),
         ]
-        cls.page = render_page({2026: cls.events}, GENERATED, "2.10.3.2", 7, 365)
+        cls.page = render_page({2026: (cls.events, [])}, GENERATED, "2.10.3.2", 7, 365)
 
     def test_policy_pins_inline_style_and_script_by_hash(self):
         csp, style, script, _, _ = parts(self.page)
@@ -85,11 +94,11 @@ class PageSecurityTest(unittest.TestCase):
         self.assertEqual(rows[1][3], '<img src="x" onerror="alert(1)">')
 
     def test_deterministic(self):
-        self.assertEqual(self.page, render_page({2026: self.events}, GENERATED,
+        self.assertEqual(self.page, render_page({2026: (self.events, [])}, GENERATED,
                                                 "2.10.3.2", 7, 365))
 
     def test_years_must_be_consecutive(self):
-        for years in ({}, {2025: [], 2027: []}):
+        for years in ({}, {2025: ([], []), 2027: ([], [])}):
             with self.assertRaises(ValueError):
                 render_page(years, GENERATED, "2.10.3.2", 7, 365)
 
@@ -99,15 +108,17 @@ class MarkdownParityTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.events = ev.in_year(ev.all_events(ev.build_grid(2026), 2026), 2026)
-        cls.page = render_page({2025: [], 2026: cls.events}, GENERATED, "2.10.3.2", 7, 365)
+        window = ev.all_events(ev.build_grid(2026), 2026)
+        cls.events, cls.carry = ev.in_year(window, 2026), ev.carry_over(window, 2026)
+        cls.page = render_page({2025: ([], []), 2026: (cls.events, cls.carry)}, GENERATED,
+                               "2.10.3.2", 7, 365)
 
     def test_copied_text_equals_markdown_file(self):
         _, _, _, data, _ = parts(self.page)
-        self.assertIn("## Eclipses", data["years"]["2026"]["footer"])
-        for lead in (0, 7, 365):
+        self.assertIn("## Eclipses", data["years"]["2026"]["eclipses"])
+        for lead in (0, 7, 40, 365):
             self.assertEqual(copied_text(data, 2026, lead),
-                             render(2026, self.events, GENERATED, lead, "2.10.3.2"))
+                             render(2026, self.events, GENERATED, lead, "2.10.3.2", carry=self.carry))
         self.assertEqual(copied_text(data, 2025, 7), render(2025, [], GENERATED, 7, "2.10.3.2"))
 
     def test_settings_for_the_script(self):

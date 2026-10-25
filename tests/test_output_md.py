@@ -28,7 +28,7 @@ class MarkdownTest(unittest.TestCase):
                       "| Lunation | 2027-03-07 |", text)
         self.assertIn("- Events: 1 (Lunation 1)", text)
         self.assertNotIn("## Eclipses", text)
-        self.assertTrue(text.endswith("|\n"))
+        self.assertTrue(text.endswith("outer planets.\n"))   # the last note ends the file
 
     def test_eclipses_section(self):
         jd = lambda *t: datetime_to_jd(dt.datetime(*t, tzinfo=UTC))
@@ -46,7 +46,7 @@ class MarkdownTest(unittest.TestCase):
                      "Annular Solar Eclipse", EclipseInfo(True, "9°50′ Libra", non_central=True))
         text = render(2026, [lunar, solar, hidden, ring],
                       dt.datetime(2026, 10, 24, 12, 0, tzinfo=UTC), 7, "x")
-        tail = text.split("## Eclipses\n", 1)[1]
+        tail = text.split("## Eclipses\n", 1)[1].split("\n## Early", 1)[0]
         self.assertEqual(tail, "\n".join([
             "",
             "### Total Lunar Eclipse — 2026-03-03 11:34 UTC",
@@ -65,6 +65,37 @@ class MarkdownTest(unittest.TestCase):
             "- Position: 9°50′ Libra (Sun)",
             "- Non-central annular eclipse: the central line misses the Earth",
         ]) + "\n")
+
+    def test_layout_and_carry_over(self):
+        main =[event(dt.datetime(2026, 12, 30, 10, 0, tzinfo=UTC))]
+        carry = [event(dt.datetime(2027, 1, 3, 9, 0, tzinfo=UTC), text="New Moon"),
+                 event(dt.datetime(2027, 1, 7, 23, 59, tzinfo=UTC), text="Last before cut"),
+                 event(dt.datetime(2027, 1, 8, 0, 0, tzinfo=UTC), text="Exactly at cut")]
+        text = render(2026, main, dt.datetime(2026, 10, 24, 12, 0, tzinfo=UTC), 7, "x",
+                      carry=carry)
+        headings = [line for line in text.split("\n") if line.startswith("## ")]
+        self.assertEqual(headings, ["## Metadata", "## Events",
+                                    "## Early 2027 (publish within 2026)", "## Notes"])
+        early = text.split("## Early 2027 (publish within 2026)\n", 1)[1].split("\n\n## Notes")[0]
+        self.assertEqual(early.split("\n")[2:], [
+            "| 2027-01-03 09:00 UTC | New Moon | 23°41′ Virgo | Lunation | 2026-12-27 |",
+            "| 2027-01-07 23:59 UTC | Last before cut | 23°41′ Virgo | Lunation | 2026-12-31 |",
+        ])
+        self.assertIn("- Events: 1 (Lunation 1)", text)              # main table only
+        empty = render(2026, main, dt.datetime(2026, 10, 24, 12, 0, tzinfo=UTC), 0, "x",
+                       carry=carry)
+        self.assertIn("## Early 2027 (publish within 2026)\n\nNo events.\n", empty)
+
+    def test_notes(self):
+        plain = render(2026, [], dt.datetime(2026, 10, 24, 12, 0, tzinfo=UTC), 7, "x")
+        geo = render(2026, [], dt.datetime(2026, 10, 24, 12, 0, tzinfo=UTC), 7, "x",
+                     geo_used=True)
+        notes = lambda text: [l for l in text.split("## Notes\n")[1].split("\n") if l]
+        self.assertEqual(len(notes(plain)), 3)
+        self.assertEqual(len(notes(geo)), 7)
+        self.assertTrue(notes(geo)[0].startswith("- † Names"))
+        self.assertTrue(notes(geo)[2].startswith("- Times are Universal Time"))
+        self.assertEqual(len(set(notes(geo))), 7)                    # each once
 
 
 if __name__ == "__main__":
