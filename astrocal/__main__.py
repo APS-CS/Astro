@@ -1,4 +1,8 @@
-"""Command line entry point: python -m astrocal --year 2027 --out output/"""
+"""Command line entry point.
+
+    python -m astrocal --year 2027 --out output/    one year as a Markdown file
+    python -m astrocal --webpage --out output/      every year as one HTML page
+"""
 from __future__ import annotations
 
 import argparse
@@ -8,7 +12,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from . import events as ev
-from . import output_md
+from . import output_html, output_md
 from .ephemeris import pyswisseph_version
 
 EXIT_OK = 0
@@ -28,13 +32,26 @@ class _Parser(argparse.ArgumentParser):
 
 def parse_args(argv: Optional[List[str]]) -> argparse.Namespace:
     p = _Parser(prog="astrocal", description="Astrological event calendar")
-    p.add_argument("--year", type=int, required=True)
+    p.add_argument("--year", type=int, help="calendar year, written as Markdown")
+    p.add_argument("--webpage", action="store_true",
+                   help="write one self-contained HTML page with many years")
+    p.add_argument("--from-year", type=int, help=f"first year on the page (default {MIN_YEAR})")
+    p.add_argument("--to-year", type=int, help=f"last year on the page (default {MAX_YEAR})")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--lead-days", type=int, default=7)
     args = p.parse_args(argv)
     # Range checks: out-of-range values would crash deep inside datetime or
     # pyswisseph, and an unbounded lead time would also be a resource risk.
-    if not MIN_YEAR <= args.year <= MAX_YEAR:
+    if args.webpage == (args.year is not None):
+        p.error("give either --year or --webpage")
+    if args.webpage:
+        args.from_year = MIN_YEAR if args.from_year is None else args.from_year
+        args.to_year = MAX_YEAR if args.to_year is None else args.to_year
+        if not MIN_YEAR <= args.from_year <= args.to_year <= MAX_YEAR:
+            p.error(f"need {MIN_YEAR} <= --from-year <= --to-year <= {MAX_YEAR}")
+    elif args.from_year is not None or args.to_year is not None:
+        p.error("--from-year and --to-year only apply to --webpage")
+    elif not MIN_YEAR <= args.year <= MAX_YEAR:
         p.error(f"--year must be between {MIN_YEAR} and {MAX_YEAR}")
     if not 0 <= args.lead_days <= ev.MAX_LEAD_DAYS:
         p.error(f"--lead-days must be between 0 and {ev.MAX_LEAD_DAYS}")
@@ -46,25 +63,20 @@ def _now() -> _dt.datetime:
     return _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0)
 
 
-def main(argv: Optional[List[str]] = None) -> int:
-    args = parse_args(argv)
-    generated = _now()
+def year_events(year: int) -> List[ev.Event]:
+    """The calendar year's events, computed over the year's whole search window."""
+    return ev.in_year(ev.all_events(ev.build_grid(year), year), year)
 
-    # Compute everything in the search window, then keep the calendar year.
-    grid = ev.build_grid(args.year)
-    year_events = ev.in_year(ev.all_events(grid, args.year), args.year)
-    text = output_md.render(args.year, year_events, generated, args.lead_days,
-                            pyswisseph_version())
 
-    # Write only into --out, and never over an existing file: mode "x" fails
-    # atomically if the name exists, so there is no check-then-write race.
-    stamp = generated.strftime("%Y%m%dT%H%M%SZ")
-    path = args.out / f"astro-calendar-{args.year}_{stamp}.md"
+def _write_new(out: Path, name: str, text: str) -> int:
+    """Write text to out/name, never over an existing file; return the exit code."""
+    path = out / name
     try:
-        args.out.mkdir(parents=True, exist_ok=True)
+        out.mkdir(parents=True, exist_ok=True)
     except OSError as exc:  # includes --out naming an existing file
         print(f"astrocal: cannot create output directory: {exc}", file=sys.stderr)
         return EXIT_INPUT
+    # Mode "x" fails atomically if the name exists: no check-then-write race.
     try:
         with open(path, "x", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
@@ -76,6 +88,31 @@ def main(argv: Optional[List[str]] = None) -> int:
         return EXIT_INPUT
     print(path)
     return EXIT_OK
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    args = parse_args(argv)
+    generated = _now()
+    stamp = generated.strftime("%Y%m%dT%H%M%SZ")
+    version = pyswisseph_version()
+
+    if args.webpage:
+        # Every year is computed exactly as for its own Markdown file, so the
+        # page and the files always agree. Progress goes to standard error.
+        first, last = args.from_year, args.to_year
+        years = {}
+        for n, year in enumerate(range(first, last + 1), 1):
+            print(f"\rComputing {year} ({n}/{last - first + 1})", end="",
+                  file=sys.stderr, flush=True)
+            years[year] = year_events(year)
+        print(file=sys.stderr)
+        page = output_html.render_page(years, generated, version, args.lead_days,
+                                       ev.MAX_LEAD_DAYS)
+        return _write_new(args.out, f"astro-calendar-{first}-{last}_{stamp}.html", page)
+
+    text = output_md.render(args.year, year_events(args.year), generated,
+                            args.lead_days, version)
+    return _write_new(args.out, f"astro-calendar-{args.year}_{stamp}.md", text)
 
 
 if __name__ == "__main__":

@@ -1,8 +1,9 @@
-"""Event detection: lunations, ingresses, stations and aspects.
+"""Event detection: lunations, ingresses, stations, aspects and eclipses.
 
-Every detector turns a quantity into a sampled Series and lets the generic
-search in search.py find the exact times; this module only decides what to
-search for and how to label the results.
+Every detector except the eclipses turns a quantity into a sampled Series and
+lets the generic search in search.py find the exact times; eclipses come from
+Swiss Ephemeris' own eclipse search. This module decides what to search for
+and how to label the results.
 """
 from __future__ import annotations
 
@@ -12,9 +13,9 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import swisseph as swe
 
-from .ephemeris import (BODY_NAMES, PLANETS, SIGNS, Grid, body_position,
-                        format_position, jd_to_minute, search_window,
-                        year_start_jd)
+from .ephemeris import (BODY_NAMES, PLANETS, SIGNS, EphemerisError, Grid,
+                        body_position, format_position, jd_to_minute,
+                        search_window, year_start_jd)
 from .search import find_crossings, find_turns
 
 # Order used to sort events that fall on the same minute.
@@ -40,6 +41,16 @@ class SearchLimitError(RuntimeError):
 
 
 @dataclass(frozen=True)
+class EclipseInfo:
+    """What the Eclipses section shows besides type and maximum (times in JD, UT)."""
+    solar: bool
+    position: str                                       # Sun or Moon at maximum
+    totality: Optional[Tuple[float, float]] = None      # total lunar: U2, U3
+    central_line: Optional[Tuple[float, float]] = None  # total, annular, hybrid: tret[6], tret[7]
+    non_central: bool = False                           # one of those without central line
+
+
+@dataclass(frozen=True)
 class Event:
     jd: float
     kind: str                 # one of TYPE_ORDER
@@ -47,6 +58,7 @@ class Event:
     position: str             # e.g. "4°08′ Gemini"
     bodies: Tuple[str, ...]   # body names, used for the iCalendar UID
     detail: str               # aspect name or target, used for the UID
+    eclipse: Optional[EclipseInfo] = None  # set for eclipses only
 
     def sort_key(self):
         minute = jd_to_minute(self.jd)
@@ -207,12 +219,62 @@ def aspects(grid: Grid, horizon: Optional[float] = None) -> List[Event]:
     return events
 
 
+# --- eclipses ---------------------------------------------------------------
+
+# Type bits from the eclipse search, checked in this order (hybrid first).
+_SOLAR_TYPES = ((swe.ECL_ANNULAR_TOTAL, "Hybrid"), (swe.ECL_TOTAL, "Total"),
+                (swe.ECL_ANNULAR, "Annular"), (swe.ECL_PARTIAL, "Partial"))
+_LUNAR_TYPES = ((swe.ECL_TOTAL, "Total"), (swe.ECL_PARTIAL, "Partial"),
+                (swe.ECL_PENUMBRAL, "Penumbral"))
+
+
+def _eclipse_event(solar: bool, flags: int, tret: Sequence[float]) -> Event:
+    """One eclipse as an event. tret indices were verified in phase 0:
+    0 maximum; lunar 4, 5 totality (U2, U3); solar 6, 7 central line."""
+    types, noun, body = ((_SOLAR_TYPES, "Solar", swe.SUN) if solar
+                         else (_LUNAR_TYPES, "Lunar", swe.MOON))
+    label = next((name for bit, name in types if flags & bit), None)
+    if label is None:
+        raise EphemerisError(f"unknown {noun.lower()} eclipse type "
+                             f"(flags {flags}) at JD {tret[0]}")
+    text = f"{label} {noun} Eclipse"
+    position = format_position(body_position(tret[0], body)[0])
+    details = {}
+    if label == "Total" and not solar:
+        details["totality"] = (tret[4], tret[5])
+    elif solar and label != "Partial":
+        if tret[6] == 0.0 and tret[7] == 0.0:
+            details["non_central"] = True  # the shadow axis never touches the Earth
+        else:
+            details["central_line"] = (tret[6], tret[7])
+    return Event(tret[0], "Eclipse", text, f"{position}, see Eclipses",
+                 ("Sun", "Moon"), text, EclipseInfo(solar, position, **details))
+
+
+def eclipses(start: float, end: float) -> List[Event]:
+    """Solar and lunar eclipses with maximum between start and end.
+
+    Each search starts one day after the previous maximum.
+    """
+    events = []
+    for solar, find in ((True, swe.sol_eclipse_when_glob), (False, swe.lun_eclipse_when)):
+        jd = start
+        while True:
+            flags, tret = find(jd, swe.FLG_MOSEPH, 0, False)
+            if tret[0] > end:
+                break
+            events.append(_eclipse_event(solar, flags, tret))
+            jd = tret[0] + 1.0
+    return events
+
+
 # --- all events -------------------------------------------------------------
 
 def all_events(grid: Grid, year: int) -> List[Event]:
     """All events in the search window of the given year."""
     horizon = year_start_jd(year + 1) + MAX_LEAD_DAYS
-    return lunations(grid) + ingresses_and_stations(grid) + aspects(grid, horizon)
+    return (lunations(grid) + ingresses_and_stations(grid) + aspects(grid, horizon)
+            + eclipses(grid.start, grid.end))
 
 
 def in_year(events: List[Event], year: int) -> List[Event]:

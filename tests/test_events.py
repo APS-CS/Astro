@@ -219,5 +219,69 @@ class AspectTest(unittest.TestCase):
                     self.assertGreater(y.jd - x.jd, 1.0, y.text)
 
 
+class EclipseTest(unittest.TestCase):
+    @staticmethod
+    def summary(start_year, end_year):
+        found = ev.eclipses(year_start_jd(start_year), year_start_jd(end_year))
+        return [(format_utc(jd_to_minute(e.jd)), e.text) for e in sorted(found, key=lambda e: e.jd)]
+
+    def test_types_and_times(self):
+        self.assertEqual(self.summary(2026, 2027), [
+            ("2026-02-17 12:12 UTC", "Annular Solar Eclipse"),
+            ("2026-03-03 11:34 UTC", "Total Lunar Eclipse"),
+            ("2026-08-12 17:46 UTC", "Total Solar Eclipse"),
+            ("2026-08-28 04:13 UTC", "Partial Lunar Eclipse"),
+        ])
+        self.assertIn(("2023-04-20 04:17 UTC", "Hybrid Solar Eclipse"), self.summary(2023, 2024))
+        self.assertIn(("2027-02-20 23:13 UTC", "Penumbral Lunar Eclipse"), self.summary(2027, 2028))
+
+    def test_details(self):
+        found = {e.text: e for e in ev.eclipses(year_start_jd(2026), year_start_jd(2027))}
+        clock = lambda pair: [format_utc(jd_to_minute(t))[11:16] for t in pair]
+        lunar, solar = found["Total Lunar Eclipse"].eclipse, found["Total Solar Eclipse"].eclipse
+        self.assertEqual(clock(lunar.totality), ["11:05", "12:03"])
+        self.assertEqual(clock(solar.central_line), ["17:00", "18:32"])
+        self.assertEqual(clock(found["Annular Solar Eclipse"].eclipse.central_line),
+                         ["11:48", "12:36"])
+        self.assertIsNone(found["Partial Lunar Eclipse"].eclipse.totality)
+        hybrid = [e for e in ev.eclipses(year_start_jd(2023), year_start_jd(2024))
+                  if e.text == "Hybrid Solar Eclipse"][0]
+        self.assertEqual(clock(hybrid.eclipse.central_line), ["02:37", "05:57"])
+        partial = [e for e in ev.eclipses(year_start_jd(2025), year_start_jd(2026))
+                   if e.text == "Partial Solar Eclipse"]
+        self.assertTrue(partial and all(e.eclipse.central_line is None
+                                        and not e.eclipse.non_central for e in partial))
+        self.assertTrue(found["Total Solar Eclipse"].position.endswith(", see Eclipses"))
+        self.assertEqual(found["Total Solar Eclipse"].position,
+                         solar.position + ", see Eclipses")
+
+    def test_non_central_eclipses(self):
+        found = [(format_utc(jd_to_minute(e.jd))[:10], e.text)
+                 for e in ev.eclipses(year_start_jd(2043), year_start_jd(2044))
+                 if e.eclipse.non_central]
+        self.assertEqual(found, [("2043-04-09", "Total Solar Eclipse"),
+                                 ("2043-10-03", "Annular Solar Eclipse")])
+        annular = [e for e in ev.eclipses(year_start_jd(2014), year_start_jd(2015))
+                   if e.text == "Annular Solar Eclipse"][0]
+        self.assertTrue(annular.eclipse.non_central)
+        self.assertIsNone(annular.eclipse.central_line)
+
+    def test_eclipses_lie_near_lunations(self):
+        # Every solar eclipse within 6 hours of a new moon, every lunar
+        # eclipse within 6 hours of a full moon (structural check, section 14).
+        for year in YEARS:
+            events = computed(year)[1]
+            for e in (x for x in events if x.kind == "Eclipse"):
+                wanted = "New Moon" if e.eclipse.solar else "Full Moon"
+                nearest = min(abs(x.jd - e.jd) for x in events if x.text == wanted)
+                self.assertLess(nearest * 24, 6, f"{e.text} {format_utc(jd_to_minute(e.jd))}")
+
+    def test_counts_per_year(self):
+        for year in YEARS:
+            found = ev.in_year([e for e in computed(year)[1] if e.kind == "Eclipse"], year)
+            solar = sum(e.eclipse.solar for e in found)
+            self.assertTrue(4 <= len(found) <= 7 and 2 <= solar <= 5, (year, len(found), solar))
+
+
 if __name__ == "__main__":
     unittest.main()
