@@ -151,3 +151,4 @@ Acceptanstesterna mot de verkliga datafilerna hoppas över om filerna saknas.
 - pyswisseph och Swiss Ephemeris: GNU Affero General Public License v3. Villkoren
   gäller om programmet sprids vidare eller används som nättjänst.
 - Natural Earth: allmän egendom.
+# Astro
