@@ -1,7 +1,9 @@
 """Command line: input validation, exit codes and the no-overwrite rule."""
 import contextlib
 import datetime as dt
+import hashlib
 import io
+import json
 import os
 import tempfile
 import unittest
@@ -10,6 +12,7 @@ from unittest import mock
 from astrocal import __main__ as cli
 
 FIXED = dt.datetime(2026, 10, 25, 12, 0, 0, tzinfo=dt.timezone.utc)
+NO_GEO = ["--no-geo"]
 
 
 def quiet(func, *args):
@@ -22,6 +25,19 @@ def quiet(func, *args):
             return exc.code
 
 
+def write_geojson(directory, name, properties):
+    """A one-square GeoJSON file; returns its path and SHA-256."""
+    square = [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]]
+    data = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": properties,
+         "geometry": {"type": "Polygon", "coordinates": square}}]}
+    path = os.path.join(directory, name)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(data, fh)
+    with open(path, "rb") as fh:
+        return path, hashlib.sha256(fh.read()).hexdigest()
+
+
 class ValidationTest(unittest.TestCase):
     def test_invalid_arguments_exit_with_1(self):
         cases = [
@@ -31,12 +47,12 @@ class ValidationTest(unittest.TestCase):
         ]
         with tempfile.TemporaryDirectory() as d:
             for args in cases:
-                self.assertEqual(quiet(cli.parse_args, args + ["--out", d]), 1, args)
-            self.assertEqual(quiet(cli.parse_args, ["--out", d]), 1)  # --year missing
+                self.assertEqual(quiet(cli.parse_args, args + NO_GEO + ["--out", d]), 1, args)
+            self.assertEqual(quiet(cli.parse_args, NO_GEO + ["--out", d]), 1)  # --year missing
 
     def test_limits_are_accepted(self):
         for year, lead in (("1900", "0"), ("2100", "365")):
-            args = cli.parse_args(["--year", year, "--lead-days", lead, "--out", "x"])
+            args = cli.parse_args(["--year", year, "--lead-days", lead, "--out", "x"] + NO_GEO)
             self.assertEqual((args.year, args.lead_days), (int(year), int(lead)))
 
     def test_invalid_webpage_arguments_exit_with_1(self):
@@ -49,18 +65,87 @@ class ValidationTest(unittest.TestCase):
         ]
         with tempfile.TemporaryDirectory() as d:
             for args in cases:
-                self.assertEqual(quiet(cli.parse_args, args + ["--out", d]), 1, args)
+                self.assertEqual(quiet(cli.parse_args, args + NO_GEO + ["--out", d]), 1, args)
 
     def test_webpage_defaults_to_all_years(self):
-        args = cli.parse_args(["--webpage", "--out", "x"])
+        args = cli.parse_args(["--webpage", "--out", "x"] + NO_GEO)
         self.assertEqual((args.from_year, args.to_year), (cli.MIN_YEAR, cli.MAX_YEAR))
+
+    def test_invalid_geodata_arguments_exit_with_1(self):
+        base = ["--year", "2026", "--out", "x"]
+        cases = [
+            [],                                                   # neither files nor --no-geo
+            ["--countries", "c.geojson"],                         # marine missing
+            ["--no-geo", "--countries", "c.geojson"],
+            ["--no-geo", "--marine-sha256", "0" * 64],
+            ["--countries", "c", "--marine", "m", "--countries-sha256", "abc"],
+            ["--countries", "c", "--marine", "m", "--marine-sha256", "g" * 64],
+        ]
+        for extra in cases:
+            self.assertEqual(quiet(cli.parse_args, base + extra), 1, extra)
+
+
+class GeodataInputTest(unittest.TestCase):
+    """Data files are checked before anything is computed (section 5)."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        d = self.dir.name
+        self.countries, self.countries_sha = write_geojson(
+            d, "countries.geojson",
+            {"ADM0_A3": "TST", "ADMIN": "Testland", "SOVEREIGNT": "Testland", "TYPE": "Sovereign country"})
+        self.marine, self.marine_sha = write_geojson(d, "marine.geojson", {"name": "Test Sea"})
+        self.out = os.path.join(d, "out")
+
+    def run_main(self, *extra):
+        argv = ["--year", "2026", "--countries", self.countries, "--marine", self.marine,
+                "--out", self.out, *extra]
+        with mock.patch.object(cli, "_now", return_value=FIXED), \
+                mock.patch.object(cli, "year_events", return_value=[]) as compute:
+            return quiet(cli.main, argv), compute
+
+    def test_matching_checksums_are_accepted_and_reported(self):
+        code, compute = self.run_main("--countries-sha256", self.countries_sha.upper(),
+                                      "--marine-sha256", self.marine_sha)
+        self.assertEqual(code, 0)
+        compute.assert_called_once()
+        with open(os.path.join(self.out, "astro-calendar-2026_20261025T120000Z.md"),
+                  encoding="utf-8") as fh:
+            text = fh.read()
+        size = os.path.getsize(self.countries)
+        self.assertIn(f"- Countries data: countries.geojson, {size} bytes, SHA-256 "
+                      f"{self.countries_sha}", text)
+        self.assertIn("- Marine data: marine.geojson", text)
+
+    def test_wrong_checksum_stops_before_computing(self):
+        for option in ("--countries-sha256", "--marine-sha256"):
+            code, compute = self.run_main(option, "0" * 64)
+            self.assertEqual(code, 1, option)
+            compute.assert_not_called()
+            self.assertFalse(os.path.exists(self.out))
+
+    def test_missing_file_exits_with_1(self):
+        os.remove(self.marine)
+        code, compute = self.run_main()
+        self.assertEqual(code, 1)
+        compute.assert_not_called()
+
+    def test_no_geo_is_reported(self):
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(cli, "_now", return_value=FIXED), \
+                mock.patch.object(cli, "year_events", return_value=[]):
+            self.assertEqual(quiet(cli.main, ["--year", "2026", "--out", d] + NO_GEO), 0)
+            with open(os.path.join(d, "astro-calendar-2026_20261025T120000Z.md"),
+                      encoding="utf-8") as fh:
+                self.assertIn("- Countries data: not used (--no-geo)", fh.read())
 
 
 class OutputTest(unittest.TestCase):
     def test_never_overwrites(self):
         with tempfile.TemporaryDirectory() as d, \
                 mock.patch.object(cli, "_now", return_value=FIXED):
-            argv = ["--year", "2026", "--out", d]
+            argv = ["--year", "2026", "--out", d] + NO_GEO
             self.assertEqual(quiet(cli.main, argv), 0)
             path = os.path.join(d, "astro-calendar-2026_20261025T120000Z.md")
             with open(path, "rb") as fh:
@@ -75,7 +160,7 @@ class OutputTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, \
                 mock.patch.object(cli, "_now", return_value=FIXED), \
                 mock.patch.object(cli, "year_events", return_value=[]):
-            argv = ["--webpage", "--from-year", "2026", "--to-year", "2027", "--out", d]
+            argv = ["--webpage", "--from-year", "2026", "--to-year", "2027", "--out", d] + NO_GEO
             self.assertEqual(quiet(cli.main, argv), 0)
             path = os.path.join(d, "astro-calendar-2026-2027_20261025T120000Z.html")
             with open(path, "rb") as fh:
@@ -90,7 +175,7 @@ class OutputTest(unittest.TestCase):
             target = os.path.join(d, "not-a-directory")
             with open(target, "w") as fh:
                 fh.write("keep")
-            self.assertEqual(quiet(cli.main, ["--year", "2026", "--out", target]), 1)
+            self.assertEqual(quiet(cli.main, ["--year", "2026", "--out", target] + NO_GEO), 1)
             with open(target) as fh:
                 self.assertEqual(fh.read(), "keep")
 

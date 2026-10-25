@@ -1,18 +1,22 @@
 """Command line entry point.
 
-    python -m astrocal --year 2027 --out output/    one year as a Markdown file
-    python -m astrocal --webpage --out output/      every year as one HTML page
+    python -m astrocal --year 2027 --countries C --marine M --out output/
+        one year as a Markdown file
+    python -m astrocal --webpage --countries C --marine M --out output/
+        every year as one HTML page
+    (--no-geo instead of --countries and --marine skips all geodata)
 """
 from __future__ import annotations
 
 import argparse
 import datetime as _dt
+import re
 import sys
 from pathlib import Path
 from typing import List, Optional
 
+from . import eclipse_geo, geo, output_html, output_md
 from . import events as ev
-from . import output_html, output_md
 from .ephemeris import pyswisseph_version
 
 EXIT_OK = 0
@@ -37,9 +41,23 @@ def parse_args(argv: Optional[List[str]]) -> argparse.Namespace:
                    help="write one self-contained HTML page with many years")
     p.add_argument("--from-year", type=int, help=f"first year on the page (default {MIN_YEAR})")
     p.add_argument("--to-year", type=int, help=f"last year on the page (default {MAX_YEAR})")
+    p.add_argument("--countries", help="Natural Earth countries GeoJSON")
+    p.add_argument("--marine", help="Natural Earth marine polygons GeoJSON")
+    p.add_argument("--countries-sha256", help="expected SHA-256 of --countries")
+    p.add_argument("--marine-sha256", help="expected SHA-256 of --marine")
+    p.add_argument("--no-geo", action="store_true", help="skip all geodata")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--lead-days", type=int, default=7)
     args = p.parse_args(argv)
+    geo_options = (args.countries, args.marine, args.countries_sha256, args.marine_sha256)
+    if args.no_geo and any(v is not None for v in geo_options):
+        p.error("--no-geo cannot be combined with --countries, --marine or checksums")
+    if not args.no_geo and (args.countries is None or args.marine is None):
+        p.error("give --countries and --marine, or --no-geo")
+    for name, value in (("--countries-sha256", args.countries_sha256),
+                        ("--marine-sha256", args.marine_sha256)):
+        if value is not None and not re.fullmatch(r"[0-9a-fA-F]{64}", value):
+            p.error(f"{name} must be 64 hexadecimal characters")
     # Range checks: out-of-range values would crash deep inside datetime or
     # pyswisseph, and an unbounded lead time would also be a resource risk.
     if args.webpage == (args.year is not None):
@@ -63,9 +81,11 @@ def _now() -> _dt.datetime:
     return _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0)
 
 
-def year_events(year: int) -> List[ev.Event]:
-    """The calendar year's events, computed over the year's whole search window."""
-    return ev.in_year(ev.all_events(ev.build_grid(year), year), year)
+def year_events(year: int, geodata: Optional[geo.GeoData] = None) -> List[ev.Event]:
+    """The calendar year's events, computed over the year's whole search window,
+    with the countries added to total lunar eclipses when geodata is given."""
+    events = ev.in_year(ev.all_events(ev.build_grid(year), year), year)
+    return eclipse_geo.add_geography(events, geodata.countries) if geodata else events
 
 
 def _write_new(out: Path, name: str, text: str) -> int:
@@ -96,6 +116,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     stamp = generated.strftime("%Y%m%dT%H%M%SZ")
     version = pyswisseph_version()
 
+    # Data files are read and their checksums checked before anything is computed.
+    try:
+        geodata = None if args.no_geo else geo.load(
+            args.countries, args.marine, args.countries_sha256, args.marine_sha256)
+    except geo.GeoDataError as exc:
+        print(f"astrocal: {exc}", file=sys.stderr)
+        return EXIT_INPUT
+    sources = geodata.source_lines() if geodata else geo.NO_GEO_LINES
+
     if args.webpage:
         # Every year is computed exactly as for its own Markdown file, so the
         # page and the files always agree. Progress goes to standard error.
@@ -104,14 +133,14 @@ def main(argv: Optional[List[str]] = None) -> int:
         for n, year in enumerate(range(first, last + 1), 1):
             print(f"\rComputing {year} ({n}/{last - first + 1})", end="",
                   file=sys.stderr, flush=True)
-            years[year] = year_events(year)
+            years[year] = year_events(year, geodata)
         print(file=sys.stderr)
         page = output_html.render_page(years, generated, version, args.lead_days,
-                                       ev.MAX_LEAD_DAYS)
+                                       ev.MAX_LEAD_DAYS, sources)
         return _write_new(args.out, f"astro-calendar-{first}-{last}_{stamp}.html", page)
 
-    text = output_md.render(args.year, year_events(args.year), generated,
-                            args.lead_days, version)
+    text = output_md.render(args.year, year_events(args.year, geodata), generated,
+                            args.lead_days, version, sources)
     return _write_new(args.out, f"astro-calendar-{args.year}_{stamp}.md", text)
 
 

@@ -13,11 +13,11 @@ import datetime as _dt
 import hashlib
 import html
 import json
-from typing import Dict, List
+from typing import Dict, List, Sequence
 
 from .ephemeris import format_utc, jd_to_minute
 from .events import TYPE_ORDER, Event
-from .output_md import eclipse_lines, header_lines
+from .output_md import footer_lines, header_lines
 
 # --- style ------------------------------------------------------------------
 
@@ -117,6 +117,12 @@ td:first-child, td:last-child { white-space: nowrap; font-variant-numeric: tabul
 .eclipse dt { color: var(--muted); font-weight: 600; }
 .eclipse dd { margin: 0; }
 .eclipse .note { grid-column: 1 / -1; }
+.eclipse.wide { grid-column: 1 / -1; }
+.eclipse .wide-cell { grid-column: 1 / -1; }
+.places { columns: 15rem; column-gap: 28px; margin: 2px 0 0; padding-left: 18px; }
+.places li { break-inside: avoid; }
+.notes h3 { margin: 24px 0 8px; font-size: 1.1rem; }
+.notes ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 0.9rem; }
 details { margin-top: 18px; }
 summary { cursor: pointer; color: var(--muted); font-weight: 600; }
 pre {
@@ -176,14 +182,19 @@ _SCRIPT = r"""
   // Column names, read from the Markdown table header line.
   const columnNames = (header) => header[header.length - 2].slice(2, -2).split(" | ");
 
-  // Eclipses section: a "### title" line starts each eclipse, "- " lines follow.
-  const eclipseBlocks = (footer) => {
+  // After the table: "## Eclipses" with a "### title" and "- " lines per
+  // eclipse, then possibly "## Notes" with one "- " line per note.
+  const footerParts = (footer) => {
     const blocks = [];
+    const notes = [];
+    let section = "";
     footer.forEach((line) => {
-      if (line.startsWith("### ")) blocks.push({ title: line.slice(4), items: [] });
-      else if (line.startsWith("- ") && blocks.length) blocks[blocks.length - 1].items.push(line.slice(2));
+      if (line.startsWith("## ")) section = line.slice(3);
+      else if (section === "Eclipses" && line.startsWith("### ")) blocks.push({ title: line.slice(4), items: [] });
+      else if (section === "Eclipses" && line.startsWith("- ") && blocks.length) blocks[blocks.length - 1].items.push(line.slice(2));
+      else if (section === "Notes" && line.startsWith("- ")) notes.push(line.slice(2));
     });
-    return blocks;
+    return { blocks, notes };
   };
 
   // Table rows plus the exact Markdown text for one year and lead time.
@@ -198,7 +209,7 @@ _SCRIPT = r"""
 
   // Formatted copy for word processors and e-mail, built as DOM nodes so
   // that every value is escaped when serialised.
-  const clipboardHtml = (title, meta, head, rows, blocks) => {
+  const clipboardHtml = (title, meta, head, rows, { blocks, notes }) => {
     const root = element("div");
     root.append(element("h2", title));
     const list = element("ul");
@@ -220,18 +231,36 @@ _SCRIPT = r"""
       items.forEach((item) => details.append(element("li", item)));
       root.append(element("h4", heading), details);
     });
+    if (notes.length) {
+      const noteList = element("ul");
+      notes.forEach((note) => noteList.append(element("li", note)));
+      root.append(element("h3", "Notes"), noteList);
+    }
     return root.innerHTML;
   };
 
-  // One card per eclipse: type, time of maximum and the detail lines.
+  // One card per eclipse: type, time of maximum and the detail lines. A card
+  // listing countries spans the full width, with the countries in columns.
+  // (Natural Earth names contain no commas; a comma would only split the
+  // display here, never the copied text.)
   const eclipseCard = ({ title: heading, items }) => {
     const [type, when] = heading.split(" — ");
     const card = element("article", undefined, "eclipse");
     const list = element("dl");
     items.forEach((item) => {
       const cut = item.indexOf(": ");
-      if (cut < 0) list.append(element("dd", item, "note"));
-      else list.append(element("dt", item.slice(0, cut)), element("dd", item.slice(cut + 2)));
+      if (cut < 0) {
+        list.append(element("dd", item, "note"));
+      } else if (item.startsWith("Totality visible from: ")) {
+        const places = element("ul", undefined, "places");
+        item.slice(cut + 2).split(", ").forEach((place) => places.append(element("li", place)));
+        const cell = element("dd", undefined, "wide-cell");
+        cell.append(places);
+        list.append(element("dt", item.slice(0, cut), "wide-cell"), cell);
+        card.classList.add("wide");
+      } else {
+        list.append(element("dt", item.slice(0, cut)), element("dd", item.slice(cut + 2)));
+      }
     });
     card.append(element("h4", type), element("p", when, "when"), list);
     return card;
@@ -268,11 +297,13 @@ _SCRIPT = r"""
       });
       return tr;
     }));
-    const blocks = eclipseBlocks(entry.footer);
-    $("eclipse-list").replaceChildren(...blocks.map(eclipseCard));
-    $("eclipses").hidden = blocks.length === 0;
+    const parts = footerParts(entry.footer);
+    $("eclipse-list").replaceChildren(...parts.blocks.map(eclipseCard));
+    $("eclipses").hidden = parts.blocks.length === 0;
+    $("notes-list").replaceChildren(...parts.notes.map((note) => element("li", note)));
+    $("notes").hidden = parts.notes.length === 0;
     $("plain-text").textContent = markdown;
-    current = { markdown, html: clipboardHtml(title, meta, head, rows, blocks) };
+    current = { markdown, html: clipboardHtml(title, meta, head, rows, parts) };
     copyStatus.textContent = "";
     $("empty-state").hidden = true;
     $("result").hidden = false;
@@ -436,6 +467,10 @@ _TEMPLATE = """<!doctype html>
       <h3 id="eclipses-title">Eclipses</h3>
       <div id="eclipse-list" class="eclipse-grid"></div>
     </section>
+    <section id="notes" class="notes" aria-labelledby="notes-title" hidden>
+      <h3 id="notes-title">Notes</h3>
+      <ul id="notes-list"></ul>
+    </section>
     <details id="plain">
       <summary>Show as plain text</summary>
       <pre id="plain-text"></pre>
@@ -464,7 +499,8 @@ def _csp_source(text: str) -> str:
 
 
 def render_page(years: Dict[int, List[Event]], generated: _dt.datetime,
-                pyswisseph_version: str, lead_days: int, max_lead_days: int) -> str:
+                pyswisseph_version: str, lead_days: int, max_lead_days: int,
+                sources: Sequence[str] = ()) -> str:
     """The complete page. years maps consecutive years to their sorted events."""
     if not years or sorted(years) != list(range(min(years), max(years) + 1)):
         raise ValueError("years must be a non-empty run of consecutive years")
@@ -480,10 +516,10 @@ def render_page(years: Dict[int, List[Event]], generated: _dt.datetime,
         "types": list(TYPE_ORDER),
         "years": {
             str(year): {
-                "header": header_lines(year, events, generated, pyswisseph_version),
+                "header": header_lines(year, events, generated, pyswisseph_version, sources),
                 "events": [[format_utc(jd_to_minute(e.jd)), TYPE_ORDER.index(e.kind),
                             e.text, e.position] for e in events],
-                "footer": eclipse_lines(events),
+                "footer": footer_lines(events),
             }
             for year, events in sorted(years.items())
         },

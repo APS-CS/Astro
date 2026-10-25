@@ -21,11 +21,21 @@ def table_row(cells: Sequence[str]) -> str:
     return "| " + " | ".join(cells) + " |"
 
 
+NOTES_GEO = [
+    "† Names and boundaries follow Natural Earth, which draws de facto boundaries "
+    "as a stated policy. Inclusion does not imply a position on sovereignty.",
+    "Lunar eclipse visibility ignores the difference between geodetic and geocentric "
+    "latitude (at most about 0.2°).",
+    "Country boundaries are accurate to about 1 km.",
+]
+
+
 def header_lines(year: int, events: List[Event], generated: _dt.datetime,
-                 pyswisseph_version: str) -> List[str]:
+                 pyswisseph_version: str, sources: Sequence[str] = ()) -> List[str]:
     """Title, metadata and table header: everything independent of the lead time.
 
-    The HTML page embeds these lines, so its copied text matches this file.
+    sources are the data-file lines, e.g. "Countries data: …". The HTML page
+    embeds these lines, so its copied text matches this file.
     """
     counts = Counter(e.kind for e in events)
     per_type = ", ".join(f"{kind} {counts[kind]}" for kind in TYPE_ORDER if counts[kind])
@@ -37,6 +47,7 @@ def header_lines(year: int, events: List[Event], generated: _dt.datetime,
         f"- Generated: {format_utc(generated)}",
         f"- Ephemeris: Swiss Ephemeris (Moshier), pyswisseph {pyswisseph_version}",
         "- Zodiac: tropical · Positions: apparent geocentric · Times: UTC",
+        *(f"- {line}" for line in sources),
         f"- Events: {summary}",
         "",
         "## Events",
@@ -72,15 +83,27 @@ def eclipse_lines(events: List[Event]) -> List[str]:
         if info.non_central:
             kind = e.text.split()[0].lower()  # "total", "annular" or "hybrid"
             lines.append(f"- Non-central {kind} eclipse: the central line misses the Earth")
+        if info.visible_from is not None:
+            names = ", ".join(text for _, text in info.visible_from) or "no country"
+            lines.append(f"- Totality visible from: {names}")
+    return lines
+
+
+def footer_lines(events: List[Event]) -> List[str]:
+    """Everything after the table: the Eclipses section and, when countries
+    are listed, the notes that explain them."""
+    lines = eclipse_lines(events)
+    if any(e.eclipse is not None and e.eclipse.visible_from is not None for e in events):
+        lines += ["", "## Notes", *(f"- {note}" for note in NOTES_GEO)]
     return lines
 
 
 def render(year: int, events: List[Event], generated: _dt.datetime,
-           lead_days: int, pyswisseph_version: str) -> str:
+           lead_days: int, pyswisseph_version: str, sources: Sequence[str] = ()) -> str:
     """The whole Markdown document; events must already be sorted."""
-    lines = header_lines(year, events, generated, pyswisseph_version)
+    lines = header_lines(year, events, generated, pyswisseph_version, sources)
     for e in events:
         lines.append(table_row((format_utc(jd_to_minute(e.jd)), e.text, e.position,
                                 e.kind, publish_by(e, lead_days))))
-    lines += eclipse_lines(events)
+    lines += footer_lines(events)
     return "\n".join(lines) + "\n"

@@ -48,6 +48,8 @@ class EclipseInfo:
     totality: Optional[Tuple[float, float]] = None      # total lunar: U2, U3
     central_line: Optional[Tuple[float, float]] = None  # total, annular, hybrid: tret[6], tret[7]
     non_central: bool = False                           # one of those without central line
+    # Total lunar, with geodata: (ADM0_A3, text) per country seeing totality.
+    visible_from: Optional[Tuple[Tuple[str, str], ...]] = None
 
 
 @dataclass(frozen=True)

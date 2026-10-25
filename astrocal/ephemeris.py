@@ -55,14 +55,32 @@ def pyswisseph_version() -> str:
     return metadata.version("pyswisseph")
 
 
-def body_position(jd: float, body: int) -> Tuple[float, float]:
-    """Apparent geocentric ecliptic longitude and its speed (deg, deg/day)."""
-    xx, retflags = swe.calc_ut(jd, body, FLAGS)
+def _calc(jd: float, body: int, flags: int) -> Tuple[float, ...]:
+    """swe.calc_ut, refusing any result not computed with the Moshier ephemeris."""
+    xx, retflags = swe.calc_ut(jd, body, flags)
     if not retflags & swe.FLG_MOSEPH:
         raise EphemerisError(
             f"Moshier ephemeris not used for body {body} at JD {jd} "
             f"(returned flags {retflags})")
+    return xx
+
+
+def body_position(jd: float, body: int) -> Tuple[float, float]:
+    """Apparent geocentric ecliptic longitude and its speed (deg, deg/day)."""
+    xx = _calc(jd, body, FLAGS)
     return xx[0], xx[3]
+
+
+def moon_equatorial(jd: float) -> Tuple[float, float, float]:
+    """The Moon's apparent right ascension and declination (degrees) and its
+    distance (astronomical units)."""
+    xx = _calc(jd, swe.MOON, swe.FLG_MOSEPH | swe.FLG_EQUATORIAL)
+    return xx[0], xx[1], xx[2]
+
+
+def sidereal_hours(jd: float) -> float:
+    """Greenwich apparent sidereal time in hours (apparent: verified in phase 0)."""
+    return swe.sidtime(jd)
 
 
 # --- time -------------------------------------------------------------------
