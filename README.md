@@ -41,7 +41,7 @@ stämmer med den som är fäst i `requirements.txt`.
 
 Programmet använder Natural Earths gränser och havsområden. Hämta GeoJSON-versionerna
 från [natural-earth-vector/geojson](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson)
-och lägg dem i `data\`:
+och lägg dem i `data\naturalearth\`:
 
 | Fil | Storlek | SHA-256 |
 |---|---|---|
@@ -57,8 +57,8 @@ Ett år med geodata:
 
 ```powershell
 .\.venv\Scripts\python.exe -m astrocal --year 2027 `
-  --countries data\ne_10m_admin_0_countries.geojson `
-  --marine data\ne_10m_geography_marine_polys.geojson `
+  --countries data\naturalearth\ne_10m_admin_0_countries.geojson `
+  --marine data\naturalearth\ne_10m_geography_marine_polys.geojson `
   --countries-sha256 239eec57ac17f100a11e2536cffc56752c318b50ae765b0918ff7aab4ce8f255 `
   --marine-sha256 53f865e8ffa966cdd402145c82c5cd14ee7ce974cd0eb9a3f59f03a4cfd2d66c `
   --out output
@@ -81,8 +81,8 @@ Resultatet blir två filer med körningens tid i UTC i namnet:
 
 ```powershell
 .\.venv\Scripts\python.exe -m astrocal --webpage --from-year 2027 --to-year 2027 `
-  --countries data\ne_10m_admin_0_countries.geojson `
-  --marine data\ne_10m_geography_marine_polys.geojson --out output
+  --countries data\naturalearth\ne_10m_admin_0_countries.geojson `
+  --marine data\naturalearth\ne_10m_geography_marine_polys.geojson --out output
 ```
 
 Sidan är en enda HTML-fil som öppnas med dubbelklick och fungerar utan
@@ -119,11 +119,87 @@ nymåne eller fullmåne). Ovanliga antal ger bara en varning.
 
 Acceptanstesterna mot de verkliga datafilerna hoppas över om filerna saknas.
 
+De breda prövningarna i `tools\verify\` körs för hand när sökningen eller
+förmörkelserna ändras; varje skript beskriver sina argument överst:
+
+| Skript | Prövar |
+|---|---|
+| `wide.py 1900 2100` | Strukturella kontroller för varje år, tangentvakten och etiketterna vid årsskiftet |
+| `brute.py 1900 2026 2100` | Alla händelser mot en oberoende genomsökning timme för timme |
+| `eclipse_scan.py` | Förmörkelser 1900–2100: antal per typ och inbördes rimlighet |
+| `capitals.py COUNTRIES MARINE` | Månförmörkelsernas länder mot huvudstäder med Swiss Ephemeris egen modell |
+| `snapshot.py OUT COUNTRIES MARINE` | Utdata med fast klocka, för jämförelse byte för byte före och efter en ändring |
+| `browser_flow.py --out MAPP [--app-dir dist\AstroNatal]` | Natalappens hela flöde i Chrome utan fönster, med skärmbilder: ortsförslag, dubbelt klockslag, bekräftelse, export, felmeddelande och Quit (kräver Google Chrome) |
+| `places_index.py data` | Ortsindexets inläsningstid, minne och söktider (Windows) |
+
+## Bygga natalappen AstroNatal
+
+Byggskriptet körs med Python 3.14 eller senare och hämtar ingenting från nätet.
+Alla indata är lokala filer som kontrolleras mot fästa kontrollsummor:
+
+```powershell
+py -3.15 -I tools\build_release.py `
+  --python-zip vendor\python-3.11.9-embed-amd64.zip `
+  --wheel vendor\pyswisseph-2.10.3.2-cp311-cp311-win_amd64.whl `
+  --tzdata-deb vendor\tzdata_2026e-0ubuntu0.24.04.1_all.deb `
+  --data data --out dist\AstroNatal
+```
+
+Mappen i `--out` får inte finnas. Efter bygget körs självtesterna i den färdiga
+mappen med dess egen Python, och bygget misslyckas om de inte går igenom.
+`Start.bat` och `README.txt` för användaren ligger i `packaging\`, och
+licensnotiserna i `LICENSES\`.
+
+## Struktur
+
+```
+astrocal\
+  __main__.py      startar kalendern (python -m astrocal)
+  core\            gemensamt för kalendern och den kommande natalappen
+    ephemeris.py   enda modulen som använder Swiss Ephemeris; fäster sökvägen
+    timeutil.py    juliansk dag, UTC och avrundning till minut
+    angles.py      tecken och positionsformat
+    aspects.py     aspekterna och deras namn
+    datafiles.py   läsning av datafiler med kontroll av SHA-256
+    text.py        reducering av namn till säkra tecken
+    timezones.py   lokal tid till UTC med en egen tidszonskatalog
+  calendar\        händelsekalendern
+    cli.py         kommandoraden och felkoderna
+    grid.py, search.py, events.py, checks.py
+    geo.py, eclipse_geo.py
+    output_md.py, output_html.py, output_ics.py
+  natal_app.py     startar natalappen (python -I -m astrocal.natal_app --data DATA)
+  natal\           natalappen AstroNatal (under arbete)
+    app.py         start: självtester, ortsindex, server, webbläsare
+    server.py      lokal webbserver på 127.0.0.1 med nyckel och härdning
+    api.py         validering och beräkning bakom slutpunkterna
+    places.py      ortssökning i GeoNames
+    chart.py       positioner, hus och punkter
+    export.py      nedladdning som HTML och som text i astro-seeks format
+    selftest.py    självtester vid start
+    static\        index.html, app.js, app.css
+tests\
+  core\, calendar\, natal\   tester per del
+  natal\fixtures\            referensfiler från astro-seek (versionshanteras)
+  test_security.py           regler för hela paketet
+tools\
+  verify\            breda prövningar som körs för hand
+  extract_zoneinfo.py  packar upp tidszonskatalogen ur Ubuntus tzdata-paket (Python 3.14 eller senare)
+  checksums.py       skriver kontrollsummelistan för natalappens datafiler till en ny fil
+data\              datafiler som användaren hämtar själv; versionshanteras inte,
+                   utom checksums.sha256
+```
+
+Beroenden får bara gå nedåt: `core` använder ingenting från `calendar` eller
+den kommande `natal`, och de två programmen använder aldrig varandra. Kod flyttas
+till `core` först när båda programmen behöver den.
+
 ## Säkerhet
 
-- Programmet ansluter aldrig till nätverket. Ett test kontrollerar att ingen
-  nätverkskod finns, och att bara den kommande appens servermodul får använda
-  `http.server`.
+- Programmet ansluter aldrig till nätverket. Ett test går igenom varje fil i
+  paketet och kontrollerar att ingen nätverkskod finns, att bara den kommande
+  appens servermodul får använda `http.server`, att bara `core\ephemeris.py`
+  använder Swiss Ephemeris och att beroendena mellan delarna går åt rätt håll.
 - Det enda beroendet är fäst med kontrollsumma.
 - Datafilerna kontrolleras mot sina kontrollsummor, tolkas bara med `json` och
   innehållet reduceras till säkra tecken innan det når utdata.
@@ -151,4 +227,5 @@ Acceptanstesterna mot de verkliga datafilerna hoppas över om filerna saknas.
 - pyswisseph och Swiss Ephemeris: GNU Affero General Public License v3. Villkoren
   gäller om programmet sprids vidare eller används som nättjänst.
 - Natural Earth: allmän egendom.
+# Astro
 # Astro
