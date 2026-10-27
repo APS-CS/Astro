@@ -2,9 +2,9 @@
 import dataclasses
 import unittest
 
-from astrocal import checks
-from astrocal import events as ev
-from astrocal.ephemeris import jd_to_minute
+from astrocal.calendar import checks
+from astrocal.calendar import events as ev
+from astrocal.core.timeutil import jd_to_minute
 
 _cache = {}
 

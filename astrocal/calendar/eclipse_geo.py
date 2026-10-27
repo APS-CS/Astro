@@ -16,9 +16,8 @@ import math
 from dataclasses import dataclass, replace
 from typing import Dict, List, Sequence, Tuple
 
-import swisseph as swe
-
-from .ephemeris import eclipse_central_point, moon_equatorial, sidereal_hours
+from ..core import ephemeris as swe
+from ..core.ephemeris import eclipse_central_point, moon_equatorial, sidereal_hours
 from .events import Event
 from .geo import (Country, GeoData, Place, Polygon, direction, distance_km,
                   normalize_lon, unit_vector)

@@ -1,49 +1,19 @@
-"""Time conversion, position format and the ephemeris wrapper."""
-import datetime as dt
+"""The ephemeris wrapper: Moshier only, and a pinned ephemeris path."""
 import os
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
-import swisseph as swe
+import swisseph
 
-from astrocal import ephemeris
-from astrocal.ephemeris import (EphemerisError, body_position, datetime_to_jd,
-                                format_position, format_utc, jd_to_minute)
+from astrocal.core import ephemeris as swe
+from astrocal.core.ephemeris import EphemerisError, body_position
 
-UTC = dt.timezone.utc
-
-
-class TimeTest(unittest.TestCase):
-    def test_rollover_at_half_minute(self):
-        jd = datetime_to_jd(dt.datetime(2026, 12, 31, 23, 59, 30, tzinfo=UTC))
-        self.assertEqual(format_utc(jd_to_minute(jd)), "2027-01-01 00:00 UTC")
-
-    def test_rounds_down_below_half_minute(self):
-        jd = datetime_to_jd(dt.datetime(2026, 12, 31, 23, 59, 29, 999000, tzinfo=UTC))
-        self.assertEqual(format_utc(jd_to_minute(jd)), "2026-12-31 23:59 UTC")
-
-    def test_epoch(self):
-        self.assertEqual(jd_to_minute(2440587.5),
-                         dt.datetime(1970, 1, 1, tzinfo=UTC))
-
-
-class PositionFormatTest(unittest.TestCase):
-    def test_truncates_instead_of_rounding(self):
-        self.assertEqual(format_position(29.9999), "29°59′ Aries")
-        self.assertEqual(format_position(359.99999), "29°59′ Pisces")
-
-    def test_examples(self):
-        self.assertEqual(format_position(0.0), "0°00′ Aries")
-        self.assertEqual(format_position(360.0), "0°00′ Aries")
-        self.assertEqual(format_position(173.69), "23°41′ Virgo")
-        self.assertEqual(format_position(64.14), "4°08′ Gemini")
-
-    def test_never_sixty_minutes(self):
-        x = 30.0 - 1e-14
-        self.assertEqual(format_position(x), "29°59′ Aries")
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+EPHE = os.path.join(ROOT, "data", "ephe")
 
 
 class EphemerisTest(unittest.TestCase):
@@ -53,42 +23,89 @@ class EphemerisTest(unittest.TestCase):
         self.assertNotEqual(speed, 0.0)
 
     def test_rejects_non_moshier_result(self):
-        fake = ((1.0, 0.0, 1.0, 0.5, 0.0, 0.0), swe.FLG_SWIEPH | swe.FLG_SPEED)
-        with mock.patch.object(ephemeris.swe, "calc_ut", return_value=fake):
+        fake = ((1.0, 0.0, 1.0, 0.5, 0.0, 0.0), swisseph.FLG_SWIEPH | swisseph.FLG_SPEED)
+        with mock.patch.object(swe.swe, "calc_ut", return_value=fake):
             with self.assertRaises(EphemerisError):
                 body_position(2461041.5, swe.MARS)
 
-    def test_extend_back_matches_fresh_grid(self):
-        bodies = (swe.JUPITER, swe.PLUTO)
-        g = ephemeris.Grid(2461000.5, 2461010.5, bodies)
-        g.extend_back(3.2)  # rounds up to 7 whole steps
-        fresh = ephemeris.Grid(2460997.0, 2461010.5, bodies)
-        self.assertEqual((g.start, g.n, g.end), (fresh.start, fresh.n, fresh.end))
-        for b in bodies:
-            self.assertEqual(list(g.lon[b]), list(fresh.lon[b]))
-            self.assertEqual(list(g.speed[b]), list(fresh.speed[b]))
 
-    def test_extend_forward_matches_fresh_grid(self):
-        bodies = (swe.SATURN,)
-        g = ephemeris.Grid(2461000.5, 2461010.5, bodies)
-        g.extend_forward(3.2)  # rounds up to 7 whole steps
-        fresh = ephemeris.Grid(2461000.5, 2461014.0, bodies)
-        self.assertEqual((g.start, g.n, g.end), (fresh.start, fresh.n, fresh.end))
-        self.assertEqual(list(g.lon[swe.SATURN]), list(fresh.lon[swe.SATURN]))
-        self.assertEqual(list(g.speed[swe.SATURN]), list(fresh.speed[swe.SATURN]))
+class FileBodyAndHousesTest(unittest.TestCase):
+    PACKAGE_DIR = os.path.dirname(os.path.abspath(swe.__file__))
 
-    def test_subset_is_independent(self):
-        g = ephemeris.Grid(2461000.5, 2461002.5, (swe.SUN, swe.MARS))
-        sub = g.subset((swe.MARS,))
-        sub.extend_back(1.0)
-        sub.extend_forward(1.0)
-        self.assertEqual(g.n, 5)
-        self.assertEqual(set(sub.lon), {swe.MARS})
+    def tearDown(self):
+        swe.set_ephemeris_dir(self.PACKAGE_DIR)  # back to the import-time pin
 
-    def test_window(self):
-        start, end = ephemeris.search_window(2027)
-        self.assertEqual(jd_to_minute(start + 400), dt.datetime(2027, 1, 1, tzinfo=UTC))
-        self.assertEqual(jd_to_minute(end - 400), dt.datetime(2028, 1, 1, tzinfo=UTC))
+    def test_missing_file_names_the_file(self):
+        with tempfile.TemporaryDirectory() as empty:
+            swe.set_ephemeris_dir(empty)
+            with self.assertRaises(swe.EphemerisFileMissing) as cm:
+                swe.file_body_position(2461041.5, swe.CHIRON)
+            self.assertIn("seas_18.se1", str(cm.exception))
+
+    def test_polar_circle(self):
+        with self.assertRaises(swe.PolarCircleError):
+            swe.houses(2461041.5, 67.85, 20.22, b"P")
+        cusps, ascmc = swe.houses(2461041.5, 67.85, 20.22, b"O")
+        self.assertEqual(len(cusps), 12)
+
+    @unittest.skipUnless(os.path.isfile(os.path.join(EPHE, "seas_18.se1")), "data/ephe not present")
+    def test_new_threads_use_the_pinned_path(self):
+        # The path is thread-local in pyswisseph: a new thread starts with the
+        # library default \sweph\ephe\ unless the wrapper pins it. Chiron's
+        # file is only in the data folder, so the thread finds it only if
+        # the path was pinned there.
+        swe.set_ephemeris_dir(EPHE)
+        in_thread = []
+
+        def work():
+            try:
+                in_thread.append(swe.file_body_position(2461041.5, swe.CHIRON))
+            except swe.EphemerisError as exc:
+                in_thread.append(exc)
+
+        t = threading.Thread(target=work)
+        t.start()
+        t.join()
+        self.assertEqual(in_thread, [swe.file_body_position(2461041.5, swe.CHIRON)])
+
+    @unittest.skipUnless(os.path.isfile(os.path.join(EPHE, "seas_18.se1")), "data/ephe not present")
+    @unittest.skipUnless(sys.platform == "win32", "the handle count is read with a Windows API")
+    def test_finished_threads_keep_no_files_open(self):
+        # Swiss Ephemeris keeps open files per thread; without release_thread
+        # every finished thread left one handle, and after about 500 the
+        # ephemeris file could no longer be opened.
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+
+        def handles():
+            n = ctypes.c_ulong()
+            kernel32.GetProcessHandleCount(ctypes.c_void_p(kernel32.GetCurrentProcess()), ctypes.byref(n))
+            return n.value
+
+        def work():
+            try:
+                swe.file_body_position(2461041.5, swe.CHIRON)
+            finally:
+                swe.release_thread()
+
+        def run_threads(count):
+            for _ in range(count):
+                t = threading.Thread(target=work)
+                t.start()
+                t.join()
+
+        swe.set_ephemeris_dir(EPHE)
+        main_thread = swe.file_body_position(2461041.5, swe.CHIRON)
+        run_threads(5)  # one-time allocations settle first
+        before = handles()
+        run_threads(60)
+        self.assertLess(handles() - before, 10)
+        self.assertEqual(swe.file_body_position(2461041.5, swe.CHIRON), main_thread)
+
+    def test_lock_is_reentrant(self):
+        with swe.LOCK:
+            body_position(2461041.5, swe.SUN)
 
 
 class EphemerisPathTest(unittest.TestCase):
@@ -96,12 +113,12 @@ class EphemerisPathTest(unittest.TestCase):
     SE_EPHE_PATH environment variable overrides any path set from code. A
     planted file must not change the program's results."""
 
-    ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     JD = 2461041.5  # 2026-01-01
 
     def moon_in_child(self, protected, ephe_dir):
         code = ("import swisseph as swe\n"
-                + ("import astrocal.ephemeris\n" if protected else "")
+                + ("import astrocal.core.ephemeris\n" if protected else "")
                 + f"xx, _ = swe.calc_ut({self.JD}, swe.MOON, swe.FLG_MOSEPH | swe.FLG_SPEED)\n"
                 + "print(repr(xx[0]))\n")
         env = dict(os.environ, SE_EPHE_PATH=ephe_dir)

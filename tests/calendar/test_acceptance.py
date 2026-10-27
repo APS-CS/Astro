@@ -5,13 +5,13 @@ Skipped when the files are missing. Countries are matched on ADM0_A3.
 import os
 import unittest
 
-from astrocal import eclipse_geo, geo
-from astrocal import events as ev
-from astrocal.ephemeris import format_utc, jd_to_minute, year_start_jd
+from astrocal.calendar import eclipse_geo, geo
+from astrocal.calendar import events as ev
+from astrocal.core.timeutil import format_utc, jd_to_minute, year_start_jd
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-COUNTRIES = os.path.join(ROOT, "data", "ne_10m_admin_0_countries.geojson")
-MARINE = os.path.join(ROOT, "data", "ne_10m_geography_marine_polys.geojson")
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+COUNTRIES = os.path.join(ROOT, "data", "naturalearth", "ne_10m_admin_0_countries.geojson")
+MARINE = os.path.join(ROOT, "data", "naturalearth", "ne_10m_geography_marine_polys.geojson")
 HAVE_DATA = os.path.exists(COUNTRIES) and os.path.exists(MARINE)
 _geodata = []
 

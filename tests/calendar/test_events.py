@@ -2,13 +2,12 @@
 import math
 import unittest
 
-import swisseph as swe
-
-from astrocal import events as ev
-from astrocal.ephemeris import (BODY_NAMES, PLANETS, Grid, body_position,
-                                format_utc, jd_to_minute, search_window,
-                                year_start_jd)
-from astrocal.search import unwrap
+from astrocal.calendar import events as ev
+from astrocal.calendar.grid import Grid, search_window
+from astrocal.core import ephemeris as swe
+from astrocal.core.ephemeris import BODY_NAMES, PLANETS, body_position
+from astrocal.core.timeutil import format_utc, jd_to_minute, year_start_jd
+from astrocal.calendar.search import unwrap
 
 YEARS = (2025, 2026, 2027)
 _cache = {}

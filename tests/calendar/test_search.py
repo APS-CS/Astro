@@ -2,7 +2,7 @@
 import math
 import unittest
 
-from astrocal.search import Series, find_crossings, find_turns, unwrap
+from astrocal.calendar.search import Series, find_crossings, find_turns, unwrap
 
 TOL = 1e-6
 

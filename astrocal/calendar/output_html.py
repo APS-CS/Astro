@@ -15,7 +15,7 @@ import html
 import json
 from typing import Dict, List, Sequence, Tuple
 
-from .ephemeris import format_utc, jd_to_minute
+from ..core.timeutil import format_utc, jd_to_minute
 from .events import TYPE_ORDER, Event
 from .output_md import (NO_CARRY_OVER, carry_heading, eclipse_lines, header_lines,
                         notes_lines)

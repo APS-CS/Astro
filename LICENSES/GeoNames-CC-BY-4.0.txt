@@ -1,0 +1,10 @@
+Place data: GeoNames
+
+The files in data\geonames (cities1000.zip, admin1CodesASCII.txt and
+countryInfo.txt) come from GeoNames, https://www.geonames.org/, and are
+licensed under the Creative Commons Attribution 4.0 License:
+https://creativecommons.org/licenses/by/4.0/
+
+The files are included unchanged. AstroNatal reads them to suggest places
+and to look up their coordinates and time zones. The data is provided by
+GeoNames "as is", without warranty of any kind.

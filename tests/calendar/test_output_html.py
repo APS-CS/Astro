@@ -11,11 +11,11 @@ import json
 import re
 import unittest
 
-from astrocal import events as ev
-from astrocal.ephemeris import datetime_to_jd
-from astrocal.events import Event
-from astrocal.output_html import render_page
-from astrocal.output_md import render
+from astrocal.calendar import events as ev
+from astrocal.core.timeutil import datetime_to_jd
+from astrocal.calendar.events import Event
+from astrocal.calendar.output_html import render_page
+from astrocal.calendar.output_md import render
 
 UTC = dt.timezone.utc
 GENERATED = dt.datetime(2026, 10, 25, 12, 0, tzinfo=UTC)

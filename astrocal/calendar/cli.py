@@ -20,11 +20,10 @@ import traceback
 from pathlib import Path
 from typing import List, Optional, Sequence, Tuple
 
-import swisseph as swe
-
+from ..core.datafiles import DataFileError
+from ..core.ephemeris import EphemerisError, SwissEphError, pyswisseph_version
 from . import checks, eclipse_geo, geo, output_html, output_ics, output_md
 from . import events as ev
-from .ephemeris import EphemerisError, pyswisseph_version
 
 EXIT_OK = 0
 EXIT_INPUT = 1
@@ -150,7 +149,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     try:
         geodata = None if args.no_geo else geo.load(
             args.countries, args.marine, args.countries_sha256, args.marine_sha256)
-    except geo.GeoDataError as exc:
+    except DataFileError as exc:  # includes geo.GeoDataError
         print(f"astrocal: {exc}", file=sys.stderr)
         return EXIT_INPUT
     sources = geodata.source_lines() if geodata else geo.NO_GEO_LINES
@@ -164,7 +163,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         for problem in exc.problems:
             print(f"  {problem}", file=sys.stderr)
         return EXIT_SELF_CHECK
-    except (EphemerisError, ev.SearchLimitError, swe.Error) as exc:
+    except (EphemerisError, ev.SearchLimitError, SwissEphError) as exc:
         print(f"astrocal: ephemeris error, no files written: {exc}", file=sys.stderr)
         return EXIT_INTERNAL
     except Exception:  # an unexpected bug: show where, for diagnosis

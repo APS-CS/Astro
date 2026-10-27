@@ -8,7 +8,7 @@ from __future__ import annotations
 import hashlib
 from typing import Iterable, List
 
-from .ephemeris import jd_to_minute
+from ..core.timeutil import jd_to_minute
 from .events import Event
 from .output_md import eclipse_details
 

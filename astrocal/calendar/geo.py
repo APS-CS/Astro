@@ -8,53 +8,26 @@ safe character set before it can reach Markdown, HTML or iCalendar output.
 from __future__ import annotations
 
 import gc
-import hashlib
 import json
 import math
-import os
-import unicodedata
 from array import array
 from dataclasses import dataclass
 from typing import Dict, Iterator, List, Optional, Sequence, Tuple
+
+from ..core.datafiles import DataFile, DataFileError, read_file
+from ..core.text import safe_name
 
 # TYPE values marked with a dagger (decided by the user in phase 4).
 DISPUTED_TYPES = ("Disputed", "Indeterminate")
 DAGGER = "†"
 DIRECTION_THRESHOLD = 0.15  # fraction of the main polygon's extent per axis
 
-# Characters allowed in names besides letters, combining marks and digits.
-# Markup characters (< > | * _ ` [ ] \ # ;) are deliberately absent.
-_NAME_PUNCTUATION = frozenset(" .,'‘’()-&/")
+
+class GeoDataError(DataFileError):
+    """A GeoJSON file is malformed (exit code 1)."""
 
 
-class GeoDataError(ValueError):
-    """A data file is missing, altered or malformed (exit code 1)."""
-
-
-@dataclass(frozen=True)
-class DataFile:
-    name: str
-    size: int
-    sha256: str
-
-    def describe(self) -> str:
-        return f"{self.name}, {self.size} bytes, SHA-256 {self.sha256}"
-
-
-# --- reading and parsing ----------------------------------------------------
-
-def read_file(path: str, expected_sha256: Optional[str] = None) -> Tuple[DataFile, bytes]:
-    """Read a data file once and check its SHA-256 against the expected value."""
-    try:
-        with open(path, "rb") as fh:
-            raw = fh.read()
-    except OSError as exc:
-        raise GeoDataError(f"cannot read {path}: {exc}") from None
-    digest = hashlib.sha256(raw).hexdigest()
-    if expected_sha256 is not None and digest != expected_sha256.lower():
-        raise GeoDataError(f"{path}: SHA-256 is {digest}, expected {expected_sha256.lower()}")
-    return DataFile(os.path.basename(path), len(raw), digest), raw
-
+# --- parsing ----------------------------------------------------------------
 
 def _reject_constant(token: str):
     raise GeoDataError(f"non-finite number {token} in GeoJSON")
@@ -72,25 +45,6 @@ def _features(raw: bytes, source: str) -> list:
     if not isinstance(features, list):
         raise GeoDataError(f"{source}: no feature list")
     return features
-
-
-def safe_name(value) -> str:
-    """A name reduced to letters, marks, digits, spaces and plain punctuation.
-
-    Anything else, including markup and control characters, becomes "?".
-    """
-    if not isinstance(value, str):
-        return ""
-    out = []
-    for ch in unicodedata.normalize("NFC", value):
-        category = unicodedata.category(ch)
-        if category[0] in "LMN" or ch in _NAME_PUNCTUATION:
-            out.append(ch)
-        elif category[0] == "Z":
-            out.append(" ")
-        else:
-            out.append("?")
-    return " ".join("".join(out).split())
 
 
 # --- geometry ---------------------------------------------------------------

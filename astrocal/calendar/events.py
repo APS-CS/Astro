@@ -12,18 +12,19 @@ from dataclasses import dataclass, replace
 from itertools import combinations
 from typing import Dict, List, Optional, Sequence, Tuple
 
-import swisseph as swe
-
-from .ephemeris import (BODY_NAMES, PLANETS, SIGNS, EphemerisError, Grid,
-                        body_position, format_position, jd_to_minute,
-                        search_window, year_start_jd)
+from ..core import ephemeris as swe  # constants and calls, all via the core
+from ..core.angles import SIGNS, format_position
+from ..core.aspects import ASPECTS
+from ..core.ephemeris import BODY_NAMES, PLANETS, EphemerisError, body_position
+from ..core.timeutil import jd_to_minute, year_start_jd
+from .grid import Grid, search_window
 from .search import find_crossings, find_turns
 
 # Order used to sort events that fall on the same minute.
 TYPE_ORDER = ("Eclipse", "Lunation", "Station", "Ingress", "Aspect")
 
-ASPECT_NAMES = {0: "conjunct", 60: "sextile", 90: "square", 120: "trine",
-                180: "opposite"}
+# The calendar uses the major aspects, written as verbs ("Jupiter square Saturn").
+ASPECT_NAMES = {a.angle: a.verb for a in ASPECTS if a.major}
 ASPECT_BODIES = (swe.JUPITER, swe.SATURN, swe.URANUS, swe.NEPTUNE, swe.PLUTO)
 # Targets for A minus B: each angle and its complement (90 and 270 for square).
 _ASPECT_OFFSETS = sorted({a % 360 for a in ASPECT_NAMES} | {-a % 360 for a in ASPECT_NAMES})
@@ -265,10 +266,10 @@ def eclipses(start: float, end: float) -> List[Event]:
     Each search starts one day after the previous maximum.
     """
     events = []
-    for solar, find in ((True, swe.sol_eclipse_when_glob), (False, swe.lun_eclipse_when)):
+    for solar, find in ((True, swe.next_solar_eclipse), (False, swe.next_lunar_eclipse)):
         jd = start
         while True:
-            flags, tret = find(jd, swe.FLG_MOSEPH, 0, False)
+            flags, tret = find(jd)
             if tret[0] > end:
                 break
             events.append(_eclipse_event(solar, flags, tret))

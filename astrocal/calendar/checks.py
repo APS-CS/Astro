@@ -10,11 +10,12 @@ from __future__ import annotations
 import math
 from typing import Dict, List, Sequence
 
-import swisseph as swe
-
-from .ephemeris import (BODY_NAMES, PLANETS, SIGNS, Grid, body_position,
-                        format_utc, jd_to_minute)
+from ..core import ephemeris as swe
+from ..core.angles import SIGNS
+from ..core.ephemeris import BODY_NAMES, PLANETS, body_position
+from ..core.timeutil import format_utc, jd_to_minute
 from .events import Event
+from .grid import Grid
 from .search import unwrap
 
 ECLIPSE_LUNATION_HOURS = 6.0

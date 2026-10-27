@@ -1,0 +1,115 @@
+Planet positions:
+Sun in Capricorn 10°06’, in 3rd House
+Moon in Libra 10°10’, in 1st House
+Mercury in Capricorn 28°59’, in 4th House
+Venus in Capricorn 4°24’, in 3rd House
+Mars in Pisces 12°12’, in 5th House
+Jupiter in Scorpio 2°19’, in 2nd House
+Saturn in Taurus 2°03’, Retrograde, in 8th House
+Uranus in Libra 8°43’, in 1st House
+Neptune in Scorpio 29°53’, in 2nd House
+Pluto in Virgo 27°23’, Retrograde, in 12th House
+North Node in Pisces 15°17’, Retrograde, in 5th House
+Lilith in Leo 2°45’, in 10th House
+Chiron in Aries 2°31’, in 6th House
+Fortune in Capricorn 8°16’, in 3rd House
+Vertex in Aries 19°14’, in 7th House
+ASC in Libra 8°20’
+MC in Cancer 12°11’
+
+House positions:
+1st House in Libra 8°20’
+2nd House in Scorpio 1°26’
+3rd House in Sagittarius 2°13’
+4th House in Capricorn 12°11’
+5th House in Aquarius 19°43’
+6th House in Pisces 17°44’
+7th House in Aries 8°20’
+8th House in Taurus 1°26’
+9th House in Gemini 2°13’
+10th House in Cancer 12°11’
+11th House in Leo 19°43’
+12th House in Virgo 17°44’
+
+Planet aspects:
+Sun Square Moon (Orb: 0°03’, Separating)
+Sun Conjunction Venus (Orb: 5°42’, Applying)
+Sun Sextile Mars (Orb: 2°05’, Applying)
+Sun Trine Saturn (Orb: 8°03’, Separating)
+Sun Square Uranus (Orb: 1°23’, Separating)
+Moon Square Venus (Orb: 5°46’, Separating)
+Moon Conjunction Uranus (Orb: 1°27’, Separating)
+Mercury Square Jupiter (Orb: 3°19’, Applying)
+Mercury Square Saturn (Orb: 3°03’, Applying)
+Mercury Sextile Neptune (Orb: 0°53’, Applying)
+Mercury Trine Pluto (Orb: 1°36’, Separating)
+Venus Sextile Jupiter (Orb: 2°04’, Separating)
+Venus Trine Saturn (Orb: 2°20’, Separating)
+Venus Square Uranus (Orb: 4°19’, Applying)
+Jupiter Opposition Saturn (Orb: 0°15’, Separating)
+Neptune Sextile Pluto (Orb: 2°29’, Separating)
+
+Other aspects:
+Ascendant Square Sun (Orb: 1°46’, Applying)
+Ascendant Conjunction Moon (Orb: 1°50’, Applying)
+Ascendant Square Venus (Orb: 3°56’, Separating)
+Ascendant Conjunction Uranus (Orb: 0°22’, Applying)
+Ascendant Opposition Chiron (Orb: 5°49’, Separating)
+DSC Square Sun (Orb: 1°46’, Applying)
+DSC Opposition Moon (Orb: 1°50’, Applying)
+DSC Square Venus (Orb: 3°56’, Separating)
+DSC Opposition Uranus (Orb: 0°22’, Applying)
+DSC Trine Lilith (Orb: 5°34’, Separating)
+DSC Conjunction Chiron (Orb: 5°49’, Separating)
+MC Opposition Sun (Orb: 2°04’, Separating)
+MC Square Moon (Orb: 2°01’, Separating)
+MC Trine Mars (Orb: 0°00’, Applying)
+MC Square Uranus (Orb: 3°28’, Separating)
+MC Trine Node (Orb: 3°05’, Applying)
+IC Conjunction Sun (Orb: 2°04’, Separating)
+IC Square Moon (Orb: 2°01’, Separating)
+IC Sextile Mars (Orb: 0°00’, Applying)
+IC Square Uranus (Orb: 3°28’, Separating)
+IC Sextile Node (Orb: 3°05’, Applying)
+North Node Sextile Sun (Orb: 5°10’, Applying)
+North Node Conjunction Mars (Orb: 3°05’, Applying)
+Lilith Opposition Mercury (Orb: 3°45’, Applying)
+Lilith Square Jupiter (Orb: 0°26’, Applying)
+Lilith Square Saturn (Orb: 0°41’, Separating)
+Lilith Trine Neptune (Orb: 2°52’, Separating)
+Lilith Trine Chiron (Orb: 0°14’, Separating)
+Chiron Square Sun (Orb: 7°35’, Separating)
+Chiron Opposition Moon (Orb: 7°39’, Separating)
+Chiron Sextile Mercury (Orb: 3°31’, Applying)
+Chiron Square Venus (Orb: 1°52’, Separating)
+Chiron Opposition Uranus (Orb: 6°12’, Applying)
+Chiron Trine Neptune (Orb: 2°38’, Applying)
+Chiron Opposition Pluto (Orb: 5°07’, Separating)
+Fortune Conjunction Sun (Orb: 1°50’, Applying)
+Fortune Square Moon (Orb: 1°53’, Applying)
+Fortune Conjunction Venus (Orb: 3°52’, Separating)
+Fortune Sextile Mars (Orb: 3°55’, Applying)
+Fortune Trine Saturn (Orb: 6°12’, Separating)
+Fortune Square Uranus (Orb: 0°26’, Applying)
+Fortune Square Chiron (Orb: 5°45’, Separating)
+Fortune Square Ascendant (Orb: 0°03’, Separating)
+Fortune Opposition MC (Orb: 3°55’, Separating)
+Fortune Conjunction IC (Orb: 3°55’, Separating)
+Fortune Square DSC (Orb: 0°03’, Separating)
+Vertex Square Sun (Orb: 9°07’, Separating)
+Vertex Opposition Moon (Orb: 9°03’, Separating)
+
+Planet speed:
+Sun: 1°01’09’’ (Average, cca 1.03x avg speed)
+Moon: 12°31’57’’ (Average, cca 0.95x avg speed)
+Mercury: 0°34’05’’ (Slow, cca 0.41x avg speed)
+Venus: 1°15’29’’ (Average, cca 1.05x avg speed)
+Mars: 0°44’44’’ (Fast, cca 1.42x avg speed)
+Jupiter: 0°08’12’’ (Fast, cca 1.65x avg speed)
+Saturn: -0°00’19’’ (Slow, cca 0.16x avg speed)
+Uranus: 0°00’41’’ (Average, cca 0.99x avg speed)
+Neptune: 0°01’49’’ (Fast, cca 4.73x avg speed)
+Pluto: -0°00’03’’ (Slow, cca 0.22x avg speed)
+North Node: -0°03’10’’ (Retrograde, cca 1x avg speed)
+Lilith: 0°06’40’’ (Average, cca 1x avg speed)
+Chiron: 0°00’58’’ (Fast, cca 2.27x avg speed)

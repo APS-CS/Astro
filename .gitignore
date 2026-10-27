@@ -16,4 +16,3 @@ data/naturalearth/
 data/geonames/
 data/ephe/
 data/zoneinfo/
-data/*.geojson

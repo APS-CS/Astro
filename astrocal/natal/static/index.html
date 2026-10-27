@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AstroNatal</title>
+<link rel="stylesheet" href="app.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="masthead">
+  <h1 data-text="appName"></h1>
+  <p class="tagline" data-text="tagline"></p>
+</header>
+
+<main>
+  <section id="form-view" aria-labelledby="form-heading">
+    <h2 id="form-heading" data-text="formHeading"></h2>
+    <form id="chart-form" novalidate autocomplete="off">
+      <div class="grid">
+        <div class="field">
+          <label for="date" data-text="date"></label>
+          <input type="date" id="date" min="1900-01-01" max="2099-12-31" required>
+        </div>
+        <div class="field">
+          <label for="time" data-text="time"></label>
+          <input type="time" id="time" required>
+        </div>
+      </div>
+      <div class="field place-field">
+        <label for="place" data-text="place"></label>
+        <input type="text" id="place" maxlength="100" spellcheck="false"
+               role="combobox" aria-autocomplete="list" aria-expanded="false"
+               aria-controls="place-list" aria-describedby="place-hint">
+        <ul id="place-list" role="listbox" hidden></ul>
+        <p id="place-hint" class="hint" data-text="placeHint"></p>
+      </div>
+      <div class="field">
+        <label for="alias"><span data-text="alias"></span> <span class="optional" data-text="optional"></span></label>
+        <input type="text" id="alias" maxlength="60">
+      </div>
+      <fieldset id="fold-choice" hidden>
+        <legend data-text="foldLegend"></legend>
+        <div id="fold-options"></div>
+      </fieldset>
+      <p id="form-error" class="error" role="alert" hidden></p>
+      <div class="buttons">
+        <button type="submit" id="calculate" data-text="calculate"></button>
+      </div>
+    </form>
+  </section>
+
+  <section id="confirm-view" hidden aria-labelledby="confirm-heading">
+    <h2 id="confirm-heading" data-text="confirmHeading"></h2>
+    <p data-text="confirmIntro"></p>
+    <dl id="confirm-summary" class="summary"></dl>
+    <p id="confirm-error" class="error" role="alert" hidden></p>
+    <div class="buttons">
+      <button type="button" id="confirm" data-text="confirm"></button>
+      <button type="button" id="edit" class="secondary" data-text="edit"></button>
+    </div>
+  </section>
+
+  <section id="result-view" hidden aria-labelledby="result-heading">
+    <h2 id="result-heading"></h2>
+    <dl id="result-summary" class="summary compact"></dl>
+    <p id="result-note" class="notice" hidden></p>
+    <div class="tabs" role="tablist" aria-label="Result">
+      <button type="button" role="tab" id="tab-positions" aria-controls="panel-positions" data-text="tabPositions"></button>
+      <button type="button" role="tab" id="tab-houses" aria-controls="panel-houses" data-text="tabHouses"></button>
+      <button type="button" role="tab" id="tab-export" aria-controls="panel-export" data-text="tabExport"></button>
+    </div>
+    <div class="panel" role="tabpanel" id="panel-positions" aria-labelledby="tab-positions">
+      <div class="table-wrap"><table id="positions-table"></table></div>
+      <p id="moon-phase" class="after-table"></p>
+    </div>
+    <div class="panel" role="tabpanel" id="panel-houses" aria-labelledby="tab-houses" hidden>
+      <div class="table-wrap"><table id="houses-table"></table></div>
+    </div>
+    <div class="panel" role="tabpanel" id="panel-export" aria-labelledby="tab-export" hidden>
+      <p data-text="exportIntro"></p>
+      <div class="buttons">
+        <button type="button" id="download-html" data-text="downloadHtml"></button>
+        <button type="button" id="download-text" data-text="downloadText"></button>
+        <button type="button" id="copy-text" class="secondary" data-text="copyText"></button>
+      </div>
+      <p id="export-status" class="hint" role="status"></p>
+    </div>
+    <h3 data-text="notesHeading"></h3>
+    <ul id="notes" class="notes"></ul>
+  </section>
+
+  <section id="stopped-view" hidden>
+    <h2 data-text="stoppedHeading"></h2>
+    <p data-text="stoppedText"></p>
+  </section>
+</main>
+
+<nav class="toolbar" aria-label="App">
+  <button type="button" id="new-chart" class="secondary" data-text="newChart" hidden></button>
+  <button type="button" id="quit" class="quiet" data-text="quit"></button>
+</nav>
+
+<footer id="footer" data-app-version="{{APP_VERSION}}" data-swe-version="{{PYSWISSEPH_VERSION}}">
+  <p id="footer-text"></p>
+</footer>
+</body>
+</html>

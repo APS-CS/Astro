@@ -6,8 +6,9 @@ import os
 import tempfile
 import unittest
 
-from astrocal import eclipse_geo, geo
-from astrocal.geo import GeoDataError, Polygon, Ring
+from astrocal.calendar import eclipse_geo, geo
+from astrocal.calendar.geo import GeoDataError, Polygon, Ring
+from astrocal.core.datafiles import DataFileError
 
 
 def ring(*points):
@@ -111,9 +112,9 @@ class SafetyTest(unittest.TestCase):
             info, raw = geo.read_file(path)
             self.assertEqual((info.name, info.size, raw), ("f.geojson", 2, b"{}"))
             geo.read_file(path, info.sha256.upper())
-            with self.assertRaises(GeoDataError):
+            with self.assertRaises(DataFileError):
                 geo.read_file(path, "0" * 64)
-            with self.assertRaises(GeoDataError):
+            with self.assertRaises(DataFileError):
                 geo.read_file(os.path.join(d, "missing.geojson"))
 
     def test_safe_name(self):

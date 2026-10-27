@@ -2,9 +2,9 @@
 import datetime as dt
 import unittest
 
-from astrocal import output_ics
-from astrocal.ephemeris import datetime_to_jd
-from astrocal.events import EclipseInfo, Event
+from astrocal.calendar import output_ics
+from astrocal.core.timeutil import datetime_to_jd
+from astrocal.calendar.events import EclipseInfo, Event
 
 UTC = dt.timezone.utc
 

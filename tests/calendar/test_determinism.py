@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from astrocal import __main__ as cli
+from astrocal.calendar import cli
 
 UTC = dt.timezone.utc
 

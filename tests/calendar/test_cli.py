@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from astrocal import __main__ as cli
+from astrocal.calendar import cli
 
 FIXED = dt.datetime(2026, 10, 25, 12, 0, 0, tzinfo=dt.timezone.utc)
 NO_GEO = ["--no-geo"]
@@ -222,7 +222,7 @@ class ExitCodeTest(unittest.TestCase):
 
     def test_ephemeris_errors(self):
         for error in (cli.EphemerisError("Moshier ephemeris not used"),
-                      cli.swe.Error("swisseph failure"),
+                      cli.SwissEphError("swisseph failure"),
                       cli.ev.SearchLimitError("series not traced")):
             code, err = self.run_failing(error)
             self.assertEqual(code, 3, error)

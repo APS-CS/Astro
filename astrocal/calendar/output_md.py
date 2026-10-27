@@ -10,7 +10,7 @@ import datetime as _dt
 from collections import Counter
 from typing import List, Sequence
 
-from .ephemeris import format_utc, jd_to_minute
+from ..core.timeutil import format_utc, jd_to_minute
 from .events import TYPE_ORDER, Event, within_lead
 
 COLUMNS = ("UTC", "Event", "Position", "Type", "Publish by")
