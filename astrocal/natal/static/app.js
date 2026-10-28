@@ -428,13 +428,25 @@ async function onCopy() {
   }
 }
 
-function onNewChart() {
+// Empties everything that holds birth data or a result, hidden parts too.
+function clearData() {
   $("chart-form").reset();
   state.geonameid = null;
   state.result = null;
   resetFold();
   closeSuggestions();
+  for (const id of ["confirm-summary", "result-summary", "positions-table", "houses-table", "notes"]) {
+    $(id).replaceChildren();
+  }
+  for (const id of ["result-heading", "result-note", "moon-phase", "export-status"]) {
+    $(id).textContent = "";
+  }
   showError("form-error", "");
+  showError("confirm-error", "");
+}
+
+function onNewChart() {
+  clearData();
   show("result-view", false);
   show("confirm-view", false);
   show("new-chart", false);
@@ -448,6 +460,7 @@ async function onQuit() {
   } catch (e) {
     // already stopped: show the same message
   }
+  clearData();  // the tab may stay open long after the server stopped
   for (const id of ["form-view", "confirm-view", "result-view", "new-chart", "quit"]) show(id, false);
   show("stopped-view", true);
 }

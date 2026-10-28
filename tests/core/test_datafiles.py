@@ -30,6 +30,8 @@ class ChecksumListTest(unittest.TestCase):
             f"{A}  C:/x",                   # drive
             f"{A}  a\\x",                   # backslash
             f"{A}  ",                       # no path
+            f"{A}  a\x00b",                 # NUL: open() would raise ValueError
+            f"{A}  a\u202eb",               # invisible format character
         ]
         for line in bad:
             with self.assertRaises(DataFileError, msg=line):

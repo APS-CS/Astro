@@ -14,9 +14,10 @@ Starting
 2. A black window opens. Leave it open while you use AstroNatal.
 3. Your web browser opens the AstroNatal page.
 
-If the browser does not open by itself, close the black window and start
-again. Windows may ask once whether you trust Start.bat; it only starts
-the program in this folder.
+If the browser does not open by itself, the black window shows an address
+that starts with http://127.0.0.1. Copy it into your browser. Windows may
+ask once whether you trust Start.bat; it only starts the program in this
+folder.
 
 
 Using

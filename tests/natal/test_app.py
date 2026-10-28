@@ -33,6 +33,25 @@ class StartTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("the local server could not be opened (Address in use)", out)
 
+    def test_address_is_shown_when_no_browser_opens(self):
+        with mock.patch.object(app.selftest, "run", return_value=selftest.Report()), \
+                mock.patch.object(app.places, "load", return_value=PLACES), \
+                mock.patch.object(app.server.AppServer, "run", lambda srv: srv.server_close()), \
+                mock.patch.object(app.webbrowser, "open", return_value=False):
+            code, out = run(["--data", "data"])
+        self.assertEqual(code, 0)
+        self.assertRegex(out, r"Open this address in your browser: http://127\.0\.0\.1:\d+/[\w-]{43}/\n")
+
+    def test_console_lines_cannot_carry_control_characters(self):
+        # A file name in the data folder reaches the console in a self-test
+        # message; escape sequences and line breaks in it are shown, not run.
+        name = "unknown file in the ephemeris folder: ephe/x\x1b[2J\u202e\nfake"
+        with mock.patch.object(app.selftest, "run", return_value=selftest.Report(problems=[name])):
+            code, out = run(["--data", "data"])
+        self.assertEqual(code, 1)
+        self.assertIn("ephe/x\\x1b[2J\\u202e\\nfake", out)
+        self.assertNotIn("\x1b", out)
+
     def test_ctrl_c_stops_quietly(self):
         # Ctrl+C in the console window is a normal way to stop: no traceback,
         # and exit code 0, so Start.bat does not report a failed start.

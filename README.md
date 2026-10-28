@@ -129,7 +129,7 @@ förmörkelserna ändras; varje skript beskriver sina argument överst:
 | `eclipse_scan.py` | Förmörkelser 1900–2100: antal per typ och inbördes rimlighet |
 | `capitals.py COUNTRIES MARINE` | Månförmörkelsernas länder mot huvudstäder med Swiss Ephemeris egen modell |
 | `snapshot.py OUT COUNTRIES MARINE` | Utdata med fast klocka, för jämförelse byte för byte före och efter en ändring |
-| `browser_flow.py --out MAPP [--app-dir dist\AstroNatal]` | Natalappens hela flöde i Chrome utan fönster, med skärmbilder: ortsförslag, dubbelt klockslag, bekräftelse, export, felmeddelande och Quit (kräver Google Chrome) |
+| `browser_flow.py --out MAPP [--app-dir dist\AstroNatal]` | Natalappens hela flöde i Chrome utan fönster, med skärmbilder: anrop från annat ursprung, ortsförslag, dubbelt klockslag, bekräftelse, export, felmeddelande och Quit (kräver Google Chrome) |
 | `places_index.py data` | Ortsindexets inläsningstid, minne och söktider (Windows) |
 
 ## Bygga natalappen AstroNatal
@@ -196,20 +196,45 @@ till `core` först när båda programmen behöver den.
 
 ## Säkerhet
 
-- Programmet ansluter aldrig till nätverket. Ett test går igenom varje fil i
-  paketet och kontrollerar att ingen nätverkskod finns, att bara den kommande
-  appens servermodul får använda `http.server`, att bara `core\ephemeris.py`
+- Programmen ansluter aldrig till nätverket. Ett test går igenom varje fil i
+  paketet och kontrollerar att ingen nätverkskod finns, att bara natalappens
+  servermodul får använda `http.server`, att bara `core\ephemeris.py`
   använder Swiss Ephemeris och att beroendena mellan delarna går åt rätt håll.
 - Det enda beroendet är fäst med kontrollsumma.
-- Datafilerna kontrolleras mot sina kontrollsummor, tolkas bara med `json` och
-  innehållet reduceras till säkra tecken innan det når utdata.
+- Kalenderns datafiler kontrolleras mot sina kontrollsummor och tolkas bara med
+  `json`. Natalappens datafiler kontrolleras mot `data\checksums.sha256` och
+  tolkas ur exakt de byte som kontrollerades. Namn ur datafilerna reduceras
+  till säkra tecken innan de når utdata.
+- Natalappens server lyssnar bara på 127.0.0.1. Varje start ger en ny slumpad
+  nyckel på 256 bitar, som måste stå först i adressen. Servern kontrollerar
+  `Host`, `Origin`, `Content-Type` och `Sec-Fetch-Site` (anrop från andra
+  webbplatser eller andra lokala servrar avvisas även med rätt nyckel), tar
+  emot högst 4 kB per anrop och högst 32 anslutningar samtidigt, och loggar
+  aldrig det användaren matar in.
+- Att nyckeln står i adressen strider mot ASVS 5.0 krav 14.2.1. Det är ett
+  medvetet val i specifikationen: nyckeln gäller bara så länge appen körs, och
+  `Referrer-Policy: no-referrer` hindrar att den skickas vidare.
 - Swiss Ephemeris läser annars filen `swe_deltat.txt` från sin sökväg, vilket i
   tysthet kan ändra alla tider. Sökvägen fästs därför vid paketets egen katalog,
   och miljövariabeln `SE_EPHE_PATH` ignoreras.
 - Kör alltid från projektmappen och se till att bara du kan skriva i den, eftersom
   Python söker moduler i den aktuella katalogen först.
 - Webbsidan har en säkerhetspolicy som bara tillåter sidans egen stil och skript
-  och stoppar all nätverkstrafik.
+  och stoppar all nätverkstrafik. Natalappens policy kräver dessutom Trusted
+  Types, så att webbläsare som stöder det vägrar all kod som tolkar text som HTML.
+
+### Komponenter i AstroNatal
+
+| Komponent | Version | Fäst med |
+|---|---|---|
+| Python, inbäddningsbart paket för Windows | 3.11.9, amd64 | SHA-256 i `tools\build_release.py` |
+| pyswisseph med Swiss Ephemeris | 2.10.3.2, cp311 win_amd64 | SHA-256 i `requirements.txt` |
+| Tidszonsdata, Ubuntus paket | tzdata 2026e-0ubuntu0.24.04.1 | SHA-256 i `tools\extract_zoneinfo.py` |
+| GeoNames | `cities1000.zip`, `admin1CodesASCII.txt`, `countryInfo.txt` | `data\checksums.sha256` |
+| Efemeridfil för Chiron | `seas_18.se1` | `data\checksums.sha256` |
+
+Python 3.11.9 får inga fler rättningar som färdigt Windowspaket; se
+`packaging\README.txt`.
 
 ## Kända begränsningar
 

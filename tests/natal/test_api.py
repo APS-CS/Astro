@@ -57,13 +57,14 @@ class ValidationTest(unittest.TestCase):
         return str(cm.exception)
 
     def test_date(self):
-        for value in ("1899-12-31", "2100-01-01", "1970-02-30", "70-01-01", "1970-1-1", 19700101, None):
+        for value in ("1899-12-31", "2100-01-01", "1970-02-30", "70-01-01", "1970-1-1", 19700101, None,
+                      "١٩٧٠-٠١-٠١"):  # Arabic-Indic digits
             self.bad(date=value) if value is not None else self.bad(date="")
         self.assertEqual(api.resolve(body(date="1900-01-01"), PLACES)["status"], "ok")
         self.assertEqual(api.resolve(body(date="2099-12-31"), PLACES)["status"], "ok")
 
     def test_time_is_required(self):
-        for value in ("", "24:00", "12:60", "7:30", "07:30:00", 730):
+        for value in ("", "24:00", "12:60", "7:30", "07:30:00", 730, "１２:００"):
             self.bad(time=value)
         self.assertIn("time of birth", self.bad(time=""))
 
@@ -77,7 +78,8 @@ class ValidationTest(unittest.TestCase):
             api.compute(body(extra=1), PLACES, PROVENANCE)
 
     def test_alias(self):
-        for value in ("x" * 61, "a\nb", "a\x00", "a\u202eb", "a\u2028b", "a\u2029b", 5):
+        for value in ("x" * 61, "a\nb", "a\x00", "a\u202eb", "a\u2028b", "a\u2029b", 5,
+                      "a\ufffeb", "a\ue000b", "a\U0010ffffb"):  # noncharacters and private use
             with self.assertRaises(api.InputError, msg=repr(value)):
                 api.compute(body(alias=value), PLACES, PROVENANCE)
         self.assertEqual(api.compute(body(alias="x" * 60), PLACES, PROVENANCE)["alias"], "x" * 60)

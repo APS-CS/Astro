@@ -19,8 +19,9 @@ from .places import Places
 
 FIRST_DATE, LAST_DATE = _dt.date(1900, 1, 1), _dt.date(2099, 12, 31)
 MAX_ALIAS = 60
-_DATE = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
-_TIME = re.compile(r"(\d{2}):(\d{2})")
+# re.ASCII: without it \d also matches other scripts' digits, such as "١٩٧٠".
+_DATE = re.compile(r"(\d{4})-(\d{2})-(\d{2})", re.ASCII)
+_TIME = re.compile(r"(\d{2}):(\d{2})", re.ASCII)
 RESOLVE_FIELDS = frozenset({"date", "time", "geonameid", "fold"})
 CHART_FIELDS = RESOLVE_FIELDS | {"alias"}
 
@@ -93,9 +94,12 @@ def _alias(value) -> str:
         return ""
     if not isinstance(value, str) or len(value) > MAX_ALIAS:
         raise InputError(f"The alias can be at most {MAX_ALIAS} characters.")
-    # Control and format characters, surrogates, and the line and paragraph
-    # separators (U+2028, U+2029), which would break lines in the text export.
-    if any(unicodedata.category(ch) in ("Cc", "Cf", "Cs", "Zl", "Zp") for ch in value):
+    # Every "other" character: control, format, surrogate, private use and
+    # unassigned (the noncharacters U+FFFE and U+FFFF among them). Also the
+    # line and paragraph separators (U+2028, U+2029), which would break
+    # lines in the text export.
+    if any(unicodedata.category(ch)[0] == "C" or unicodedata.category(ch) in ("Zl", "Zp")
+           for ch in value):
         raise InputError("The alias contains characters that are not allowed.")
     return value
 

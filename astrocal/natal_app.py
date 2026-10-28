@@ -1,4 +1,4 @@
-"""Start AstroNatal. Start.bat runs, from the delivered folder:
+r"""Start AstroNatal. Start.bat runs, from the delivered folder:
 
     python\python.exe -I -B -m astrocal.natal_app --data data
 """

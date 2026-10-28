@@ -5,16 +5,20 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
 import webbrowser
 from typing import List, Optional
 
 from ..core.datafiles import DataFileError
 from ..core.ephemeris import pyswisseph_version
+from ..core.text import console_safe
 from . import APP_NAME, APP_VERSION, api, places, selftest, server
 
 
 def say(text: str) -> None:
-    print(text, flush=True)
+    """Every console line passes here; file names in messages come from the
+    data folder, so control characters are shown as escapes."""
+    print(console_safe(text), flush=True)
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -23,6 +27,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--no-browser", action="store_true",
                    help="print the address instead of opening the browser (for testing)")
     args = p.parse_args(argv)
+    # Redirected to a file, the output uses the Windows code page, which
+    # lacks characters such as ′ in self-test messages: a message must never
+    # turn into a traceback.
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if reconfigure is not None:
+        reconfigure(errors="backslashreplace")
     try:
         return _start(args)
     except KeyboardInterrupt:  # Ctrl+C in the window: a normal way to stop, not a failure
@@ -57,8 +67,8 @@ def _start(args) -> int:
         return 1
     if args.no_browser:
         say(srv.url)
-    else:
-        webbrowser.open(srv.url)
+    elif not webbrowser.open(srv.url):  # no browser could be started: the user opens it
+        say(f"No browser could be opened. Open this address in your browser: {srv.url}")
     say(f"{APP_NAME} is running. Close this window to quit.")
     srv.run()  # Ctrl+C here ends in main; run() closes the server on the way out
     say(f"{APP_NAME} has stopped.")

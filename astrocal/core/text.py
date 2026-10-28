@@ -1,4 +1,4 @@
-"""Text from untrusted data, made safe before it reaches any output."""
+"""Text from untrusted data, made safe before it reaches any output or the console."""
 from __future__ import annotations
 
 import unicodedata
@@ -25,3 +25,14 @@ def safe_name(value) -> str:
         else:
             out.append("?")
     return " ".join("".join(out).split())
+
+
+_CONSOLE_UNSAFE = frozenset({"Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"})
+
+
+def console_safe(text: str) -> str:
+    """text for a console line: control, format and separator characters are
+    shown as escapes (\\x1b, \\u202e), so a file name in a message cannot
+    move the cursor, change colours, reorder the line or start a new one."""
+    return "".join(ascii(ch)[1:-1] if unicodedata.category(ch) in _CONSOLE_UNSAFE else ch
+                   for ch in text)

@@ -19,6 +19,7 @@ from ..core import ephemeris as eph
 from ..core import timezones
 from ..core.angles import format_angle, sign_and_degree
 from ..core.datafiles import DataFileError, files_under, parse_checksums, read_file, sha256_of
+from ..core.text import console_safe
 from . import chart
 
 CHECKSUM_LIST = "checksums.sha256"
@@ -214,11 +215,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     start = time.perf_counter()
     report = run(args.data)
     for rel in report.missing_optional:
-        print(f"note: asteroid file missing: {rel}")
+        print(console_safe(f"note: asteroid file missing: {rel}"))
     if not report.ok:
         print("Self-test failed:")
         for problem in report.problems:
-            print(f"  {problem}")
+            print(console_safe(f"  {problem}"))
         return 1
     print(f"Self-test passed ({len(report.checksums)} data files, "
           f"{time.perf_counter() - start:.2f} s).")

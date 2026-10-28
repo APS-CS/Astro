@@ -77,7 +77,8 @@ def extract(package: str, out: str) -> int:
         rel = name[len(PREFIX):]
         parts = rel.split("/")
         target = resolve(name)
-        if target is None or ".." in parts or "" in parts:
+        # ':' and '\' would let os.path.join leave the output folder on Windows.
+        if target is None or ".." in parts or "" in parts or ":" in rel or "\\" in rel:
             print(f"skipped: {rel}")
             continue
         path = os.path.join(out, *parts)

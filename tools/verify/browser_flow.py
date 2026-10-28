@@ -36,6 +36,7 @@ from astrocal.natal import export  # noqa: E402
 
 DEFAULT_CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 ALIAS = "<script>alert(1)</script> & Örjan $& $'"  # markup and replacement patterns
+CROSS_SITE_PROBE = "crosssiteprobe"  # place query of the request from another origin
 WIDTH = 1000
 
 
@@ -193,7 +194,7 @@ def stop_process_tree(proc) -> None:
         pass
 
 
-def run_flow(dev: DevTools, url: str, out: Path, problems: list) -> None:
+def run_flow(dev: DevTools, url: str, out: Path, problems: list, app_lines: list) -> None:
     def check(ok, message):
         if not ok:
             problems.append(message)
@@ -223,6 +224,17 @@ def run_flow(dev: DevTools, url: str, out: Path, problems: list) -> None:
     for domain in ("Page", "Runtime", "Log"):
         dev.call(f"{domain}.enable")
     dev.call("Browser.setDownloadBehavior", behavior="allow", downloadPath=str(downloads))
+
+    # A page of another origin (Chrome's empty start page) that knows the
+    # address, key included: the browser marks its request with
+    # Sec-Fetch-Site, and the server must refuse it.
+    dev.js(f"fetch({json.dumps(url + 'api/places?q=' + CROSS_SITE_PROBE)}, {{mode: 'no-cors'}})"
+           ".then(() => 1, () => 0)")
+    end = time.time() + 5
+    while time.time() < end and "GET /api/places 403\n" not in app_lines:
+        time.sleep(0.1)
+    check("GET /api/places 403\n" in app_lines, "a request from another origin is refused, even with the key")
+
     dev.call("Page.navigate", url=url)
     dev.wait_for("document.readyState === 'complete' && document.getElementById('calculate').textContent !== ''")
     shot("01-form")
@@ -290,6 +302,11 @@ def run_flow(dev: DevTools, url: str, out: Path, problems: list) -> None:
     dev.js("document.getElementById('quit').click()")
     dev.wait_for("!document.getElementById('stopped-view').hidden")
     shot("10-stopped")
+    # Nothing entered or computed may stay in the page, hidden parts included.
+    left = dev.js("[document.body.textContent, ...[...document.querySelectorAll('input')].map(e => e.value)]"
+                  ".join(' ')")
+    check(not any(s in left for s in ("Stockholm", "Capricorn", "1980", "02:30")),
+          "nothing entered or computed is left in the page after Quit")
 
     for event in dev.events:
         method, params = event.get("method"), event.get("params", {})
@@ -298,6 +315,7 @@ def run_flow(dev: DevTools, url: str, out: Path, problems: list) -> None:
         elif method == "Log.entryAdded" and params["entry"]["level"] == "error":
             entry = params["entry"]
             expected = (entry.get("url", "").endswith("/favicon.ico")
+                        or entry.get("url", "").endswith(CROSS_SITE_PROBE)
                         or (entry.get("url", "").endswith("/api/resolve") and "400" in entry["text"]))
             if not expected:
                 problems.append(f"console: {entry['text'][:200]}")
@@ -328,7 +346,7 @@ def main(argv=None) -> int:
     chrome = None
     try:
         chrome, ws_url = start_chrome(args.chrome, out / "profile")
-        run_flow(DevTools(ws_url), url, out, problems)
+        run_flow(DevTools(ws_url), url, out, problems, app_lines)
         try:
             app.wait(15)
         except subprocess.TimeoutExpired:

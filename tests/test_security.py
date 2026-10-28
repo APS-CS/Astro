@@ -254,6 +254,22 @@ class InvisibleCharacterTest(unittest.TestCase):
                             found.append(f"{path.relative_to(root)}:{n}: U+{ord(ch):04X}")
         self.assertEqual(found, [])
 
+    def test_no_invalid_escape_sequences(self):
+        # A backslash before an ordinary letter ("python\python.exe") is a
+        # warning today and becomes an error in a later Python.
+        import warnings
+        root = PACKAGE.parent
+        found = []
+        for folder in ("astrocal", "tests", "tools"):
+            for path in sorted((root / folder).rglob("*.py")):
+                with warnings.catch_warnings():
+                    warnings.simplefilter("error")
+                    try:
+                        compile(path.read_text(encoding="utf-8"), str(path), "exec")
+                    except (SyntaxError, SyntaxWarning, DeprecationWarning) as exc:
+                        found.append(f"{path.relative_to(root)}: {exc}")
+        self.assertEqual(found, [])
+
 
 class DependencyDirectionTest(unittest.TestCase):
     def test_package_follows_the_rules(self):

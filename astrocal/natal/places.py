@@ -109,7 +109,7 @@ class Places:
             raise DataFileError(f"{CITIES_MEMBER}: cannot open ({exc})") from None
         # Errors in the archive or the text appear while reading, not on opening.
         try:
-            with fh:
+            with archive, fh:
                 for number, line in enumerate(fh, 1):
                     f = line.rstrip("\n").split("\t")
                     try:

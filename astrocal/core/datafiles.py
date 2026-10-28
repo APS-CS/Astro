@@ -48,7 +48,8 @@ def parse_checksums(text: str) -> Dict[str, str]:
 
     Each line is 64 lowercase hex digits, two spaces and a path with '/'
     separators, relative to the list's folder. Blank lines and '#' comments
-    are allowed. Absolute paths, '..' and duplicates are rejected.
+    are allowed. Absolute paths, '..', control and other invisible
+    characters (open() raises ValueError on NUL), and duplicates are rejected.
     """
     found: Dict[str, str] = {}
     for number, line in enumerate(text.splitlines(), 1):
@@ -57,7 +58,7 @@ def parse_checksums(text: str) -> Dict[str, str]:
         digest, sep, rel = line[:64], line[64:66], line[66:]
         parts = rel.split("/")
         if (len(digest) != 64 or not set(digest) <= _HEX or sep != "  " or not rel
-                or rel.startswith("/") or ":" in rel or "\\" in rel
+                or not rel.isprintable() or rel.startswith("/") or ":" in rel or "\\" in rel
                 or any(p in ("", ".", "..") for p in parts)):
             raise DataFileError(f"checksum list, line {number}: malformed")
         if rel in found:

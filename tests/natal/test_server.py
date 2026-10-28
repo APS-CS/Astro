@@ -25,7 +25,8 @@ STATIC = os.path.join(ROOT, "astrocal", "natal", "static")
 PACKAGE_DIR = os.path.dirname(os.path.abspath(eph.__file__))
 PROVENANCE = api.Provenance("0.1.0", "2.10.3.2", {}, "c" * 64)
 EXPECTED_CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
-                "img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+                "img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; "
+                "require-trusted-types-for 'script'")
 
 
 def setUpModule():
@@ -167,6 +168,29 @@ class ServerTest(unittest.TestCase):
             r, _ = self.post("api/resolve", {}, Origin=origin)
             self.assertEqual(r.status, 403, origin)
 
+    def test_requests_from_other_sites_give_403(self):
+        # Fetch Metadata: the page's own requests and addresses opened
+        # directly pass; another site, or another port on 127.0.0.1
+        # ("same-site"), is refused even with the key. No header: allowed.
+        for site in ("same-origin", "none", None):
+            self.assertEqual(self.request("GET", self.srv.prefix, headers={"Sec-Fetch-Site": site})[0].status,
+                             200, site)
+            self.assertEqual(self.post("api/resolve", {}, **{"Sec-Fetch-Site": site})[0].status, 400, site)
+        for site in ("cross-site", "same-site", "Same-Origin", "x"):
+            self.assertEqual(self.request("GET", self.srv.prefix + "api/places?q=Lund",
+                                          headers={"Sec-Fetch-Site": site})[0].status, 403, site)
+            self.assertEqual(self.post("api/quit", {}, **{"Sec-Fetch-Site": site})[0].status, 403, site)
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c.putrequest("GET", self.srv.prefix, skip_host=True, skip_accept_encoding=True)
+        for name, value in (("Host", self.host), ("Sec-Fetch-Site", "same-origin"),
+                            ("Sec-Fetch-Site", "cross-site")):
+            c.putheader(name, value)
+        c.endheaders()
+        self.assertEqual(c.getresponse().status, 403)   # repeated: refused
+        c.close()
+        r, _ = self.request("GET", "/wrong/", headers={"Sec-Fetch-Site": "cross-site"})
+        self.assertEqual(r.status, 404)   # the key check comes first
+
     def test_wrong_content_type_gives_415(self):
         for ctype in ("text/plain", "application/x-www-form-urlencoded", "multipart/form-data", None):
             r, _ = self.post("api/resolve", {}, **{"Content-Type": ctype})
@@ -177,6 +201,28 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(r.status, 413)
         r, _ = self.post("api/resolve", b"{}", **{"Content-Length": "999999"})
         self.assertEqual(r.status, 413)
+
+    def test_malformed_content_length_gets_a_response(self):
+        # '²' passes str.isdigit and 5 000 digits pass it too, but int()
+        # refuses both: the connection used to close without any response.
+        # Two lengths are ambiguous and refused (RFC 9112, section 6.3).
+        def send(path, lengths):
+            s = socket.create_connection(("127.0.0.1", self.port), timeout=10)
+            head = (f"POST {path} HTTP/1.1\r\nHost: {self.host}\r\nOrigin: {self.origin}\r\n"
+                    "Content-Type: application/json\r\n"
+                    + "".join(f"Content-Length: {n}\r\n" for n in lengths) + "\r\n")
+            s.sendall(head.encode("latin-1"))  # no body: its length is unknown
+            answer = b""
+            while chunk := s.recv(4096):
+                answer += chunk
+            s.close()
+            return answer.split(b"\r\n", 1)[0]
+
+        for lengths in (["²"], ["9" * 5000], ["2", "400"], ["-2"], ["0x2"]):
+            self.assertEqual(send(self.srv.prefix + "api/resolve", lengths), b"HTTP/1.1 400 Bad Request",
+                             lengths[0][:8])
+            self.assertEqual(send("/wrong/", lengths), b"HTTP/1.1 404 Not Found", lengths[0][:8])
+        self.assertEqual(send(self.srv.prefix + "api/resolve", []), b"HTTP/1.1 411 Length Required")
 
     def test_body_at_the_limit_is_read(self):
         r, content = self.post("api/resolve", b"{" + b" " * (server.MAX_BODY - 2) + b"}")
@@ -207,6 +253,8 @@ class ServerTest(unittest.TestCase):
             self.assertEqual(r.getheader("X-Content-Type-Options"), "nosniff")
             self.assertEqual(r.getheader("Referrer-Policy"), "no-referrer")
             self.assertEqual(r.getheader("Cache-Control"), "no-store")
+            self.assertEqual(r.getheader("Cross-Origin-Opener-Policy"), "same-origin")
+            self.assertEqual(r.getheader("Cross-Origin-Resource-Policy"), "same-origin")
             self.assertEqual(r.getheader("Server"), "AstroNatal")
             names = {k.lower() for k, _ in r.getheaders()}
             self.assertFalse({n for n in names if n.startswith("access-control-")}, r.status)
@@ -276,6 +324,8 @@ class ServerTest(unittest.TestCase):
         self.srv.last_request = old
         self.request("GET", "/wrong/")
         self.request("GET", self.srv.prefix, raw_host="evil.example")
+        self.request("GET", self.srv.prefix, headers={"Sec-Fetch-Site": "cross-site"})
+        self.assertEqual(self.srv.last_request, old)
         self.post("api/resolve", {}, Origin=None)  # passes the key, fails later: counts
         self.assertGreater(self.srv.last_request, old)
         self.srv.last_request = old

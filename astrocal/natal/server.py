@@ -3,9 +3,11 @@
 Standard library only. It listens on 127.0.0.1 on a port the system picks,
 and every request must carry the secret key made at start as the first part
 of its path. Host is checked on every request (against DNS rebinding), and
-Origin and Content-Type on every POST (against requests from other pages).
-Every response carries the same security headers, and the console log shows
-only method, endpoint and status, never what the user entered.
+so is Sec-Fetch-Site where the browser sends it; Origin and Content-Type
+are checked on every POST (against requests from other pages). Every
+response carries the same security headers (section 12.3 plus additions
+from ASVS 5.0), and the console log shows only method, endpoint and status,
+never what the user entered.
 """
 from __future__ import annotations
 
@@ -31,12 +33,20 @@ MAX_CONNECTIONS = 32     # connections served at once; a browser opens at most 6
 REFUSAL_LOG_INTERVAL = 10.0  # seconds between console lines about refused connections
 
 SECURITY_HEADERS = (
+    # The policy of section 12.3 plus Trusted Types: browsers that know it
+    # refuse any script that would set markup from a string (innerHTML and
+    # the like). The page only ever sets text.
     ("Content-Security-Policy",
      "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
-     "img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"),
+     "img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; "
+     "require-trusted-types-for 'script'"),
     ("X-Content-Type-Options", "nosniff"),
     ("Referrer-Policy", "no-referrer"),
     ("Cache-Control", "no-store"),
+    # Beyond section 12.3, from ASVS 5.0 (3.4.8 and 3.5.8): no other page can
+    # keep a reference to this one's window, or embed its responses.
+    ("Cross-Origin-Opener-Policy", "same-origin"),
+    ("Cross-Origin-Resource-Policy", "same-origin"),
 )
 
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
@@ -45,6 +55,10 @@ STATIC_FILES = {  # path below the key -> (file, content type)
     "app.js": ("app.js", "text/javascript; charset=utf-8"),
     "app.css": ("app.css", "text/css; charset=utf-8"),
 }
+# Sec-Fetch-Site values let through: the page's own requests, and addresses
+# opened directly (from webbrowser.open, a bookmark or typed). Browsers that
+# send no such header are not refused.
+ALLOWED_FETCH_SITES = ("same-origin", "none")
 POST_ENDPOINTS = ("api/resolve", "api/chart", "api/quit")
 GET_ENDPOINTS = tuple(STATIC_FILES) + ("api/places",)
 
@@ -270,12 +284,23 @@ class Handler(BaseHTTPRequestHandler):
         if self._body_read or not self._headers_parsed:
             return
         self._body_read = True
-        length = (self.headers.get("Content-Length") or "").strip()
-        if length.isdigit() and int(length) <= DRAIN_LIMIT:
+        length = self._content_length()
+        if length is not None and length <= DRAIN_LIMIT:
             try:
-                self.rfile.read(int(length))
+                self.rfile.read(length)
             except OSError:
                 pass
+
+    def _content_length(self) -> Optional[int]:
+        """The request's one Content-Length, or None if it is missing,
+        repeated or not plain ASCII digits. str.isdigit alone would let '²'
+        through, and int() refuses more than 4 300 digits: both raised
+        ValueError here, and the client got no response at all."""
+        values = self.headers.get_all("Content-Length") or []
+        value = values[0].strip() if len(values) == 1 else ""
+        if not (value.isascii() and value.isdigit()) or len(value) > 9:
+            return None
+        return int(value)
 
     # --- checks shared by every method (section 12.2, in that order)
 
@@ -296,6 +321,14 @@ class Handler(BaseHTTPRequestHandler):
         if len(hosts) != 1 or hosts[0] not in self.server.allowed_hosts:
             self.send_error(421)
             return None
+        # Fetch Metadata (beyond section 12.2): the browser states where a
+        # request comes from. "same-site" covers pages from other servers on
+        # 127.0.0.1, whatever their port; those and "cross-site" requests are
+        # refused even if the page knew the key.
+        sites = self.headers.get_all("Sec-Fetch-Site") or []
+        if len(sites) > 1 or (sites and sites[0] not in ALLOWED_FETCH_SITES):
+            self.send_error(403)
+            return None
         self.server.last_request = time.monotonic()
         return self.path[len(prefix):]
 
@@ -311,15 +344,15 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Transfer-Encoding"):
             self.send_error(411)
             return None
-        length = self.headers.get("Content-Length", "")
-        if not length.isdigit():
-            self.send_error(411)
+        length = self._content_length()
+        if length is None:  # missing: 411; repeated or malformed: 400 (RFC 9112, 6.3)
+            self.send_error(400 if "Content-Length" in self.headers else 411)
             return None
-        if int(length) > MAX_BODY:
+        if length > MAX_BODY:
             self.send_error(413)
             return None
         self._body_read = True
-        return self.rfile.read(int(length))
+        return self.rfile.read(length)
 
     # --- methods
 
