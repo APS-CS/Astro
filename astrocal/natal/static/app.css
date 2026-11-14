@@ -1,33 +1,38 @@
+/* Colours from the nautilus icon: its shell runs from cream (#fee8cc) over
+   orange (#e47d37) to burnt orange (#9d5226). The accent is a darker tone
+   of that scale, so white text on it keeps a contrast of at least 4.5:1
+   (WCAG AA); the shell's own #c46127 would give only 4.1:1. */
 :root {
-  --bg: #f6f5f2;
+  --bg: #fdf8f3;
   --surface: #ffffff;
-  --text: #1f1d1a;
-  --muted: #6b665e;
-  --line: #e2ded6;
-  --accent: #34507a;
+  --text: #2d1e15;
+  --muted: #7a5f4e;
+  --line: #f0dfcf;
+  --accent: #a8501c;
   --accent-text: #ffffff;
-  --accent-soft: #e6ebf3;
-  --error: #a3271f;
-  --error-soft: #fbeceb;
-  --notice-soft: #fdf4dc;
+  --accent-soft: #fdebdc;
+  --error: #9f1d35;
+  --error-soft: #fbe9ec;
+  --notice-soft: #fef1dc;
+  --shell: linear-gradient(90deg, #f8a768, #e47d37 45%, #c46127 80%, #9d5226);
   --radius: 10px;
-  --shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 4px 16px rgba(0, 0, 0, .04);
+  --shadow: 0 1px 2px rgba(80, 40, 10, .06), 0 4px 16px rgba(80, 40, 10, .05);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #17181b;
-    --surface: #212226;
-    --text: #ebe9e4;
-    --muted: #a19c93;
-    --line: #34353a;
-    --accent: #8fa9d4;
-    --accent-text: #111317;
-    --accent-soft: #2a3242;
+    --bg: #1a1411;
+    --surface: #241c17;
+    --text: #f3e9e1;
+    --muted: #b8a596;
+    --line: #3b2f27;
+    --accent: #f2a165;
+    --accent-text: #1a1411;
+    --accent-soft: #3d2a1e;
     --error: #f08a82;
     --error-soft: #3a2422;
-    --notice-soft: #3a3322;
+    --notice-soft: #3a2f1f;
     --shadow: none;
     color-scheme: dark;
   }
@@ -49,8 +54,18 @@ body {
 }
 
 .masthead { padding-top: 2rem; }
+.brand { display: flex; align-items: center; gap: .75rem; }
+.brand img { display: block; width: 48px; height: 48px; }
 .masthead h1 { margin: 0; font-size: 1.75rem; letter-spacing: -.01em; }
-.tagline { margin: .25rem 0 1.5rem; color: var(--muted); }
+.tagline { margin: .5rem 0 .9rem; color: var(--muted); }
+.masthead::after {  /* a thin line in the shell's colours */
+  content: "";
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--shell);
+  margin-bottom: 1.5rem;
+}
 
 section {
   background: var(--surface);

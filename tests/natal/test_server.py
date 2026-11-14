@@ -262,9 +262,14 @@ class ServerTest(unittest.TestCase):
     # --- endpoints
 
     def test_static_files(self):
-        for path, ctype in (("", "text/html"), ("app.js", "text/javascript"), ("app.css", "text/css")):
+        for path, ctype in (("", "text/html"), ("app.js", "text/javascript"), ("app.css", "text/css"),
+                            ("icon.png", "image/png")):
             r, content = self.request("GET", self.srv.prefix + path)
             self.assertEqual((r.status, r.getheader("Content-Type").split(";")[0]), (200, ctype))
+        _, icon = self.request("GET", self.srv.prefix + "icon.png")
+        with open(os.path.join(STATIC, "icon.png"), "rb") as fh:
+            self.assertEqual(icon, fh.read())                  # served byte for byte
+        self.assertTrue(icon.startswith(b"\x89PNG\r\n\x1a\n"))
         _, page = self.request("GET", self.srv.prefix)
         self.assertIn(b'data-app-version="0.1.0"', page)
         self.assertIn(b'data-swe-version="&lt;x&gt;"', page)   # filled in, escaped
@@ -455,6 +460,12 @@ class PageSourceTest(unittest.TestCase):
         self.assertNotRegex(page, r"\son[a-z]+=")       # no inline event handlers
         self.assertNotIn("style=", page)
         self.assertNotIn("http", page)
+
+    def test_page_names_its_icon(self):
+        # Without a named icon, browsers ask for /favicon.ico outside the key.
+        page = self.read("index.html")
+        self.assertIn('<link rel="icon" type="image/png" href="icon.png">', page)
+        self.assertIn("icon.png", server.STATIC_FILES)
 
 
 if __name__ == "__main__":

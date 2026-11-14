@@ -54,6 +54,9 @@ STATIC_FILES = {  # path below the key -> (file, content type)
     "": ("index.html", "text/html; charset=utf-8"),
     "app.js": ("app.js", "text/javascript; charset=utf-8"),
     "app.css": ("app.css", "text/css; charset=utf-8"),
+    # Tab and header icon. Named in the page, so browsers do not ask for
+    # /favicon.ico outside the key (which was logged as an unknown path).
+    "icon.png": ("icon.png", "image/png"),
 }
 # Sec-Fetch-Site values let through: the page's own requests, and addresses
 # opened directly (from webbrowser.open, a bookmark or typed). Browsers that
@@ -192,7 +195,11 @@ def load_static(replacements: Dict[str, str]) -> Dict[str, bytes]:
     """The page's files, read once. Placeholders such as {{APP_VERSION}} in
     index.html are filled in (the values are plain text, escaped here)."""
     found = {}
-    for path, (name, _) in STATIC_FILES.items():
+    for path, (name, content_type) in STATIC_FILES.items():
+        if not content_type.startswith("text/"):  # the icon: bytes as they are
+            with open(os.path.join(STATIC_DIR, name), "rb") as fh:
+                found[path] = fh.read()
+            continue
         with open(os.path.join(STATIC_DIR, name), encoding="utf-8") as fh:
             text = fh.read()
         if name == "index.html":

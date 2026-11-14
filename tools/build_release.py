@@ -40,7 +40,7 @@ PTH_CONTENT = "python311.zip\n.\n../lib\n../app\n"
 # The program files that are delivered. The calendar is not part of the app.
 APP_FILES = ["astrocal/__init__.py", "astrocal/natal_app.py"]
 APP_PACKAGES = ["astrocal/core", "astrocal/natal"]
-STATIC_SUFFIXES = {".html", ".js", ".css"}
+STATIC_SUFFIXES = {".html", ".js", ".css", ".png"}
 DATA_FOLDERS = ("geonames", "ephe")            # zoneinfo is unpacked from the .deb
 CHECKSUM_LIST = "checksums.sha256"
 LICENSE_FILES = ("GeoNames-CC-BY-4.0.txt", "tzdata.txt")

@@ -238,6 +238,7 @@ def run_flow(dev: DevTools, url: str, out: Path, problems: list, app_lines: list
     dev.call("Page.navigate", url=url)
     dev.wait_for("document.readyState === 'complete' && document.getElementById('calculate').textContent !== ''")
     shot("01-form")
+    check(dev.js("document.querySelector('.brand img').naturalWidth") == 128, "the header icon is loaded")
 
     # A night when the clocks went back: 02:30 occurred twice.
     set_value("date", "1980-09-28")
@@ -302,6 +303,8 @@ def run_flow(dev: DevTools, url: str, out: Path, problems: list, app_lines: list
     dev.js("document.getElementById('quit').click()")
     dev.wait_for("!document.getElementById('stopped-view').hidden")
     shot("10-stopped")
+    # The page names its icon, so the browser never asks for /favicon.ico.
+    check(not any("(unknown path)" in line for line in app_lines), "no request outside the key")
     # Nothing entered or computed may stay in the page, hidden parts included.
     left = dev.js("[document.body.textContent, ...[...document.querySelectorAll('input')].map(e => e.value)]"
                   ".join(' ')")
@@ -314,8 +317,7 @@ def run_flow(dev: DevTools, url: str, out: Path, problems: list, app_lines: list
             problems.append(f"page error: {json.dumps(params)[:200]}")
         elif method == "Log.entryAdded" and params["entry"]["level"] == "error":
             entry = params["entry"]
-            expected = (entry.get("url", "").endswith("/favicon.ico")
-                        or entry.get("url", "").endswith(CROSS_SITE_PROBE)
+            expected = (entry.get("url", "").endswith(CROSS_SITE_PROBE)
                         or (entry.get("url", "").endswith("/api/resolve") and "400" in entry["text"]))
             if not expected:
                 problems.append(f"console: {entry['text'][:200]}")

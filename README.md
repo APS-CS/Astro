@@ -177,7 +177,7 @@ astrocal\
     chart.py       positioner, hus och punkter
     export.py      nedladdning som HTML och som text i astro-seeks format
     selftest.py    självtester vid start
-    static\        index.html, app.js, app.css
+    static\        index.html, app.js, app.css, icon.png (flik- och sidhuvudikon)
 tests\
   core\, calendar\, natal\   tester per del
   natal\fixtures\            referensfiler från astro-seek (versionshanteras)
