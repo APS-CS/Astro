@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import threading
+from dataclasses import dataclass
 from importlib import metadata
 from typing import Tuple
 
@@ -26,6 +27,10 @@ ECL_TOTAL, ECL_ANNULAR, ECL_ANNULAR_TOTAL = swe.ECL_TOTAL, swe.ECL_ANNULAR, swe.
 ECL_PARTIAL, ECL_PENUMBRAL, ECL_CENTRAL = swe.ECL_PARTIAL, swe.ECL_PENUMBRAL, swe.ECL_CENTRAL
 MEAN_NODE, TRUE_NODE, MEAN_APOG, OSCU_APOG = swe.MEAN_NODE, swe.TRUE_NODE, swe.MEAN_APOG, swe.OSCU_APOG
 CHIRON = swe.CHIRON
+# Asteroids in seas_18.se1, and the offset for every other numbered asteroid
+# (body = AST_OFFSET + its number), read from the files in ephe/astN/.
+CERES, PALLAS, JUNO, VESTA, PHOLUS = swe.CERES, swe.PALLAS, swe.JUNO, swe.VESTA, swe.PHOLUS
+AST_OFFSET = swe.AST_OFFSET
 SwissEphError = swe.Error
 
 # pyswisseph is not thread-safe, and the natal app's server handles requests
@@ -82,6 +87,11 @@ def set_ephemeris_dir(path: str) -> None:
         _pin_thread()
 
 
+def ephemeris_dir() -> str:
+    """The folder the ephemeris reads its files from (absolute)."""
+    return _ephe_path
+
+
 def release_thread() -> None:
     """Close the files Swiss Ephemeris holds open for the calling thread and
     free its memory. Call it before a thread that used the ephemeris ends.
@@ -107,6 +117,10 @@ class EphemerisError(RuntimeError):
 
 class EphemerisFileMissing(EphemerisError):
     """A body needs an ephemeris file that is not in the ephemeris folder."""
+
+
+class EphemerisRangeError(EphemerisError):
+    """The date lies outside the range of the body's ephemeris file."""
 
 
 class PolarCircleError(EphemerisError):
@@ -135,6 +149,38 @@ def body_position(jd: float, body: int) -> Tuple[float, float]:
     return xx[0], xx[3]
 
 
+@dataclass(frozen=True)
+class FilePosition:
+    """A position read from an ephemeris file, with the file that was read."""
+    lon: float      # apparent geocentric ecliptic longitude, degrees
+    speed: float    # degrees per day
+    path: str       # the file Swiss Ephemeris actually read, full path
+    start: float    # first and last Julian day (TT) the file covers
+    end: float
+
+
+# Slots for swe.get_current_file_data: 2 is the main asteroid file
+# (seas_18.se1), 3 the file of any other asteroid.
+_MAIN_ASTEROID_SLOT, _OTHER_ASTEROID_SLOT = 2, 3
+
+
+def _file_calc(jd: float, body: int):
+    """swe.calc_ut for a body from a file; called with LOCK held. A missing
+    file raises EphemerisFileMissing, a date outside the file's range
+    EphemerisRangeError (the library's messages, verified with 2.10.03)."""
+    _pin_thread()
+    try:
+        xx, _ = swe.calc_ut(jd, body, FILE_FLAGS)
+    except swe.Error as exc:
+        text = str(exc)
+        if "not found" in text:
+            raise EphemerisFileMissing(text) from None
+        if "lower limit" in text or "upper limit" in text:
+            raise EphemerisRangeError(text) from None
+        raise
+    return xx
+
+
 def file_body_position(jd: float, body: int) -> Tuple[float, float]:
     """Longitude and speed of a body read from an ephemeris file (Chiron,
     asteroids).
@@ -142,17 +188,29 @@ def file_body_position(jd: float, body: int) -> Tuple[float, float]:
     The returned flags show Moshier even when the file is read, because the
     Earth's position comes from Moshier (verified in natal phase 0), so they
     cannot tell whether the file exists. A missing file raises swe.Error
-    naming the file; that becomes EphemerisFileMissing.
+    naming the file; that becomes EphemerisFileMissing. Use
+    file_body_source to learn which file was read.
     """
     with LOCK:
-        _pin_thread()
-        try:
-            xx, _ = swe.calc_ut(jd, body, FILE_FLAGS)
-        except swe.Error as exc:
-            if "not found" in str(exc):
-                raise EphemerisFileMissing(str(exc)) from None
-            raise
+        xx = _file_calc(jd, body)
     return xx[0], xx[3]
+
+
+def file_body_source(jd: float, body: int) -> FilePosition:
+    """As file_body_position, together with the file the library actually
+    read and the dates it covers.
+
+    Swiss Ephemeris tries several file names for an asteroid (long file,
+    short file, then the ephemeris folder itself; see core.asteroid_files),
+    so the caller compares the returned path with the file it expects.
+    swe.get_current_file_data reports the file used by the last calculation;
+    it is read under the same lock, so no other call can come between.
+    """
+    slot = _OTHER_ASTEROID_SLOT if body > swe.AST_OFFSET else _MAIN_ASTEROID_SLOT
+    with LOCK:
+        xx = _file_calc(jd, body)
+        path, start, end, _ = swe.get_current_file_data(slot)
+    return FilePosition(xx[0], xx[3], path, start, end)
 
 
 def houses(jd: float, lat: float, lon: float, system: bytes) -> Tuple[Tuple[float, ...], Tuple[float, ...]]:

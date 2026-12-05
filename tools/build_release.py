@@ -42,6 +42,8 @@ APP_FILES = ["astrocal/__init__.py", "astrocal/natal_app.py"]
 APP_PACKAGES = ["astrocal/core", "astrocal/natal"]
 STATIC_SUFFIXES = {".html", ".js", ".css", ".png"}
 DATA_FOLDERS = ("geonames", "ephe")            # zoneinfo is unpacked from the .deb
+# ephe includes the asteroid files in ephe/astN, those present and pinned.
+DATA_FILES = ("asteroids.csv",)                 # version-controlled, pinned like the rest
 CHECKSUM_LIST = "checksums.sha256"
 LICENSE_FILES = ("GeoNames-CC-BY-4.0.txt", "tzdata.txt")
 
@@ -112,6 +114,9 @@ def build(args) -> Path:
         if rel.startswith("zoneinfo/"):
             continue  # checked after unpacking, below
         check_sha256(data / rel, expected)
+    for rel in DATA_FILES:
+        if rel not in checksums:
+            raise BuildError(f"{rel} is not in {CHECKSUM_LIST}")
     for folder in DATA_FOLDERS:
         for rel in files_under(str(data), folder):
             if rel not in checksums:
@@ -140,6 +145,8 @@ def build(args) -> Path:
             dst = out / "data" / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(data / rel, dst)
+    for rel in DATA_FILES:
+        shutil.copy2(data / rel, out / "data" / rel)
     extract_zoneinfo.extract(str(deb), str(out / "data" / "zoneinfo"))
     shutil.copy2(data / CHECKSUM_LIST, out / "data" / CHECKSUM_LIST)
 

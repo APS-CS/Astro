@@ -72,6 +72,8 @@
     <div class="tabs" role="tablist" aria-label="Result">
       <button type="button" role="tab" id="tab-positions" aria-controls="panel-positions" data-text="tabPositions"></button>
       <button type="button" role="tab" id="tab-houses" aria-controls="panel-houses" data-text="tabHouses"></button>
+      <button type="button" role="tab" id="tab-aspects" aria-controls="panel-aspects" data-text="tabAspects"></button>
+      <button type="button" role="tab" id="tab-asteroids" aria-controls="panel-asteroids" data-text="tabAsteroids"></button>
       <button type="button" role="tab" id="tab-export" aria-controls="panel-export" data-text="tabExport"></button>
     </div>
     <div class="panel" role="tabpanel" id="panel-positions" aria-labelledby="tab-positions">
@@ -80,6 +82,18 @@
     </div>
     <div class="panel" role="tabpanel" id="panel-houses" aria-labelledby="tab-houses" hidden>
       <div class="table-wrap"><table id="houses-table"></table></div>
+    </div>
+    <div class="panel" role="tabpanel" id="panel-aspects" aria-labelledby="tab-aspects" hidden>
+      <h3 data-text="planetAspects"></h3>
+      <div class="table-wrap"><table id="planet-aspects-table"></table></div>
+      <p id="planet-aspects-none" class="hint" data-text="noAspects" hidden></p>
+      <h3 data-text="otherAspects"></h3>
+      <div class="table-wrap"><table id="other-aspects-table"></table></div>
+      <p id="other-aspects-none" class="hint" data-text="noAspects" hidden></p>
+    </div>
+    <div class="panel" role="tabpanel" id="panel-asteroids" aria-labelledby="tab-asteroids" hidden>
+      <p class="hint" data-text="asteroidsIntro"></p>
+      <div id="asteroid-groups"></div>
     </div>
     <div class="panel" role="tabpanel" id="panel-export" aria-labelledby="tab-export" hidden>
       <p data-text="exportIntro"></p>

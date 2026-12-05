@@ -129,7 +129,7 @@ förmörkelserna ändras; varje skript beskriver sina argument överst:
 | `eclipse_scan.py` | Förmörkelser 1900–2100: antal per typ och inbördes rimlighet |
 | `capitals.py COUNTRIES MARINE` | Månförmörkelsernas länder mot huvudstäder med Swiss Ephemeris egen modell |
 | `snapshot.py OUT COUNTRIES MARINE` | Utdata med fast klocka, för jämförelse byte för byte före och efter en ändring |
-| `browser_flow.py --out MAPP [--app-dir dist\AstroNatal]` | Natalappens hela flöde i Chrome utan fönster, med skärmbilder: anrop från annat ursprung, ortsförslag, dubbelt klockslag, bekräftelse, export, felmeddelande och Quit (kräver Google Chrome) |
+| `browser_flow.py --out MAPP [--app-dir dist\AstroNatal]` | Natalappens hela flöde i Chrome utan fönster, med skärmbilder: anrop från annat ursprung, ortsförslag, dubbelt klockslag, bekräftelse, aspekter, asteroider, export, felmeddelande och Quit (kräver Google Chrome) |
 | `places_index.py data` | Ortsindexets inläsningstid, minne och söktider (Windows) |
 
 ## Bygga natalappen AstroNatal
@@ -150,6 +150,47 @@ mappen med dess egen Python, och bygget misslyckas om de inte går igenom.
 `Start.bat` och `README.txt` för användaren ligger i `packaging\`, och
 licensnotiserna i `LICENSES\`.
 
+### Datafiler för AstroNatal
+
+Datamappen `data\` innehåller `geonames\`, `zoneinfo\` och `ephe\`, som
+hämtas för hand, och de versionshanterade filerna `checksums.sha256` och
+`asteroids.csv`. Varje fil fästs med SHA-256 i `checksums.sha256`. Skriv om
+listan när filer har lagts till eller bytts ut:
+
+```powershell
+python -I tools\checksums.py data data\checksums.sha256.new
+```
+
+Granska den nya listan innan den ersätter den gamla.
+
+**Asteroiderna.** `data\asteroids.csv` listar Astro-Seeks 196 asteroidrader i
+14 grupper med MPC-nummer och fil. Ceres, Pallas, Juno, Vesta och Pholus
+räknas ur `ephe\seas_18.se1`. Övriga asteroider kräver var sin kort fil i
+`ephe\astN\`, sammanlagt 177 filer i 23 mappar och 17 MB. Den exakta listan
+med kontrollsummor finns i bilaga B i `docs\natal-steg-2-3.md`.
+
+- astro.com har lagt ned sin ftp-katalog. Asteroidfilerna finns på
+  `https://ephe.scryr.io/ephe/`, som är en tredjepartsspegel. Äktheten
+  kontrolleras därför med kontrollsummorna i bilaga B och med
+  acceptanstestet mot Astro-Seek.
+- Om en hämtad fil skiljer sig från bilaga B fästs den bara om
+  acceptanstestet går igenom med den. Då uppdateras även bilaga B.
+- En saknad fil stoppar inte appen. Raden visas som "file missing", och en
+  fil som inte står i `checksums.sha256` öppnas aldrig.
+
+`asteroids.csv` skrivs med ett verktyg som läser Swiss Ephemeris namnlista
+`seasnam.txt` från en lokal fil och kontrollerar dess SHA-256:
+
+```powershell
+python -I tools\asteroid_list.py --seasnam vendor\seasnam.txt `
+  --sha256 6b2fce23dc3005169d9e38e6e230f2aad126adcf8a4c60863cd11d7a98200e99 `
+  --astroseek tests\natal\fixtures\astroseek_1970_asteroids.csv `
+  --out data\asteroids.csv.new
+```
+
+Gruppnamnen kan sedan ändras direkt i `data\asteroids.csv`. Kör därefter
+`tools\checksums.py` igen.
+
 ## Struktur
 
 ```
@@ -159,7 +200,8 @@ astrocal\
     ephemeris.py   enda modulen som använder Swiss Ephemeris; fäster sökvägen
     timeutil.py    juliansk dag, UTC och avrundning till minut
     angles.py      tecken och positionsformat
-    aspects.py     aspekterna och deras namn
+    aspects.py     aspekterna, deras namn och Astro-Seeks orbar
+    asteroid_files.py  filnamnen för Swiss Ephemeris asteroidfiler
     datafiles.py   läsning av datafiler med kontroll av SHA-256
     text.py        reducering av namn till säkra tecken
     timezones.py   lokal tid till UTC med en egen tidszonskatalog
@@ -175,19 +217,25 @@ astrocal\
     api.py         validering och beräkning bakom slutpunkterna
     places.py      ortssökning i GeoNames
     chart.py       positioner, hus och punkter
+    aspects.py     aspekter: orb, applicerande eller separerande, Astro-Seeks ordning och namn
+    asteroids.py   asteroider ur data\asteroids.csv, med status för rader utan position
     export.py      nedladdning som HTML och som text i astro-seeks format
     selftest.py    självtester vid start
     static\        index.html, app.js, app.css, icon.png (flik- och sidhuvudikon)
 tests\
   core\, calendar\, natal\   tester per del
   natal\fixtures\            referensfiler från astro-seek (versionshanteras)
+  natal\astroseek.py         jämförelseregeln mot astro-seek, med gränsfall
   test_security.py           regler för hela paketet
 tools\
   verify\            breda prövningar som körs för hand
   extract_zoneinfo.py  packar upp tidszonskatalogen ur Ubuntus tzdata-paket (Python 3.14 eller senare)
   checksums.py       skriver kontrollsummelistan för natalappens datafiler till en ny fil
+  asteroid_list.py   skriver data\asteroids.csv ur seasnam.txt och astro-seeks lista
+docs\
+  natal-steg-2-3.md  specifikationen för aspekter och asteroider
 data\              datafiler som användaren hämtar själv; versionshanteras inte,
-                   utom checksums.sha256
+                   utom checksums.sha256 och asteroids.csv
 ```
 
 Beroenden får bara gå nedåt: `core` använder ingenting från `calendar` eller
@@ -231,7 +279,10 @@ till `core` först när båda programmen behöver den.
 | pyswisseph med Swiss Ephemeris | 2.10.3.2, cp311 win_amd64 | SHA-256 i `requirements.txt` |
 | Tidszonsdata, Ubuntus paket | tzdata 2026e-0ubuntu0.24.04.1 | SHA-256 i `tools\extract_zoneinfo.py` |
 | GeoNames | `cities1000.zip`, `admin1CodesASCII.txt`, `countryInfo.txt` | `data\checksums.sha256` |
-| Efemeridfil för Chiron | `seas_18.se1` | `data\checksums.sha256` |
+| Efemeridfil för Chiron, Ceres, Pallas, Juno, Vesta och Pholus | `seas_18.se1`, Astrodienst 2026-05-26 (DE441), GitHub aloistr/swisseph commit `cae9ecd4` | `data\checksums.sha256` |
+| Asteroidfiler | 177 korta filer `ephe\astN\…s.se1` från ephe.scryr.io (bilaga B i `docs\natal-steg-2-3.md`) | `data\checksums.sha256` |
+| Asteroidlistan | `data\asteroids.csv`, skriven av `tools\asteroid_list.py` | `data\checksums.sha256` |
+| Swiss Ephemeris namnlista (bara för verktyget) | `seasnam.txt`, SHA-256 6b2fce23… | argument till `tools\asteroid_list.py` |
 
 Python 3.11.9 får inga fler rättningar som färdigt Windowspaket; se
 `packaging\README.txt`.
@@ -246,6 +297,10 @@ Python 3.11.9 får inga fler rättningar som färdigt Windowspaket; se
 - Gränserna är noggranna till ungefär 1 km, och skillnaden mellan geodetisk och
   geocentrisk latitud ignoreras vid månförmörkelser.
 - Vändningar för de yttre planeterna kan skilja några minuter mellan olika efemerider.
+- AstroNatal mot Astro-Seek: asteroiden Enterprise (9777) i referensdiagrammet
+  ligger 0,1″ över en minutgräns och visas som 28°54′ i stället för Astro-Seeks
+  28°53′. Lysithea har ingen numrerad småplanet som motsvarar Astro-Seeks
+  position och visas som "not computed".
 
 ## Licenser
 

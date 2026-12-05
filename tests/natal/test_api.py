@@ -6,7 +6,7 @@ from unittest import mock
 
 from astrocal.core import ephemeris as eph
 from astrocal.core import timezones
-from astrocal.natal import api
+from astrocal.natal import api, asteroids
 
 from .test_places import SAMPLE, make, row
 
@@ -128,7 +128,10 @@ class ClockChangeTest(unittest.TestCase):
 class ResultTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.result = api.compute(body(alias="Test"), PLACES, PROVENANCE, today=dt.date(2026, 10, 25))
+        with open(os.path.join(DATA, "asteroids.csv"), "rb") as fh:
+            cls.asteroid_list = asteroids.parse(fh.read())
+        cls.result = api.compute(body(alias="Test"), PLACES, PROVENANCE, today=dt.date(2026, 10, 25),
+                                 asteroid_list=cls.asteroid_list)
 
     def test_summary(self):
         self.assertEqual(self.result["summary"], {
@@ -149,6 +152,34 @@ class ResultTest(unittest.TestCase):
         self.assertEqual((e["html_name"], e["text_name"]), ("natal_Test_20261025.html", "natal_Test_20261025.txt"))
         self.assertTrue(e["text"].startswith("Alias: Test\r\n"))
         self.assertIn("<h1>Natal chart – Test</h1>", e["html"])
+
+    def test_aspects(self):
+        a = self.result["aspects"]
+        self.assertEqual(a["planet"][0], {"a": "Sun", "aspect": "Square", "b": "Moon", "orb": "0°03′",
+                                          "applying": False})
+        self.assertEqual(len(a["planet"]) + len(a["other"]), 64)
+        self.assertIn("Planet aspects:\r\nSun Square Moon (Orb: 0°03’, Separating)", self.result["export"]["text"])
+
+    def test_asteroids_only_from_pinned_files(self):
+        # PROVENANCE pins seas_18.se1 only: the five asteroids in it are
+        # computed, every other row says why it is not.
+        groups = self.result["asteroids"]
+        self.assertEqual(len(groups), 14)
+        self.assertEqual((groups[8]["name"], groups[10]["name"]), ("Health", "Negative"))
+        rows = [r for g in groups for r in g["rows"]]
+        self.assertEqual(len(rows), 196)
+        self.assertEqual(rows[0], {"name": "Ceres", "sign": "Aquarius", "degree": "21°06′", "retrograde": False,
+                                   "house": 5, "status": "ok", "status_text": ""})
+        self.assertEqual(sum(r["status"] == "ok" for r in rows), 5)
+        lysithea = [r for r in rows if r["name"] == "Lysithea"][0]
+        self.assertEqual((lysithea["status"], lysithea["sign"]), ("not computed", None))
+        self.assertIn("\r\nAsteroids:\r\nCeres,Aquarius,21°06’\r\n", self.result["export"]["text"])
+        self.assertIn("\r\nEros,file missing\r\n", self.result["export"]["text"])
+
+    def test_without_an_asteroid_list(self):
+        r = api.compute(body(), PLACES, PROVENANCE)
+        self.assertEqual(r["asteroids"], [])
+        self.assertNotIn("Asteroids:", r["export"]["text"])
 
     def test_notes(self):
         self.assertEqual(self.result["notes"], [api.UT_NOTE, api.PLACE_NOTE])

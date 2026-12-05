@@ -12,7 +12,7 @@ from astrocal.natal import selftest
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(ROOT, "data")
 PACKAGE_DIR = os.path.dirname(os.path.abspath(eph.__file__))
-NEEDED = ("checksums.sha256", "ephe", "zoneinfo", "geonames")
+NEEDED = ("checksums.sha256", "asteroids.csv", "ephe", "zoneinfo", "geonames")
 
 
 @unittest.skipUnless(all(os.path.exists(os.path.join(DATA, n)) for n in NEEDED),
@@ -82,6 +82,26 @@ class SelfTest(unittest.TestCase):
             fh.write("a" * 64 + "  ephe/ast0/se00433s.se1\n")
         report = selftest.run(self.data)
         self.assertEqual((report.problems, report.missing_optional), ([], ["ephe/ast0/se00433s.se1"]))
+
+    def test_asteroid_list_is_read(self):
+        report = selftest.run(self.data)
+        self.assertEqual(len(report.asteroid_list), 196)
+        self.assertEqual(report.asteroid_list[0].name, "Ceres")
+
+    def test_changed_asteroid_list_stops_start(self):
+        with open(os.path.join(self.data, "asteroids.csv"), "ab") as fh:
+            fh.write(b"x")
+        self.assertEqual(selftest.run(self.data).problems,
+                         ["data file changed (checksum differs): asteroids.csv"])
+
+    def test_asteroid_list_outside_the_checksum_list_stops_start(self):
+        path = os.path.join(self.data, "checksums.sha256")
+        with open(path, encoding="utf-8") as fh:
+            lines = [line for line in fh if not line.endswith("  asteroids.csv\n")]
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.writelines(lines)
+        self.assertEqual(selftest.run(self.data).problems,
+                         ["asteroid list: asteroids.csv is not in the checksum list"])
 
     def test_missing_checksum_list_stops_start(self):
         os.remove(os.path.join(self.data, "checksums.sha256"))

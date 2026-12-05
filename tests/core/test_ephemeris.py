@@ -42,6 +42,35 @@ class FileBodyAndHousesTest(unittest.TestCase):
                 swe.file_body_position(2461041.5, swe.CHIRON)
             self.assertIn("seas_18.se1", str(cm.exception))
 
+    def test_missing_asteroid_file(self):
+        with tempfile.TemporaryDirectory() as empty:
+            swe.set_ephemeris_dir(empty)
+            with self.assertRaises(swe.EphemerisFileMissing) as cm:
+                swe.file_body_source(2461041.5, swe.AST_OFFSET + 433)
+            self.assertIn("se00433s.se1", str(cm.exception))
+
+    @unittest.skipUnless(os.path.isfile(os.path.join(EPHE, "ast0", "se00433s.se1")),
+                         "data/ephe/ast0/se00433s.se1 not present")
+    def test_file_source_names_the_file_read_and_its_range(self):
+        swe.set_ephemeris_dir(EPHE)
+        found = swe.file_body_source(2440587.5, swe.AST_OFFSET + 433)
+        self.assertEqual(os.path.normcase(os.path.normpath(found.path)),
+                         os.path.normcase(os.path.join(EPHE, "ast0", "se00433s.se1")))
+        self.assertLess(found.start, 2415020.5)     # before 1900
+        self.assertGreater(found.end, 2488069.5)    # after 2100
+        lon, speed = swe.file_body_position(2440587.5, swe.AST_OFFSET + 433)
+        self.assertEqual((found.lon, found.speed), (lon, speed))
+        with self.assertRaises(swe.EphemerisRangeError):
+            swe.file_body_source(found.start - 1000, swe.AST_OFFSET + 433)
+        with self.assertRaises(swe.EphemerisRangeError):
+            swe.file_body_source(found.end + 1000, swe.AST_OFFSET + 433)
+
+    @unittest.skipUnless(os.path.isfile(os.path.join(EPHE, "seas_18.se1")), "data/ephe not present")
+    def test_file_source_for_seas_18(self):
+        swe.set_ephemeris_dir(EPHE)
+        found = swe.file_body_source(2440587.5, swe.CERES)
+        self.assertEqual(os.path.basename(found.path), "seas_18.se1")
+
     def test_polar_circle(self):
         with self.assertRaises(swe.PolarCircleError):
             swe.houses(2461041.5, 67.85, 20.22, b"P")
