@@ -289,6 +289,17 @@ def run_flow(dev: DevTools, url: str, out: Path, problems: list, app_lines: list
     shot("08-reference")
     sun = dev.js("[...document.querySelectorAll('#positions-table tbody tr')[0].cells].map(c => c.textContent)")
     check(sun[:3] == ["Sun", "Capricorn", "10°06′"], f"Sun row {sun[:3]}")
+    dev.js("document.getElementById('tab-aspects').click()")
+    shot("08-reference-aspects")
+    first = dev.js("[...document.querySelectorAll('#planet-aspects-table tbody tr')[0].cells]"
+                   ".map(c => c.textContent)")
+    check(first == ["Sun", "Square", "Moon", "0°03′", "Separating"], f"first aspect {first}")
+    dev.js("document.getElementById('tab-asteroids').click()")
+    shot("08-reference-asteroids")
+    heading = dev.js("document.querySelector('#asteroid-groups h3').textContent")
+    ceres = dev.js("[...document.querySelector('#asteroid-groups tbody tr').cells].map(c => c.textContent)")
+    check(heading == "Group 1" and ceres[:3] == ["Ceres", "Aquarius", "21°06′"],
+          f"first asteroid group {heading!r}, row {ceres[:3]}")
 
     # A time that did not exist: the clocks went forward.
     dev.js("document.getElementById('new-chart').click()")

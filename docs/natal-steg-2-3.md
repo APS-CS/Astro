@@ -1,8 +1,9 @@
 # AstroNatal, steg 2 och 3: aspekter och asteroider
 
-Status: **frågorna F1–F7 är besvarade (avsnitt 6).** Det som återstår är
-härledningen ur referensfilerna A och B (1.5), som görs när filerna finns i
-repot.
+Status: **frågorna F1–F7 är besvarade (avsnitt 6), och steg 2 och 3 är
+byggda.** Öppet är bara det som härleds ur referensfilerna A och B (1.5):
+var Fortune–Vertex står och Vertexblockets regler. Det görs när filerna
+finns i repot.
 
 Facit är Astro-Seeks export av referensdiagrammet 1970-01-01 00:00
 Europe/Stockholm (`selftest.REFERENCE_UTC`, `REFERENCE_LAT`, `REFERENCE_LON`):
@@ -19,7 +20,9 @@ kom:
 - `tests/natal/fixtures/astroseek_2000b_natal.txt` (B): 2000-01-14 02:00
   Stockholm, nattfödd, Fortune sextil Vertex 0°04′.
 
-Med koordinaterna i `selftest` ger vår kod samma sak: A är dagfödd med
+Astro-Seeks Stockholm har samma koordinater som `selftest`: med dem gav
+referensdiagrammet identiska axlar mot Astro-Seek (belagt). Med de
+koordinaterna ger vår kod samma sak som uppgifterna ovan: A är dagfödd med
 Fortune–Vertex 120,2312° (trigon, 0°13′), och B är nattfödd med 60,0829°
 (sextil, 0°04′).
 
@@ -149,6 +152,11 @@ härleds ur A och B. Båda har Vertex mot Node, Chiron, MC, IC och planeter.
 innan koden skrivs. Säger A och B emot något i tabellerna ovan gäller A och B,
 och skillnaden redovisas.
 
+**Tills A och B finns** (provisoriskt, märkt `OPEN` i `natal/aspects.py`):
+Vertex följer samma regler som Fortune och kommer efter Fortune, alltså
+"Fortune {aspekt} Vertex" i Fortuneblocket mellan Chiron och Ascendant.
+Testerna mot A och B hoppas över med ett meddelande tills filerna finns.
+
 **Namn** beror på var i raden punkten står:
 
 | Punkt | Som A | Som B | Bland positionerna |
@@ -178,11 +186,11 @@ med rubrik men utan rader. Det är **ej belagt** och märks så (beslut F4).
 
 ### 1.7 Kodplats
 
-- `core/aspects.py`: orbkonstanterna och en generell funktion
-  `match(lon_a, lon_b, luminary) -> (Aspect, orb) | None`. Den vet inget om
-  natalappens punkter.
-- `natal/aspects.py` (ny): punktlistan, uteslutningen av axel mot axel,
-  applicerande eller separerande samt ordningen och namnen i 1.5.
+- `core/aspects.py`: orbkonstanterna och `orb_limit(aspect, luminary)`.
+- `natal/aspects.py` (ny): `match`, punktlistan, uteslutningen av axel mot
+  axel, applicerande eller separerande samt ordningen och namnen i 1.5.
+  `match` ligger här och inte i kärnan, eftersom bara natalappen använder den
+  (regeln i `core/__init__.py`).
 - Kalendern använder `ASPECTS` som i dag och påverkas inte.
 
 ### 1.8 Jämförelseregel mot Astro-Seek (beslut F3)
@@ -191,15 +199,22 @@ Gäller all jämförelse med Astro-Seek i testerna: positioner, hus,
 aspektorbar och asteroider.
 
 - Strängen ska vara identisk.
-- **Undantag:** om vårt otrunkerade värde ligger högst 1″ från en
-  minutgräns godtas en skillnad på ±1′. Raden redovisas då automatiskt som
-  **gränsfall**, med vårt värde, Astro-Seeks värde och avståndet till
-  gränsen. Testet skriver listan till stderr och misslyckas inte på den.
+- **Undantag för värden:** om vårt otrunkerade värde ligger högst 1″ från
+  en minutgräns godtas också minuten **på andra sidan just den gränsen**,
+  aldrig åt andra hållet. Exempel: 28°54′00,1″ godtar 28°54′ och 28°53′,
+  men inte 28°55′; 28°53′59,5″ godtar 28°53′ och 28°54′, men inte 28°52′.
+  Raden redovisas då automatiskt som **gränsfall**, med vårt värde,
+  Astro-Seeks värde och avståndet till gränsen. Testet skriver listan till
+  stderr och misslyckas inte på den.
+- **Undantag för aspekter:** en aspekt vars exakta orb ligger högst 1″ från
+  orbgränsen får saknas hos den ena parten och finnas hos den andra. Den
+  redovisas som gränsfall och fäller inte testet. Ordningen bland de övriga
+  raderna ska vara identisk.
 - Grader jämförs som minuter räknade från 0° Aries (modulo 360° · 60), så
-  att ±1′ även gäller över en teckengräns, till exempel 29°59′ Pisces mot
-  0°00′ Aries. Övriga fält (tecken, R, hus, aspekttyp, Applying eller
-  Separating) ska vara identiska. En skillnad i tecken godtas bara när den
-  följer av ±1′ över teckengränsen.
+  att undantaget även gäller över en teckengräns, till exempel 0°00′00,5″
+  Aries mot 29°59′ Pisces. Övriga fält (tecken, R, hus, aspekttyp, Applying
+  eller Separating) ska vara identiska. En skillnad i tecken godtas bara när
+  den följer av undantaget över teckengränsen.
 - Regeln är en hjälpfunktion som alla jämförelsetester använder. Det finns
   ingen undantagslista per rad.
 
@@ -379,8 +394,11 @@ senaste starten är 1800-01-01 och det tidigaste slutet 2100-02-23.
 | `not computed` | "not computed" | `source=none` (Lysithea) |
 | `out of range` | "file does not cover 1900–2099" | se ovan |
 | `wrong file` | "wrong ephemeris file" | biblioteket läste en annan fil än den angivna |
+| `error` | "could not be computed" | annat fel från Swiss Ephemeris, till exempel en skadad fil |
 
-En rad försvinner aldrig. En saknad fil stoppar inte appen.
+En fil som inte står i `data/checksums.sha256` öppnas aldrig: raden blir
+"file missing" utan anrop till Swiss Ephemeris. En rad försvinner aldrig.
+En saknad fil stoppar inte appen.
 `selftest._is_optional` behålls oförändrad.
 
 **Filhandtag:** Swiss Ephemeris har *ett* fack för övriga asteroider
@@ -504,6 +522,16 @@ I en separat miljö utanför repot (scratchpad) med pyswisseph 2.10.3.2:
 - Marginalerna är små. Avståndet till närmaste minutgräns är 0,10″ för
   Enterprise, 0,21″ för Phocaea och 0,31″ för Lust. En annan filversion kan
   alltså vända en rad. Använd därför filerna med kontrollsummorna i bilaga B.
+- Kontrollen av vilken fil som lästes (2.4) prövades med en äkta lång fil,
+  `ast0/se00433.se1` från ephe.scryr.io, bredvid den korta. Swiss Ephemeris
+  läste den långa, och raden för Eros blev "wrong ephemeris file". En kort
+  fil som döpts om till det långa namnet avvisar biblioteket självt, med
+  meddelandet "Ephemeris file name 'se00433.se1' wrong". Raden blir då
+  "could not be computed", vilket ett test kontrollerar.
+- Under bygget av steg 2 och 3 kopierades filerna tillfälligt till
+  `data/ephe/`, som git ignorerar, för att köra testerna. Kopiorna togs bort
+  efteråt. Hela testsviten (296 tester) gick igenom; det enda gränsfallet
+  var Enterprise.
 
 ---
 

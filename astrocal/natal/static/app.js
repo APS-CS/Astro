@@ -3,7 +3,7 @@
 // Every text shown in the interface, in one place so it can be translated.
 const TEXT = {
   appName: "AstroNatal",
-  tagline: "Positions, houses and points for a moment of birth. Everything is computed on this computer.",
+  tagline: "Positions, houses, aspects and asteroids for a moment of birth. Everything is computed on this computer.",
   formHeading: "Birth data",
   date: "Date",
   time: "Time",
@@ -19,6 +19,19 @@ const TEXT = {
   edit: "Edit",
   tabPositions: "Positions",
   tabHouses: "Houses",
+  tabAspects: "Aspects",
+  tabAsteroids: "Asteroids",
+  planetAspects: "Planet aspects",
+  otherAspects: "Other aspects",
+  noAspects: "None.",
+  asteroidsIntro: "Asteroids in astro-seek’s groups and order. A row without a position says why.",
+  colPoint: "Point",
+  colAspect: "Aspect",
+  colOrb: "Orb",
+  colMotion: "Motion",
+  colName: "Name",
+  applying: "Applying",
+  separating: "Separating",
   tabExport: "Export",
   exportIntro: "Save the result as a web page or as text in astro-seek’s format, or copy the text.",
   downloadHtml: "Download HTML",
@@ -368,6 +381,17 @@ function renderResult(r) {
       { text: p.house, className: "num" }, p.retrograde ? "R" : "", { text: p.speed, className: "num" }]));
   $("moon-phase").textContent = t("moonPhase", { angle: r.moon_phase.angle, name: r.moon_phase.name });
 
+  for (const section of ["planet", "other"]) {
+    const rows = r.aspects[section];
+    fillTable($(section + "-aspects-table"),
+      [t("colPoint"), t("colAspect"), t("colPoint"), t("colOrb"), t("colMotion")],
+      rows.map((a) => [a.a, a.aspect, a.b, { text: a.orb, className: "num" },
+        a.applying ? t("applying") : t("separating")]));
+    show(section + "-aspects-table", rows.length > 0);
+    show(section + "-aspects-none", rows.length === 0);
+  }
+  renderAsteroids(r.asteroids);
+
   fillTable($("houses-table"), [t("colHouse"), t("colSign"), t("colDegree"), t("colAngle")],
     r.houses.map((h) => [{ text: h.house, className: "num" }, h.sign, h.degree, h.angle]),
     (i) => (r.houses[i].angle ? "angle" : ""));
@@ -384,7 +408,23 @@ function renderResult(r) {
   $("result-heading").focus();
 }
 
-const TABS = ["positions", "houses", "export"];
+function renderAsteroids(groups) {
+  const box = $("asteroid-groups");
+  box.replaceChildren();
+  for (const g of groups) {
+    const table = el("table");
+    fillTable(table, [t("colName"), t("colSign"), t("colDegree"), t("colR"), t("colHouse")],
+      g.rows.map((a) => (a.status === "ok"
+        ? [a.name, a.sign, { text: a.degree, className: "num" }, a.retrograde ? "R" : "",
+          { text: a.house, className: "num" }]
+        : [a.name, { text: a.status_text, className: "status" }, "", "", ""])));
+    const wrap = el("div", null, "table-wrap");
+    wrap.append(table);
+    box.append(el("h3", g.name), wrap);
+  }
+}
+
+const TABS = ["positions", "houses", "aspects", "asteroids", "export"];
 
 function selectTab(name) {
   for (const tab of TABS) {
@@ -435,7 +475,8 @@ function clearData() {
   state.result = null;
   resetFold();
   closeSuggestions();
-  for (const id of ["confirm-summary", "result-summary", "positions-table", "houses-table", "notes"]) {
+  for (const id of ["confirm-summary", "result-summary", "positions-table", "houses-table",
+    "planet-aspects-table", "other-aspects-table", "asteroid-groups", "notes"]) {
     $(id).replaceChildren();
   }
   for (const id of ["result-heading", "result-note", "moon-phase", "export-status"]) {

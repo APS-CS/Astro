@@ -1,0 +1,197 @@
+group,group_name,order,astroseek_name,mpc_number,source,path
+1,Group 1,1,Ceres,1,seas_18,ephe/seas_18.se1
+1,Group 1,2,Pallas,2,seas_18,ephe/seas_18.se1
+1,Group 1,3,Juno,3,seas_18,ephe/seas_18.se1
+1,Group 1,4,Vesta,4,seas_18,ephe/seas_18.se1
+1,Group 1,5,Psyche,16,file,ephe/ast0/se00016s.se1
+1,Group 1,6,Eros,433,file,ephe/ast0/se00433s.se1
+1,Group 1,7,Lilith,1181,file,ephe/ast1/se01181s.se1
+2,Group 2,8,Adonis,2101,file,ephe/ast2/se02101s.se1
+2,Group 2,9,Alkeste,124,file,ephe/ast0/se00124s.se1
+2,Group 2,10,Amor,1221,file,ephe/ast1/se01221s.se1
+2,Group 2,11,Anteros,1943,file,ephe/ast1/se01943s.se1
+2,Group 2,12,Aphrodite,1388,file,ephe/ast1/se01388s.se1
+2,Group 2,13,Apollo,1862,file,ephe/ast1/se01862s.se1
+2,Group 2,14,Asmodeus,2174,file,ephe/ast2/se02174s.se1
+2,Group 2,15,Astarte,672,file,ephe/ast0/se00672s.se1
+2,Group 2,16,Boda,1487,file,ephe/ast1/se01487s.se1
+2,Group 2,17,Casanova,7328,file,ephe/ast7/se07328s.se1
+2,Group 2,18,Child,4580,file,ephe/ast4/se04580s.se1
+2,Group 2,19,Cleopatra,216,file,ephe/ast0/se00216s.se1
+2,Group 2,20,Cupido,763,file,ephe/ast0/se00763s.se1
+2,Group 2,21,Daphne,41,file,ephe/ast0/se00041s.se1
+2,Group 2,22,Erato,62,file,ephe/ast0/se00062s.se1
+2,Group 2,23,Eros,433,file,ephe/ast0/se00433s.se1
+2,Group 2,24,Freia,76,file,ephe/ast0/se00076s.se1
+2,Group 2,25,Frigga,77,file,ephe/ast0/se00077s.se1
+2,Group 2,26,Groom,5129,file,ephe/ast5/se05129s.se1
+2,Group 2,27,Hera,103,file,ephe/ast0/se00103s.se1
+2,Group 2,28,Isis,42,file,ephe/ast0/se00042s.se1
+2,Group 2,29,Klytia,73,file,ephe/ast0/se00073s.se1
+2,Group 2,30,Lancelot,2041,file,ephe/ast2/se02041s.se1
+2,Group 2,31,Lysithea,,none,
+2,Group 2,32,Penelope,201,file,ephe/ast0/se00201s.se1
+2,Group 2,33,Persephone,399,file,ephe/ast0/se00399s.se1
+2,Group 2,34,Phaedra,174,file,ephe/ast0/se00174s.se1
+2,Group 2,35,Proserpina,26,file,ephe/ast0/se00026s.se1
+2,Group 2,36,Psyche,16,file,ephe/ast0/se00016s.se1
+2,Group 2,37,Sappho,80,file,ephe/ast0/se00080s.se1
+2,Group 2,38,Union,1585,file,ephe/ast1/se01585s.se1
+2,Group 2,39,Valentine,447,file,ephe/ast0/se00447s.se1
+3,Group 3,40,Aphrodite,1388,file,ephe/ast1/se01388s.se1
+3,Group 3,41,Bacchus,2063,file,ephe/ast2/se02063s.se1
+3,Group 3,42,Casanova,7328,file,ephe/ast7/se07328s.se1
+3,Group 3,43,Dejanira,157,file,ephe/ast0/se00157s.se1
+3,Group 3,44,Dionysus,3671,file,ephe/ast3/se03671s.se1
+3,Group 3,45,Erato,62,file,ephe/ast0/se00062s.se1
+3,Group 3,46,Ganymed,1036,file,ephe/ast1/se01036s.se1
+3,Group 3,47,Ishtar,7088,file,ephe/ast7/se07088s.se1
+3,Group 3,48,Lust,4386,file,ephe/ast4/se04386s.se1
+3,Group 3,49,Nessus,7066,file,ephe/ast7/se07066s.se1
+3,Group 3,50,Nymphe,875,file,ephe/ast0/se00875s.se1
+4,Group 4,51,Academia,829,file,ephe/ast0/se00829s.se1
+4,Group 4,52,Destinn,6583,file,ephe/ast6/se06583s.se1
+4,Group 4,53,Enterprise,9777,file,ephe/ast9/se09777s.se1
+4,Group 4,54,Fama,408,file,ephe/ast0/se00408s.se1
+4,Group 4,55,Industria,389,file,ephe/ast0/se00389s.se1
+4,Group 4,56,Jobse,215463,file,ephe/ast215/s215463s.se1
+4,Group 4,57,Varuna,20000,file,ephe/ast20/se20000s.se1
+5,Group 5,58,Abundantia,151,file,ephe/ast0/se00151s.se1
+5,Group 5,59,Atira,163693,file,ephe/ast163/s163693s.se1
+5,Group 5,60,Banks,13956,file,ephe/ast13/se13956s.se1
+5,Group 5,61,Bounty,3264,file,ephe/ast3/se03264s.se1
+5,Group 5,62,Felicitas,109,file,ephe/ast0/se00109s.se1
+5,Group 5,63,Gold,4955,file,ephe/ast4/se04955s.se1
+5,Group 5,64,Lachesis,120,file,ephe/ast0/se00120s.se1
+5,Group 5,65,Makemake,136472,file,ephe/ast136/s136472s.se1
+5,Group 5,66,Midas,1981,file,ephe/ast1/se01981s.se1
+5,Group 5,67,Mony,7782,file,ephe/ast7/se07782s.se1
+5,Group 5,68,Opportunity,39382,file,ephe/ast39/se39382s.se1
+5,Group 5,69,Rockefellia,904,file,ephe/ast0/se00904s.se1
+5,Group 5,70,Silver,5325,file,ephe/ast5/se05325s.se1
+6,Group 6,71,Apollo,1862,file,ephe/ast1/se01862s.se1
+6,Group 6,72,Arachne,407,file,ephe/ast0/se00407s.se1
+6,Group 6,73,Circe,34,file,ephe/ast0/se00034s.se1
+6,Group 6,74,Erato,62,file,ephe/ast0/se00062s.se1
+6,Group 6,75,Euterpe,27,file,ephe/ast0/se00027s.se1
+6,Group 6,76,Hekate,100,file,ephe/ast0/se00100s.se1
+6,Group 6,77,Hephaistos,2212,file,ephe/ast2/se02212s.se1
+6,Group 6,78,Kalliope,22,file,ephe/ast0/se00022s.se1
+6,Group 6,79,Klio,84,file,ephe/ast0/se00084s.se1
+6,Group 6,80,Koronis,158,file,ephe/ast0/se00158s.se1
+6,Group 6,81,Melpomene,18,file,ephe/ast0/se00018s.se1
+6,Group 6,82,Mnemosyne,57,file,ephe/ast0/se00057s.se1
+6,Group 6,83,Musa,600,file,ephe/ast0/se00600s.se1
+6,Group 6,84,Orpheus,3361,file,ephe/ast3/se03361s.se1
+6,Group 6,85,Perdix,8758,file,ephe/ast8/se08758s.se1
+6,Group 6,86,Polyhymnia,33,file,ephe/ast0/se00033s.se1
+6,Group 6,87,Talent,33154,file,ephe/ast33/se33154s.se1
+6,Group 6,88,Terpsichore,81,file,ephe/ast0/se00081s.se1
+6,Group 6,89,Thalia,23,file,ephe/ast0/se00023s.se1
+6,Group 6,90,Urania,30,file,ephe/ast0/se00030s.se1
+6,Group 6,91,Vulcan,4464,file,ephe/ast4/se04464s.se1
+7,Group 7,92,Angel,11911,file,ephe/ast11/se11911s.se1
+7,Group 7,93,Anubis,1912,file,ephe/ast1/se01912s.se1
+7,Group 7,94,DancingAngel,37530,file,ephe/ast37/se37530s.se1
+7,Group 7,95,Delphine,3218,file,ephe/ast3/se03218s.se1
+7,Group 7,96,Gabriella,355,file,ephe/ast0/se00355s.se1
+7,Group 7,97,Horus,1924,file,ephe/ast1/se01924s.se1
+7,Group 7,98,Imhotep,1813,file,ephe/ast1/se01813s.se1
+7,Group 7,99,Kali,4227,file,ephe/ast4/se04227s.se1
+7,Group 7,100,Kassandra,114,file,ephe/ast0/se00114s.se1
+7,Group 7,101,Michaelangelo,3001,file,ephe/ast3/se03001s.se1
+7,Group 7,102,Michel,1348,file,ephe/ast1/se01348s.se1
+7,Group 7,103,Orcus,90482,file,ephe/ast90/se90482s.se1
+7,Group 7,104,Osiris,1923,file,ephe/ast1/se01923s.se1
+7,Group 7,105,Parvati,2847,file,ephe/ast2/se02847s.se1
+7,Group 7,106,Pholus,5145,seas_18,ephe/seas_18.se1
+7,Group 7,107,Quaoar,50000,file,ephe/ast50/se50000s.se1
+7,Group 7,108,Raphaela,708,file,ephe/ast0/se00708s.se1
+7,Group 7,109,Siva,1170,file,ephe/ast1/se01170s.se1
+8,Group 8,110,Amalthea,113,file,ephe/ast0/se00113s.se1
+8,Group 8,111,Fortuna,19,file,ephe/ast0/se00019s.se1
+8,Group 8,112,Tyche,258,file,ephe/ast0/se00258s.se1
+9,Health,113,Aegle,96,file,ephe/ast0/se00096s.se1
+9,Health,114,Aesculapia,1027,file,ephe/ast1/se01027s.se1
+9,Health,115,Apollo,1862,file,ephe/ast1/se01862s.se1
+9,Health,116,Asclepius,4581,file,ephe/ast4/se04581s.se1
+9,Health,117,Felicitas,109,file,ephe/ast0/se00109s.se1
+9,Health,118,Feronia,72,file,ephe/ast0/se00072s.se1
+9,Health,119,Harmonia,40,file,ephe/ast0/se00040s.se1
+9,Health,120,Hygeia,10,file,ephe/ast0/se00010s.se1
+9,Health,121,Minerva,93,file,ephe/ast0/se00093s.se1
+9,Health,122,Panacea,2878,file,ephe/ast2/se02878s.se1
+10,Group 10,123,Bella,695,file,ephe/ast0/se00695s.se1
+10,Group 10,124,Hebe,6,file,ephe/ast0/se00006s.se1
+10,Group 10,125,Kleopatra,216,file,ephe/ast0/se00216s.se1
+10,Group 10,126,Sirene,1009,file,ephe/ast1/se01009s.se1
+11,Negative,127,Ate,111,file,ephe/ast0/se00111s.se1
+11,Negative,128,Eris,136199,file,ephe/ast136/s136199s.se1
+11,Negative,129,Hybris,430,file,ephe/ast0/se00430s.se1
+11,Negative,130,Icarus,1566,file,ephe/ast1/se01566s.se1
+11,Negative,131,Ixion,28978,file,ephe/ast28/se28978s.se1
+11,Negative,132,Lameia,248,file,ephe/ast0/se00248s.se1
+11,Negative,133,Lucifer,1930,file,ephe/ast1/se01930s.se1
+11,Negative,134,Medusa,149,file,ephe/ast0/se00149s.se1
+11,Negative,135,Narcissus,37117,file,ephe/ast37/se37117s.se1
+11,Negative,136,Nemesis,128,file,ephe/ast0/se00128s.se1
+11,Negative,137,Niobe,71,file,ephe/ast0/se00071s.se1
+11,Negative,138,Pandora,55,file,ephe/ast0/se00055s.se1
+11,Negative,139,Phaethon,3200,file,ephe/ast3/se03200s.se1
+11,Negative,140,Sedna,90377,file,ephe/ast90/se90377s.se1
+11,Negative,141,Sethos,5009,file,ephe/ast5/se05009s.se1
+11,Negative,142,Sisyphus,1866,file,ephe/ast1/se01866s.se1
+12,Group 12,143,Antigone,129,file,ephe/ast0/se00129s.se1
+12,Group 12,144,Astraea,5,file,ephe/ast0/se00005s.se1
+12,Group 12,145,Chariklo,10199,file,ephe/ast10/se10199s.se1
+12,Group 12,146,Heracles,5143,file,ephe/ast5/se05143s.se1
+12,Group 12,147,Hestia,46,file,ephe/ast0/se00046s.se1
+13,Group 13,148,Atropos,273,file,ephe/ast0/se00273s.se1
+13,Group 13,149,Klotho,97,file,ephe/ast0/se00097s.se1
+13,Group 13,150,Lachesis,120,file,ephe/ast0/se00120s.se1
+13,Group 13,151,Moira,638,file,ephe/ast0/se00638s.se1
+14,Group 14,152,Achilles,588,file,ephe/ast0/se00588s.se1
+14,Group 14,153,Adrastea,239,file,ephe/ast0/se00239s.se1
+14,Group 14,154,Amphitrite,29,file,ephe/ast0/se00029s.se1
+14,Group 14,155,Antiope,90,file,ephe/ast0/se00090s.se1
+14,Group 14,156,Aristoteles,6123,file,ephe/ast6/se06123s.se1
+14,Group 14,157,Artemis,105,file,ephe/ast0/se00105s.se1
+14,Group 14,158,Bellona,28,file,ephe/ast0/se00028s.se1
+14,Group 14,159,Cerberus,1865,file,ephe/ast1/se01865s.se1
+14,Group 14,160,Charybdis,388,file,ephe/ast0/se00388s.se1
+14,Group 14,161,Demeter,1108,file,ephe/ast1/se01108s.se1
+14,Group 14,162,Diana,78,file,ephe/ast0/se00078s.se1
+14,Group 14,163,Ducrosa,400,file,ephe/ast0/se00400s.se1
+14,Group 14,164,Dynamene,200,file,ephe/ast0/se00200s.se1
+14,Group 14,165,Echo,60,file,ephe/ast0/se00060s.se1
+14,Group 14,166,Egeria,13,file,ephe/ast0/se00013s.se1
+14,Group 14,167,Eos,221,file,ephe/ast0/se00221s.se1
+14,Group 14,168,Eunomia,15,file,ephe/ast0/se00015s.se1
+14,Group 14,169,Flora,8,file,ephe/ast0/se00008s.se1
+14,Group 14,170,Geraldina,300,file,ephe/ast0/se00300s.se1
+14,Group 14,171,Haumea,136108,file,ephe/ast136/s136108s.se1
+14,Group 14,172,Hela,699,file,ephe/ast0/se00699s.se1
+14,Group 14,173,Hidalgo,944,file,ephe/ast0/se00944s.se1
+14,Group 14,174,Irene,14,file,ephe/ast0/se00014s.se1
+14,Group 14,175,Iris,7,file,ephe/ast0/se00007s.se1
+14,Group 14,176,Karma,3811,file,ephe/ast3/se03811s.se1
+14,Group 14,177,Lutetia,21,file,ephe/ast0/se00021s.se1
+14,Group 14,178,Massalia,20,file,ephe/ast0/se00020s.se1
+14,Group 14,179,Metis,9,file,ephe/ast0/se00009s.se1
+14,Group 14,180,Panopaea,70,file,ephe/ast0/se00070s.se1
+14,Group 14,181,Parthenope,11,file,ephe/ast0/se00011s.se1
+14,Group 14,182,Parvati,2847,file,ephe/ast2/se02847s.se1
+14,Group 14,183,Pele,2202,file,ephe/ast2/se02202s.se1
+14,Group 14,184,Phocaea,25,file,ephe/ast0/se00025s.se1
+14,Group 14,185,Piazzia,1000,file,ephe/ast1/se01000s.se1
+14,Group 14,186,Prometheus,1809,file,ephe/ast1/se01809s.se1
+14,Group 14,187,Scylla,155,file,ephe/ast0/se00155s.se1
+14,Group 14,188,Selinur,500,file,ephe/ast0/se00500s.se1
+14,Group 14,189,Siva,1170,file,ephe/ast1/se01170s.se1
+14,Group 14,190,Themis,24,file,ephe/ast0/se00024s.se1
+14,Group 14,191,Thetis,17,file,ephe/ast0/se00017s.se1
+14,Group 14,192,Toro,1685,file,ephe/ast1/se01685s.se1
+14,Group 14,193,Vibilia,144,file,ephe/ast0/se00144s.se1
+14,Group 14,194,Victoria,12,file,ephe/ast0/se00012s.se1
+14,Group 14,195,Virginia,50,file,ephe/ast0/se00050s.se1
+14,Group 14,196,Voskovec-Werich,2418,file,ephe/ast2/se02418s.se1
