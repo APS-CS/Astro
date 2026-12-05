@@ -1,13 +1,27 @@
 # AstroNatal, steg 2 och 3: aspekter och asteroider
 
-Status: **utkast, väntar på godkännande.** Avsnitt 6 listar de frågor som
-måste besvaras innan kod skrivs.
+Status: **frågorna F1–F7 är besvarade (avsnitt 6).** Det som återstår är
+härledningen ur referensfilerna A och B (1.5), som görs när filerna finns i
+repot.
 
 Facit är Astro-Seeks export av referensdiagrammet 1970-01-01 00:00
 Europe/Stockholm (`selftest.REFERENCE_UTC`, `REFERENCE_LAT`, `REFERENCE_LON`):
 
 - `tests/natal/fixtures/astroseek_1970_natal.txt` (aspekterna),
 - `tests/natal/fixtures/astroseek_1970_asteroids.csv` (asteroiderna).
+
+För de delar av ordningen som referensdiagrammet inte visar (1.5) tillkommer
+två exporter med påhittade födelsedata, som levereras och sparas exakt som de
+kom:
+
+- `tests/natal/fixtures/astroseek_2000a_natal.txt` (A): 2000-01-07 13:00
+  Stockholm, dagfödd, Fortune trigon Vertex 0°13′;
+- `tests/natal/fixtures/astroseek_2000b_natal.txt` (B): 2000-01-14 02:00
+  Stockholm, nattfödd, Fortune sextil Vertex 0°04′.
+
+Med koordinaterna i `selftest` ger vår kod samma sak: A är dagfödd med
+Fortune–Vertex 120,2312° (trigon, 0°13′), och B är nattfödd med 60,0829°
+(sextil, 0°04′).
 
 Allt nedan är härlett ur dessa två filer, ur koden i repot, ur Swiss
 Ephemeris källkod (version 2.10.03, den som ingår i pyswisseph 2.10.3.2) och
@@ -51,8 +65,9 @@ motsägs av Sun Trine Saturn med orb 8°03′ och används inte.
   Den trunkerade orben jämförs aldrig, eftersom FAQ:ns exempel med 5°30′01″
   annars skulle räknas in.
 - ASC, DSC, MC och IC aspekterar inte varandra.
-- Ett par kan bara få en aspekt, eftersom den största gränsen (10°) plus
-  nästa (5°30′) är mindre än 60°.
+- Ett par kan bara få en aspekt. Två gränser är tillsammans högst 20°
+  (10° + 10°), och de närmaste aspekterna ligger 30° isär (sextil och
+  kvadrat, kvadrat och trigon).
 
 ### 1.3 Orb
 
@@ -81,18 +96,15 @@ resultat som filen, även Mars–MC och Mars–IC. Värdena är:
 - MC − Mars = 119,990931°: trigonen är 0,544′ från exakt, och den trunkerade
   orben blir 0°00′.
 - MC rör sig framåt 333°/dygn, så avståndet växer mot 120° och når det på
-  cirka 2,3 sekunder. Orben minskar, alltså "Applying". För IC gäller samma
-  sak spegelvänt: Mars − IC = 60° − 0,544′, och avståndet ökar mot 60°.
+  cirka 2,3 sekunder. Orben minskar, alltså "Applying". För IC är
+  Mars − IC = 60,009069°, alltså 60° + 0,544′. IC rör sig snabbare än Mars,
+  så avståndet minskar mot 60°, och även den aspekten är "Applying".
 
-Om MC och IC i stället behandlas som stillastående, så att bara Mars rör sig,
-växer orben och svaret blir "Separating". Det är troligen så kontrollen i
-uppdraget fick 62 av 64. En sådan modell ger däremot fel på andra rader, till
-exempel "Ascendant Square Sun (Applying)". Testerna låser därför
-definitionen ovan och kontrollerar uttryckligen Mars–MC, Mars–IC och
-Ascendant–Sun.
+Testerna låser definitionen ovan och kontrollerar uttryckligen Mars–MC och
+Mars–IC.
 
-Om `d_orb` är exakt 0 skrivs "Separating". Det är en egen konvention, och
-fallet förekommer inte i referensfilen (fråga F5).
+Om `d_orb` är exakt 0 skrivs "Separating". Det är **ej belagt** hos
+Astro-Seek och märks så i koden och i testerna (beslut F5).
 
 ### 1.5 Ordning och namn i textexporten
 
@@ -128,10 +140,14 @@ huvudpunkter men ASC, MC, IC, DSC som partner. Det syns i Fortune-blocket.
 | Node/Lilith/Chiron sinsemellan | den som står först (Node, Lilith, Chiron) | Lilith–Chiron |
 | Fortune/Vertex – axel | Fortune/Vertex | Fortune–ASC, –MC, –IC, –DSC |
 | Fortune/Vertex – Node/Lilith/Chiron | Fortune/Vertex | Fortune–Chiron |
-| Fortune – Vertex | **inte belagt**, se F4 | – |
+| Fortune – Vertex | härleds ur A och B | – |
 
-Vertex förekommer i filen bara mot Sun och Moon. För Vertex föreslås samma
-regler som för Fortune, men det är inte belagt.
+Vertex förekommer i referensdiagrammet bara mot Sun och Moon. Var
+Fortune–Vertex står, vilka partner Vertexblocket har och i vilken ordning,
+härleds ur A och B. Båda har Vertex mot Node, Chiron, MC, IC och planeter.
+Även den övriga ordningen kontrolleras mot A och B. Resultatet förs in här
+innan koden skrivs. Säger A och B emot något i tabellerna ovan gäller A och B,
+och skillnaden redovisas.
 
 **Namn** beror på var i raden punkten står:
 
@@ -146,7 +162,7 @@ regler som för Fortune, men det är inte belagt.
 
 **Placering:** efter "House positions:" och före "Planet speed:". Varje
 avsnitt inleds med en tom rad, som i filen. Ett avsnitt utan aspekter skrivs
-med rubrik men utan rader. Det är inte belagt (fråga F4).
+med rubrik men utan rader. Det är **ej belagt** och märks så (beslut F4).
 
 ### 1.6 HTML, API och gränssnitt
 
@@ -169,11 +185,33 @@ med rubrik men utan rader. Det är inte belagt (fråga F4).
   applicerande eller separerande samt ordningen och namnen i 1.5.
 - Kalendern använder `ASPECTS` som i dag och påverkas inte.
 
-### 1.8 Acceptans och tester
+### 1.8 Jämförelseregel mot Astro-Seek (beslut F3)
 
-1. Referensdiagrammet ger exakt de 64 raderna i filen, i samma ordning,
-   ordagrant och med samma avsnittsrubriker. Inga andra rader förekommer.
+Gäller all jämförelse med Astro-Seek i testerna: positioner, hus,
+aspektorbar och asteroider.
+
+- Strängen ska vara identisk.
+- **Undantag:** om vårt otrunkerade värde ligger högst 1″ från en
+  minutgräns godtas en skillnad på ±1′. Raden redovisas då automatiskt som
+  **gränsfall**, med vårt värde, Astro-Seeks värde och avståndet till
+  gränsen. Testet skriver listan till stderr och misslyckas inte på den.
+- Grader jämförs som minuter räknade från 0° Aries (modulo 360° · 60), så
+  att ±1′ även gäller över en teckengräns, till exempel 29°59′ Pisces mot
+  0°00′ Aries. Övriga fält (tecken, R, hus, aspekttyp, Applying eller
+  Separating) ska vara identiska. En skillnad i tecken godtas bara när den
+  följer av ±1′ över teckengränsen.
+- Regeln är en hjälpfunktion som alla jämförelsetester använder. Det finns
+  ingen undantagslista per rad.
+
+Enterprise (0,10″ från gränsen) blir därmed ett gränsfall och godtas.
+
+### 1.9 Acceptans och tester
+
+1. Referensdiagrammet ger exakt de 64 raderna i filen, i samma ordning och
+   med samma avsnittsrubriker, enligt jämförelseregeln i 1.8. Inga andra
+   rader förekommer. Samma gäller A och B, med alla deras aspektrader.
    Kräver `data/ephe/seas_18.se1` och hoppas annars över med ett meddelande.
+   Saknas A eller B hoppas just de testerna över med ett meddelande.
 2. Enhetstester som inte behöver datafiler:
    - orb exakt på gränsen (till exempel 0° och 97° ger kvadrat med 7°00′)
      räknas in, medan 7° + 1e‑9 inte gör det; motsvarande för 10°, 4° och
@@ -199,7 +237,7 @@ med rubrik men utan rader. Det är inte belagt (fråga F4).
 Referensfilen har **196 rader**, inte 195: den innehåller 195 CRLF, och den
 sista raden saknar radslut. Det finns 184 unika namn. Följande namn står mer
 än en gång: Apollo och Erato tre gånger var, och Psyche, Eros, Aphrodite,
-Casanova, Felicitas, Lachesis, Parvati och Siva två gånger var (fråga F2).
+Casanova, Felicitas, Lachesis, Parvati och Siva två gånger var (beslut F2).
 
 **Grupperna** är härledda ur filen. Grupp 1 har en fast ordning. I alla andra
 grupper står namnen i bokstavsordning, så en ny grupp börjar där
@@ -207,23 +245,25 @@ bokstavsordningen bryts. Det ger exakt 14 grupper:
 
 | Grupp | Rader | Antal | Första – sista namn | Namn |
 |---|---|---|---|---|
-| 1 | 1–7 | 7 | Ceres … Lilith | **?** |
-| 2 | 8–39 | 32 | Adonis … Valentine | **?** |
-| 3 | 40–50 | 11 | Aphrodite … Nymphe | **?** |
-| 4 | 51–57 | 7 | Academia … Varuna | **?** |
-| 5 | 58–70 | 13 | Abundantia … Silver | **?** |
-| 6 | 71–91 | 21 | Apollo … Vulcan | **?** |
-| 7 | 92–109 | 18 | Angel … Siva | **?** |
-| 8 | 110–112 | 3 | Amalthea … Tyche | **?** |
-| 9 | 113–122 | 10 | Aegle … Panacea | **?** |
-| 10 | 123–126 | 4 | Bella … Sirene | **?** |
-| 11 | 127–142 | 16 | Ate … Sisyphus | **?** |
-| 12 | 143–147 | 5 | Antigone … Hestia | **?** |
-| 13 | 148–151 | 4 | Atropos … Moira | **?** |
-| 14 | 152–196 | 45 | Achilles … Voskovec-Werich | **?** |
+| 1 | 1–7 | 7 | Ceres … Lilith | Group 1 |
+| 2 | 8–39 | 32 | Adonis … Valentine | Group 2 |
+| 3 | 40–50 | 11 | Aphrodite … Nymphe | Group 3 |
+| 4 | 51–57 | 7 | Academia … Varuna | Group 4 |
+| 5 | 58–70 | 13 | Abundantia … Silver | Group 5 |
+| 6 | 71–91 | 21 | Apollo … Vulcan | Group 6 |
+| 7 | 92–109 | 18 | Angel … Siva | Group 7 |
+| 8 | 110–112 | 3 | Amalthea … Tyche | Group 8 |
+| 9 | 113–122 | 10 | Aegle … Panacea | Health (belagt) |
+| 10 | 123–126 | 4 | Bella … Sirene | Group 10 |
+| 11 | 127–142 | 16 | Ate … Sisyphus | Negative (belagt) |
+| 12 | 143–147 | 5 | Antigone … Hestia | Group 12 |
+| 13 | 148–151 | 4 | Atropos … Moira | Group 13 |
+| 14 | 152–196 | 45 | Achilles … Voskovec-Werich | Group 14 |
 
-Gruppernas namn finns inte i filen, och jag har inte kunnat bekräfta dem
-någon annanstans (fråga F1).
+Gruppernas slutliga namn finns inte i filen. Tills vidare heter de
+"Group 1"–"Group 14", utom de två som är belagda: 9 = Health och
+11 = Negative. Namnen fylls i senare direkt i `data/asteroids.csv`
+(beslut F1). Gränserna ovan är bekräftade.
 
 ### 2.2 `data/asteroids.csv`
 
@@ -385,8 +425,9 @@ under 1 s.
 ### 2.7 Acceptans
 
 1. Med filerna på plats ger referensdiagrammet 196 rader. Varje rad utom
-   Lysithea ("not computed") och Enterprise (fråga F3) är identisk med
-   referensfilen. Undantagen står i en uttrycklig lista i testet.
+   Lysithea, som är "not computed", stämmer med referensfilen enligt
+   jämförelseregeln i 1.8. Gränsfall redovisas automatiskt; i dag är det
+   Enterprise.
 2. Utan asteroidfiler visar varje `file`-rad "file missing", och appen
    startar.
 3. En hel beräkning tar under 1 s.
@@ -415,6 +456,20 @@ under 1 s.
 (aloistr/swisseph), till `https://ephe.scryr.io/ephe/` och till Dropbox. På
 GitHub finns inga `astN`-mappar. På ephe.scryr.io finns de, och där har
 filerna datum från 2026, så de byts ut ibland.
+
+**ephe.scryr.io är en tredjepartsspegel,** inte Astrodienst. Filernas äkthet
+kontrolleras därför på två sätt: med kontrollsummorna i bilaga B och
+`data/checksums.sha256`, och genom att positionerna jämförs med Astro-Seek i
+acceptanstestet.
+
+**Rutin (beslut F7):** bilaga B är referensen. Du hämtar filerna och jämför
+med `tools/checksums.py`.
+
+- Är de identiska med bilaga B fäster du dem.
+- Skiljer de sig görs ingenting automatiskt. Acceptanstestet körs med de nya
+  filerna. Bara om det går igenom fästs de, och bilaga B uppdateras.
+
+`seas_18.se1` behåller a2cd8fc3… (commit cae9ecd4).
 
 Lägg filerna så här, 177 filer i 23 mappar under `data/ephe/`:
 
@@ -452,33 +507,24 @@ I en separat miljö utanför repot (scratchpad) med pyswisseph 2.10.3.2:
 
 ---
 
-## 6. Frågor som behöver svar före kod
+## 6. Beslut
 
-- **F1. Gruppernas namn.** Ange namnen på de 14 grupperna i 2.1, som de
-  står på Astro-Seek.
-- **F2. 196 rader.** Uppdraget anger 195. Filen har 196 rader, varav 184
-  unika namn. Jag utgår från 196.
-- **F3. Enterprise (9777).** Astro-Seek anger Gemini 28°53′ R. Vi får
-  88,900029°, alltså 28°54′00,1″, och asteroiden är retrograd. Det skiljer
-  0,1″, vilket motsvarar cirka 10 s i tid. Troligen använder Astro-Seek en
-  äldre version av asteroidfilen. Jag kan inte uppfylla kravet för den raden
-  utan att gissa. Förslag: raden visas som vi räknar den och står som känd
-  skillnad i testets undantagslista och i README.
-- **F4. Ej belagt i filen:** var Fortune–Vertex hamnar (förslag: i
-  Fortune-blocket, efter Chiron och före Ascendant), Vertex-blockets regler
-  (förslag: som Fortune) och om ett tomt avsnitt skrivs med rubrik (förslag:
-  ja).
-- **F5. d_orb exakt 0:** förslag "Separating".
-- **F6. Cleopatra och Kali:** enligt din regel räknas de som 216 Kleopatra
-  och 4227 Kaali. Bekräfta.
-- **F7. Filversioner:** ska bilaga B:s kontrollsummor vara de som gäller,
-  alltså filerna från ephe.scryr.io med datum 2026?
-
----
+- **F1.** Gruppnamnen är "Group 1"–"Group 14" tills vidare, med 9 = Health
+  och 11 = Negative. Namnen fylls i senare i `data/asteroids.csv`.
+  Gränserna i 2.1 stämmer.
+- **F2.** 196 rader.
+- **F3.** Ingen undantagslista per asteroid. I stället gäller en allmän
+  jämförelseregel med gränsfall (1.8). Lysithea står kvar som "not
+  computed".
+- **F4.** Fortune–Vertex och Vertexblocket härleds ur referensfilerna A och
+  B (1.5). Ett tomt avsnitt skrivs med rubrik och märks "ej belagt".
+- **F5.** Om `d_orb` är exakt 0 skrivs "Separating", märkt "ej belagt".
+- **F6.** Cleopatra räknas som 216 Kleopatra och Kali som 4227 Kaali.
+- **F7.** Bilaga B är referensen. Rutinen står i avsnitt 4.
 
 ## Bilaga A. `data/asteroids.csv` i sammandrag
 
-Gruppnamnen fylls i när F1 är besvarad.
+Gruppnamn i filen: "Group N", utom 9 = "Health" och 11 = "Negative" (F1).
 
 | Grupp | Ordning | Astro-Seek-namn | MPC-nummer | Källa | Fil |
 |---|---|---|---|---|---|
