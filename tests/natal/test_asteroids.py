@@ -319,7 +319,7 @@ class AstroSeekFileTest(unittest.TestCase):
         failures = []
         for row, theirs in zip(self.rows, fixture_rows()):
             fields = theirs.split(",")
-            what = f"asteroid {row.entry.order} {row.entry.name}"
+            what = f"row {row.entry.order}: {row.entry.name} (MPC {row.entry.number or '–'})"
             if row.entry.name != fields[0]:
                 failures.append(f"{what}: name {fields[0]!r} in astro-seek's file")
                 continue
