@@ -1,0 +1,382 @@
+# AstroNatal: faktaark (regelversion 1)
+
+Status: **frågorna G1 och G2 är besvarade (avsnitt 8), och faktaarket är
+byggt.** Facitfilen `tests/natal/fixtures/faktaark_1970.md` väntar på
+granskning.
+
+Faktaarket är ett Markdown-dokument som tillämpar fasta regler (R1–R15) på
+en beräkning och skriver ut varje slutsats färdig, faktor för faktor. Den
+som läser det ska aldrig behöva räkna själv eller koppla ihop värden från
+olika tabeller.
+
+Allt nedan bygger på uppdraget, på koden i repot och på kontrollräkningar
+mot referensdiagrammet 1970-01-01 00:00 Europe/Stockholm
+(`selftest.REFERENCE_UTC`, `REFERENCE_LAT`, `REFERENCE_LON`). Där
+uppdraget lämnar ett val öppet står beslutet här, märkt **Beslut**.
+
+---
+
+## 1. Arkitektur
+
+| Modul | Innehåll |
+|---|---|
+| `astrocal/natal/rules.py` | `RULES_VERSION = 1`, alla regeltabeller, namnlistor och gränsvärden som namngivna konstanter. Det enda stället där reglerna finns. |
+| `astrocal/natal/stations.py` | Stationssökningen (R5). Anropar efemeriden bara via `core/ephemeris.py`, under `LOCK`. |
+| `astrocal/natal/chart.py` | `compute` anropar stationssökningen i samma `LOCK` som resten av beräkningen och lägger resultatet i `Chart.stations`. Fältet har ett tomt standardvärde, så att befintliga `Chart(...)`-anrop fungerar. |
+| `astrocal/natal/factsheet.py` | `render(chart, asteroid_rows, header) -> str`. En ren funktion utan fil-, nät- eller efemeridåtkomst. `header` innehåller alias, sammanfattningen från `api.summary` och appversionen: det är indata som inte finns i `Chart`. |
+| `astrocal/natal/api.py` | `result["export"]["markdown"]` (texten, som både fliken och nedladdningen använder) och `["markdown_name"]` (`natal_<alias>_<YYYYMMDD>.md`, via `export.filename`). |
+| `static/` | Fliken "Faktaark" visar texten i ett `<pre>` (med `textContent`, aldrig `innerHTML`) och har en kopieringsknapp. Exportknappen heter "Faktaark (Markdown)". |
+
+Ingen JSON-export. Beroenden går bara nedåt: `factsheet` använder `rules`,
+`chart`, `aspects` och `asteroids`, men `rules` använder ingenting från
+`natal`.
+
+**Text ur data.** Asteroidnamnen har redan passerat `core/text.safe_name`
+när `asteroids.csv` lästes. Alias och ortnamn skrivs med Markdown-skydd: varje
+`\ ` * _ [ ] < > & | # ! ~` får ett omvänt snedstreck före sig. Ett alias
+kan då inte bli en länk, en bild eller HTML när filen öppnas i en
+Markdown-läsare. Aliaset kan inte innehålla radbrytningar (`api._alias`).
+
+## 2. Begrepp och namn
+
+**Faktorer**, i faktorordningen: Solen, Månen, Merkurius, Venus, Mars,
+Jupiter, Saturnus, Uranus, Neptunus, Pluto, Nordnoden (medel), Lilith
+(medel), Chiron, Lyckopunkten, Vertex, ASC och MC. DSC och IC redovisas i
+ASC- och MC-blocken. Sann nod och sann Lilith används inte.
+
+**Punktordning** (för sortering vid lika orb och för gruppnamn i R1): namnlistan
+i uppdragets ordning, alltså Solen, Månen, Merkurius, Venus, Mars, Jupiter,
+Saturnus, Uranus, Neptunus, Pluto, Nordnoden, Sydnoden, Lilith, Chiron,
+Lyckopunkten, Vertex, ASC, MC, DSC, IC.
+
+**Före och efter**: `d = difference(faktor, mål)` i (−180°, 180°]. Är d < 0
+står faktorn före, är d > 0 står den efter. **Beslut:** är d exakt 0 skrivs
+"på" (till exempel "0°00′ på IC").
+
+**Orb**: |vinkelavstånd − aspektens vinkel| på otrunkerade longituder.
+Orben skrivs trunkerad till minuter. Gränser är inklusiva och jämförs med
+det exakta värdet.
+
+**Sortering efter orb.** **Beslut:** orbar räknas som lika när de skrivs
+lika, alltså i hela minuter. Lika orbar sorteras efter punktordningen och
+sedan efter namn. Skälet är att samma aspekt mot ASC och DSC (eller MC och
+IC) annars skulle sorteras efter flyttalsbrus i sista decimalen, trots att
+båda står som till exempel 1°46′.
+
+**Grader** skrivs "10°06′ Stenbocken" (trunkerat). **Decimaltal** skrivs med
+decimalkomma och trunkeras, till exempel 0,41×.
+
+**Asteroider** skrivs med sitt namn från `asteroids.csv` och MPC-numret,
+till exempel "Lilith (MPC 1181)". Det skiljer asteroiden Lilith från
+faktorn Lilith.
+
+## 3. Reglerna, som de tillämpas
+
+### R1 Figurer
+
+Punkter: Solen–Pluto, Nordnoden, Lilith, Chiron, ASC och MC, samt DSC och
+IC enligt steg B. Vinklarna räknas direkt ur longituderna, inte ur
+aspektberäkningen. Varje ben får ha en orb på högst 5°00′.
+
+Ordningen är A, B och C, sedan sökning, D och E:
+
+- **A:** två punkter som ligger högst 1° ifrån varandra hamnar i samma
+  grupp, och det gäller kedjevis (union–find över alla par). Gruppen heter
+  efter sina punkter i punktordningen, till exempel "Uranus/ASC". Ett bens
+  orb är den minsta orben för den aspekten mellan någon punkt i den ena
+  gruppen och någon punkt i den andra.
+- **B:** därefter tas DSC och IC bort, utom när de ingår i en grupp med en
+  annan punkt.
+- **C:** paret ASC–MC räknas aldrig när benets orb bestäms. Andra par av
+  axlar räknas (beslut G2).
+- **Sökning:** alla kombinationer av olika grupper prövas mot definitionerna:
+  - T-kvadrat: en opposition och två kvadrater.
+  - Stort kors: två oppositioner och fyra kvadrater.
+  - Stortrigon: tre trigoner.
+  - Liten stortrigon: en trigon och två sextiler.
+  - Drake: tre trigoner, en opposition och två sextiler.
+  - Mystisk rektangel: två oppositioner, två sextiler och två trigoner.
+  En figur identifieras av sin mängd av grupper; rollerna (spets i en
+  T-kvadrat, oppositionspunkt i en drake) följer av mängden.
+- **D:** figurer av samma typ sorteras efter vidaste ben, stigande, och vid
+  lika vidaste ben efter gruppnamnen i punktordningen. De behålls i tur och
+  ordning. En figur som delar alla punkter utom en med en redan behållen
+  figur av samma typ hoppas över.
+- **E:** en figur vars alla grupper ingår i en behållen större figur som
+  innehåller den typen redovisas inte. Ett stort kors innehåller
+  T-kvadrater. En drake innehåller stortrigoner och små stortrigoner.
+- **Stellium:** minst tre av Solen–Pluto i samma tecken, eller i samma hus.
+  Det redovisas per tecken och per hus. A–E gäller inte för stellium.
+
+En figur redovisas med typ, grupper, varje ben (aspekt och orb, med R14) och
+det vidaste benet. Ordningen är: stort kors, drake, mystisk rektangel,
+T-kvadrat, stortrigon, liten stortrigon. Inom en typ gäller ordningen från D.
+
+### R2 Asteroidkontakter
+
+Bara rader med status ok. En asteroid som står i flera grupper räknas en
+gång, och identiteten är MPC-numret (tio namn förekommer två gånger i
+listan).
+
+| Aspekt | Gräns | Mot |
+|---|---|---|
+| konjunktion | 1°30′ | ASC, MC, DSC, IC, Solen–Pluto, Nordnoden, Sydnoden, Lilith, Chiron, Lyckopunkten |
+| sextil, kvadrat, trigon | 0°30′ | samma utom DSC, IC och Sydnoden |
+| opposition | 0°30′ | Solen–Pluto, Lilith, Chiron, Lyckopunkten |
+
+En opposition mot ASC, MC eller Nordnoden fångas som konjunktion med DSC,
+IC eller Sydnoden. Applicerande eller separerande anges inte, eftersom
+kontakterna inte kommer från aspektberäkningen.
+
+### R3 Axel- och husgränser
+
+Varje faktor jämförs med ASC, MC, DSC, IC och kusparna 2, 3, 5, 6, 8, 9,
+11 och 12 (kusparna 1, 4, 7 och 10 är axlarna och redovisas bara en gång).
+Gränsen är 1°00′. ASC jämförs inte med ASC eller DSC, och MC inte med MC
+eller IC. Utdata blir till exempel "0°43′ före IC".
+
+### R4 Solnärhet
+
+Gäller Merkurius, Venus, Mars, Jupiter och Saturnus, med |difference(planet,
+Solen)| på longitud. Cazimi är högst 0°17′, förbränd högst 8°30′ och under
+strålarna högst 17°00′. Bara den snävaste kategorin anges.
+
+### R5 Hastighet och station
+
+- Kvoten är |hastighet| / medelvärde för Merkurius–Pluto. Farten
+  trunkeras först till hela bågsekunder, så som den skrivs ut (beslut G1).
+  Kvoten räknas exakt, med `Fraction`, och skrivs trunkerad till två
+  decimaler.
+- Klass: nära station om kvoten < 0,1, annars långsam om kvoten < 0,5,
+  annars ingen klass. Kvoten är exakt, så ett gränsfall avgörs inte av
+  avrundning.
+- Ingen hastighetsklass för Solen, Månen, Chiron, noden, Lilith,
+  Lyckopunkten, Vertex, ASC eller MC (inga medelvärden).
+- **Station** för Merkurius–Pluto och Chiron: för k = 1…400 prövas
+  intervallen [jd, jd+k] stegvis på båda sidor av födelsen. Varje steg är
+  ett dygn, och en station är där hastighetens tecken skiftar (retrograd är
+  v < 0). Det första k som ger ett teckenbyte avgör. Bytet förfinas med
+  intervallhalvering tills intervallet är högst en timme, och
+  stationstiden är intervallets mittpunkt. Ger samma k ett teckenbyte på
+  båda sidor väljs den närmaste efter förfining, och vid exakt lika avstånd
+  den före födelsen.
+  - Utdata: antal hela dygn (trunkerat), före eller efter födelsen, och om
+    planeten blir retrograd eller direkt vid stationen (i tidens riktning).
+  - Hittas ingen station inom ±400 dygn skrivs det ut. Det ska inte hända
+    för datum 1900–2099.
+
+Kontroll mot referensdiagrammet: kvoterna, avrundade till två decimaler i
+testet, är exakt Astro-Seeks för Merkurius–Pluto (G1).
+
+### R6 Värdighet
+
+Moderna härskare för eget tecken; exil i motsatt tecken. Upphöjelse enligt
+traditionen; fall i motsatt tecken. Uranus, Neptunus och Pluto har ingen
+upphöjelse. En planet kan ha två värdigheter, till exempel Merkurius i
+Jungfrun (eget tecken och upphöjelse). Då anges båda.
+
+### R7 Element, modalitet, polaritet och hemisfärer
+
+Räkna Solen–Pluto utan viktning. ASC och MC redovisas separat. Eld och luft
+är maskulina, jord och vatten feminina. Hemisfärer efter hus: östra 10–3,
+västra 4–9, över horisonten 7–12, under 1–6.
+
+### R8 Härskare
+
+- Varje hus får härskaren över kuspens tecken. Varje inneslutet tecken får
+  också sin härskare. Ett tecken är inneslutet när ingen kusp ligger i det;
+  det står då i det hus där tecknet börjar.
+- Härskarens tecken och hus anges.
+- I faktorblocket står vilka hus planeten härskar över, och vilka
+  inneslutna tecken den härskar över.
+- **Härskarkedja** för varje faktor: faktorns tecken ger härskaren, och
+  härskarens tecken ger nästa härskare, och så vidare. Kedjan slutar när en
+  planet återkommer. Ändpunkten är antingen en slutdispositor (en planet i
+  eget tecken) eller en sluten krets (en cykel). Kretsen skrivs från den
+  planet i cykeln som kommer först i punktordningen. Alla ändpunkter i
+  horoskopet redovisas i strukturavsnittet.
+- **Ömsesidig reception:** två planeter i varandras tecken (moderna
+  härskare).
+
+### R9 ASC/MC-mittpunkten
+
+`mid = ASC + difference(MC, ASC) / 2` (den kortare bågen). Konjunktioner på
+högst 1°30′ med faktorerna. **Beslut:** ASC och MC prövas inte, eftersom
+mittpunkten är bildad av dem.
+
+### R10 Inte med i version 1
+
+Fixstjärnor, Sol/Måne-mittpunkten, kontakter mellan asteroider, asteroider
+på huskuspar och yod.
+
+### R11 Sekt
+
+Dagfödd om Solen står i hus 7–12 (`Chart.day`). Dagplaneter är Solen,
+Jupiter och Saturnus; nattplaneter är Månen, Venus och Mars. Merkurius är
+dagplanet om (Solen − Merkurius) mod 360 < 180, annars nattplanet. För de
+sju klassiska planeterna anges om de är i sekt.
+
+### R12 Planetens glädje
+
+Merkurius hus 1, Månen 3, Venus 5, Mars 6, Solen 9, Jupiter 11, Saturnus 12.
+
+### R13 Husens typ
+
+Hörnhus 1, 4, 7, 10; följande hus 2, 5, 8, 11; fallande hus 3, 6, 9, 12.
+Anges för varje faktor med hus. ASC och MC står på kusparna 1 och 10 och får
+ingen hustyp.
+
+### R14 Aspekt över teckengräns
+
+Teckenavståndet är `min(d, 12 − d)` för tecknens index. Det ska vara 0 för
+konjunktion, 2 för sextil, 3 för kvadrat, 4 för trigon och 6 för
+opposition. Avviker det flaggas aspekten. Regeln gäller aspekterna,
+figurernas ben (för det par som ger benets orb), asteroidkontakterna och
+R9.
+
+### R15 Sydnoden
+
+Sydnoden = Nordnoden + 180°. En aspekt i opposition mot Nordnoden skrivs
+också som konjunktion med Sydnoden, med samma orb. Det gäller både i
+Nordnodens block och i den andra faktorns block.
+
+## 4. Faktaarkets form
+
+Raderna i avsnitt 3–6 märks "(beräknat)" när värdet kommer direkt från
+beräkningen, och annars med regeln de bygger på, till exempel "(R6)".
+Huvudet och reglerna är metadata och märks inte. En regel som inte gav
+något skrivs ut som "ingen" eller "inga", så att läsaren ser att regeln är
+prövad.
+
+1. **Huvud:** alias, lokal tid med förkortning och UTC-offset, UTC, ort,
+   koordinater, tidszon, hussystem, regelversion och appversion. Huvudet
+   innehåller inget dagens datum, så samma indata ger samma fil.
+2. **Regler:** en rad per regel R1–R15. Varje värde, till exempel gränser,
+   medelvärden och tabeller, genereras ur `rules.py`.
+3. **Horoskopets struktur:**
+   - figurer;
+   - stellium;
+   - härskarkedjornas ändpunkter och ömsesidig reception;
+   - inneslutna tecken;
+   - element, modalitet och polaritet (plus ASC och MC);
+   - hemisfärer;
+   - dag eller natt;
+   - ASC/MC-mittpunkten.
+4. **Faktorer:** ett block per faktor i faktorordningen. Varje rad står med
+   bara där den gäller:
+
+   | Rad | Gäller |
+   |---|---|
+   | position (tecken, grad), hus | alla; ASC och MC utan hus |
+   | DSC respektive IC | ASC, MC |
+   | Sydnoden (R15) | Nordnoden |
+   | rörelse: direkt eller retrograd, fart per dygn | Solen–Pluto, Nordnoden, Lilith, Chiron |
+   | hastighetsklass och kvot (R5) | Merkurius–Pluto |
+   | närmaste station (R5) | Merkurius–Pluto, Chiron |
+   | värdighet (R6) | Solen–Pluto |
+   | sekt (R11) | de sju klassiska |
+   | glädje (R12) | de sju klassiska |
+   | husets typ (R13) | alla utom ASC och MC |
+   | axel- och husgräns (R3) | alla |
+   | solnärhet (R4) | Merkurius–Saturnus |
+   | härskar över (R8) | Solen–Pluto |
+   | härskare och kedja (R8) | alla |
+   | aspekter, sorterade efter orb (beräknat, R14, R15) | alla; ASC-blocket även DSC:s, MC-blocket även IC:s |
+   | asteroidkontakter (R2) | alla utom Vertex; ASC även DSC, MC även IC, Nordnoden även Sydnoden |
+
+5. **Asteroidkontakter samlade:** först konjunktionerna, sedan övriga
+   aspekter, båda sorterade efter orb (lika orb: punktordning, sedan
+   asteroidens namn).
+6. **Bilaga:**
+   - alla positioner: faktorerna, Sydnoden, DSC, IC och de tolv kusparna,
+     med longitud, tecken, grad, hus och fart. Lyckopunkten, Vertex och
+     axlarna följer husen och vrider sig ett varv per dygn, så deras fart
+     skrivs "–";
+   - alla 196 asteroidrader i listans ordning, med grupp, namn, MPC-nummer,
+     position, hus och status.
+
+## 5. Tester
+
+Förväntade värden räknas för hand eller med oberoende kod i testet. De
+räknas aldrig genom att köra `factsheet.py` för att få fram facit.
+
+- `test_rules.py`:
+  - varje tecken har exakt en härskare;
+  - exil och fall står i motsatt tecken till eget tecken och upphöjelse;
+  - Uranus, Neptunus och Pluto har ingen upphöjelse;
+  - glädje och sekt följer R11–R12;
+  - hustyperna täcker hus 1–12 exakt en gång.
+- `test_factsheet_rules.py`: varje regel prövas med påhittade positioner,
+  med gränsfall exakt på gränsen och strax över, och över 0°/360°. R1 har
+  ett test per figurtyp, ett för var och en av A–E, och ett som visar att
+  benet mäts från den gruppunkt som ger minst orb.
+- `test_stations.py`:
+  - sökningen mot en påhittad hastighetsfunktion (teckenbyte på känd tid,
+    båda sidor, lika avstånd);
+  - referensdiagrammets stationer mot oberoende stegning i testet;
+  - R5-kvoterna för referensdiagrammet mot Astro-Seeks.
+- `test_factsheet.py`:
+  - facitfilen `tests/natal/fixtures/faktaark_1970.md` byte för byte;
+  - samma indata ger samma text två gånger;
+  - avsnittet "Regler" stämmer med konstanterna (ändras en konstant ändras
+    texten);
+  - Markdown-skydd av alias.
+- `test_api.py`: faktaarket i resultatet, huvudet och filnamnet `.md`,
+  även utan asteroidlista.
+- `tools/verify/browser_flow.py` (körs för hand): fliken, texten och
+  nedladdningen.
+
+Facitfilen är ett lås mot oavsiktliga ändringar, inte ett bevis på att
+reglerna är rätt tillämpade; det beviset är enhetstesterna. Den innehåller
+appversionen, så den genereras om när versionen höjs. Inga kunddata finns i
+repot, bara referensdiagrammet och påhittade positioner.
+
+## 6. Kontroller mot referensdiagrammet (gjorda före bygget)
+
+- **Stationer** (stegning per dygn, inte förfinad):
+  - Merkurius +4 dygn, Venus −247, Mars −177, Jupiter +50, Saturnus +3,
+    Uranus +13, Neptunus +62, Pluto −2;
+  - alla ligger inom ±400 dygn, och sökningen tar under 0,1 s.
+- **R5-kvoterna:** se G1 nedan.
+
+## 7. Det som inte ändras
+
+- Ingen nätåtkomst, och `test_security.py` går igenom.
+- Ingen ändring av säkerhetsmodellen, aspektberäkningen eller exporterna
+  i Astro-Seeks format.
+- Värden trunkeras och avrundas aldrig.
+
+## 8. Frågor och beslut
+
+**G1. R5-medelvärdena återger inte Astro-Seeks kvoter från de exakta
+hastigheterna.**
+
+| Planet | Vår fart (°/dygn) | Kvot exakt | Kvot med fart trunkerad till hela ″ | Astro-Seek |
+|---|---|---|---|---|
+| Merkurius | 0,568179 | 0,4108 | 0,4107 | 0.41 |
+| Venus | 1,258316 | 1,0503 | 1,0501 | 1.05 |
+| Mars | 0,745761 | 1,4232 | 1,4228 | 1.42 |
+| Jupiter | 0,136847 | 1,6527 | 1,6506 | 1.65 |
+| Saturnus | −0,005500 | 0,1642 | 0,1575 | 0.16 |
+| Uranus | 0,011662 | **1,0141** | 0,9903 | 0.99 |
+| Neptunus | 0,030471 | **4,7611** | 4,7309 | 4.73 |
+| Pluto | −0,000920 | **0,2421** | 0,2193 | 0.22 |
+
+Våra farter stämmer med Astro-Seeks till bågsekunden (trunkerat). Med
+medelvärdena i uppdraget och den exakta farten blir Uranus 1,01, Neptunus
+4,76 och Pluto 0,24 efter avrundning. Med farten trunkerad till hela
+bågsekunder, som Astro-Seek skriver den, stämmer alla åtta. Medelvärdena
+är alltså räknade ur de utskrivna farterna. Klassen (nära station, långsam)
+blir densamma i referensdiagrammet med båda sätten.
+
+**Beslut G1:** kvoten räknas på farten trunkerad till hela bågsekunder.
+Medelvärdena i uppdraget behålls.
+
+**G2. Gäller C bara ASC–MC, eller alla par av axlar?** När DSC eller IC
+ingår i en grupp (steg B) kan ett ben få orb 0°00′ från paret ASC–DSC
+eller MC–IC, eller en exakt kvadrat från ASC–IC eller MC–DSC. Axlarna
+aspekterar inte varandra i appens aspektberäkning. Referensdiagrammet påverkas
+inte: där bildar bara Uranus och ASC en grupp, och DSC och IC tas bort.
+
+**Beslut G2:** bara paret ASC–MC undantas, som uppdraget säger. Par som
+ASC–DSC och MC–IC kan bilda ben när DSC eller IC ingår i en grupp.

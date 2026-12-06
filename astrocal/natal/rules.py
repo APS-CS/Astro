@@ -1,0 +1,177 @@
+"""The rules of the fact sheet (docs/natal-faktaark.md), version 1.
+
+Every table, name list and limit that the fact sheet applies is a named
+constant here, and nowhere else; the sheet's own "Regler" section is written
+from these constants, so it always states the rules that were used.
+
+Angle limits are whole arcminutes (an int), so that the text never shows a
+limit rounded from a float; the comparison uses limit / 60 degrees.
+"""
+from __future__ import annotations
+
+from fractions import Fraction
+
+RULES_VERSION = 1
+
+# --- names ---------------------------------------------------------------------
+
+SIGNS = ("Väduren", "Oxen", "Tvillingarna", "Kräftan", "Lejonet", "Jungfrun", "Vågen",
+         "Skorpionen", "Skytten", "Stenbocken", "Vattumannen", "Fiskarna")
+
+PLANETS = ("Solen", "Månen", "Merkurius", "Venus", "Mars", "Jupiter", "Saturnus",
+           "Uranus", "Neptunus", "Pluto")
+CLASSICAL = PLANETS[:7]
+NORTH_NODE, SOUTH_NODE, LILITH, CHIRON = "Nordnoden", "Sydnoden", "Lilith", "Chiron"
+FORTUNE, VERTEX = "Lyckopunkten", "Vertex"
+ASC, MC, DSC, IC = "ASC", "MC", "DSC", "IC"
+
+# The factors, each with a block of its own, in this order.
+FACTORS = PLANETS + (NORTH_NODE, LILITH, CHIRON, FORTUNE, VERTEX, ASC, MC)
+# Every point, in the order used for ties and for group names.
+POINT_ORDER = PLANETS + (NORTH_NODE, SOUTH_NODE, LILITH, CHIRON, FORTUNE, VERTEX,
+                         ASC, MC, DSC, IC)
+# Points reported in another factor's block.
+COMPANIONS = {ASC: (DSC,), MC: (IC,), NORTH_NODE: (SOUTH_NODE,)}
+
+# The chart's names (natal.chart) and the fact sheet's. Node (T) and
+# Lilith (T) are not used.
+CHART_NAMES = {
+    "Sun": "Solen", "Moon": "Månen", "Mercury": "Merkurius", "Venus": "Venus",
+    "Mars": "Mars", "Jupiter": "Jupiter", "Saturn": "Saturnus", "Uranus": "Uranus",
+    "Neptune": "Neptunus", "Pluto": "Pluto", "Node (M)": NORTH_NODE,
+    "Lilith (M)": LILITH, "Chiron": CHIRON, "Fortune": FORTUNE, "Vertex": VERTEX,
+    "ASC": ASC, "MC": MC, "DSC": DSC, "IC": IC,
+}
+
+CONJUNCTION, SEXTILE, SQUARE, TRINE, OPPOSITION = 0, 60, 90, 120, 180
+ASPECT_NAMES = {CONJUNCTION: "konjunktion", SEXTILE: "sextil", SQUARE: "kvadrat",
+                TRINE: "trigon", OPPOSITION: "opposition"}
+APPLYING, SEPARATING = "applicerande", "separerande"
+
+# --- R1 figures ------------------------------------------------------------------
+
+FIGURE_POINTS = PLANETS + (NORTH_NODE, LILITH, CHIRON, ASC, MC, DSC, IC)
+FIGURE_ORB_ARCMIN = 300            # each leg at most 5°00′
+FIGURE_GROUP_ARCMIN = 60           # A: points within 1°00′ form a group
+FIGURE_GROUPED_ONLY = (DSC, IC)    # B: kept only in a group with another point
+FIGURE_NO_LEG = ((ASC, MC),)       # C: never a leg
+STELLIUM_MIN = 3                   # of PLANETS, in one sign or one house
+
+GRAND_CROSS, KITE, MYSTIC_RECTANGLE = "stort kors", "drake", "mystisk rektangel"
+T_SQUARE, GRAND_TRINE, SMALL_GRAND_TRINE = "T-kvadrat", "stortrigon", "liten stortrigon"
+# Reported in this order.
+FIGURE_TYPES = (GRAND_CROSS, KITE, MYSTIC_RECTANGLE, T_SQUARE, GRAND_TRINE, SMALL_GRAND_TRINE)
+FIGURE_DEFINITIONS = {
+    T_SQUARE: "två punkter i opposition, båda i kvadrat mot en tredje (spets)",
+    GRAND_CROSS: "två oppositioner där alla fyra punkter står i kvadrat mot sina grannar",
+    GRAND_TRINE: "tre punkter i trigon med varandra",
+    SMALL_GRAND_TRINE: "två punkter i trigon och en tredje i sextil mot båda",
+    KITE: "ett stortrigon plus en fjärde punkt i opposition mot en av dem och i sextil "
+          "mot de två andra",
+    MYSTIC_RECTANGLE: "två oppositioner där ändpunkterna binds samman av två sextiler och "
+                      "två trigoner",
+}
+# E: a figure inside a larger one of these types is not reported on its own.
+FIGURE_CONTAINS = {GRAND_CROSS: (T_SQUARE,), KITE: (GRAND_TRINE, SMALL_GRAND_TRINE)}
+
+# --- R2 asteroid contacts --------------------------------------------------------
+
+ASTEROID_CONJUNCTION_ARCMIN = 90
+ASTEROID_ASPECT_ARCMIN = 30        # sextile, square, trine and opposition
+ASTEROID_TARGETS = {
+    CONJUNCTION: (ASC, MC, DSC, IC) + PLANETS + (NORTH_NODE, SOUTH_NODE, LILITH, CHIRON,
+                                                 FORTUNE),
+    SEXTILE: (ASC, MC) + PLANETS + (NORTH_NODE, LILITH, CHIRON, FORTUNE),
+    SQUARE: (ASC, MC) + PLANETS + (NORTH_NODE, LILITH, CHIRON, FORTUNE),
+    TRINE: (ASC, MC) + PLANETS + (NORTH_NODE, LILITH, CHIRON, FORTUNE),
+    OPPOSITION: PLANETS + (LILITH, CHIRON, FORTUNE),
+}
+
+# --- R3 axes and house cusps ---------------------------------------------------------
+
+BOUNDARY_ARCMIN = 60
+AXES = (ASC, MC, DSC, IC)
+AXIS_CUSPS = {1: ASC, 4: IC, 7: DSC, 10: MC}     # reported once, as the axis
+AXIS_EXEMPT = {ASC: (ASC, DSC), MC: (MC, IC)}    # an axis against itself and its opposite
+
+# --- R4 nearness to the Sun ---------------------------------------------------------
+
+SUN_PROXIMITY_PLANETS = ("Merkurius", "Venus", "Mars", "Jupiter", "Saturnus")
+SUN_PROXIMITY = (("cazimi", 17), ("förbränd", 510), ("under strålarna", 1020))  # arcmin
+
+# --- R5 speed and stations -------------------------------------------------------------
+
+# Degrees per day, chosen so that the ratio of the speed as written (truncated
+# to whole arcseconds, decision G1) reproduces astro-seek's ratios in the
+# reference file to two decimals.
+MEAN_SPEEDS = {
+    "Merkurius": Fraction("1.383"), "Venus": Fraction("1.198"), "Mars": Fraction("0.524"),
+    "Jupiter": Fraction("0.0828"), "Saturnus": Fraction("0.0335"),
+    "Uranus": Fraction("0.0115"), "Neptunus": Fraction("0.0064"),
+    "Pluto": Fraction("0.0038"),
+}
+SPEED_CLASSES = (("nära station", Fraction("0.1")), ("långsam", Fraction("0.5")))
+STATION_BODIES = ("Merkurius", "Venus", "Mars", "Jupiter", "Saturnus", "Uranus",
+                  "Neptunus", "Pluto", CHIRON)
+STATION_SEARCH_DAYS = 400
+STATION_PRECISION_HOURS = 1
+
+# --- R6 dignity --------------------------------------------------------------------------
+
+# Modern rulers, by sign.
+RULERS = ("Mars", "Venus", "Merkurius", "Månen", "Solen", "Merkurius", "Venus",
+          "Pluto", "Jupiter", "Saturnus", "Uranus", "Neptunus")
+# Traditional exaltations, by planet (sign index).
+EXALTATIONS = {"Solen": 0, "Månen": 1, "Merkurius": 5, "Venus": 11, "Mars": 9,
+               "Jupiter": 3, "Saturnus": 6}
+DOMICILE, DETRIMENT, EXALTATION, FALL = "eget tecken", "exil", "upphöjelse", "fall"
+
+# --- R7 balance ------------------------------------------------------------------------------
+
+ELEMENTS = ("eld", "jord", "luft", "vatten")          # Väduren, Oxen, Tvillingarna, Kräftan, ...
+MODALITIES = ("kardinal", "fast", "rörlig")            # Väduren, Oxen, Tvillingarna, ...
+POLARITY = {"eld": "maskulin", "luft": "maskulin", "jord": "feminin", "vatten": "feminin"}
+HEMISPHERES = (("östra", (10, 11, 12, 1, 2, 3)), ("västra", (4, 5, 6, 7, 8, 9)),
+               ("över horisonten", (7, 8, 9, 10, 11, 12)),
+               ("under horisonten", (1, 2, 3, 4, 5, 6)))
+
+# --- R9 ASC/MC midpoint -----------------------------------------------------------------------
+
+MIDPOINT_ARCMIN = 90
+
+# --- R10 not in version 1 ---------------------------------------------------------------------
+
+NOT_INCLUDED = ("fixstjärnor", "Sol/Måne-mittpunkten", "kontakter mellan asteroider",
+                "asteroider på huskuspar", "yod")
+
+# --- R11 sect --------------------------------------------------------------------------------
+
+DAY_HOUSES = (7, 8, 9, 10, 11, 12)     # the Sun here: born by day
+DAY_PLANETS = ("Solen", "Jupiter", "Saturnus")
+NIGHT_PLANETS = ("Månen", "Venus", "Mars")
+# Merkurius belongs to the day when it rises before the Sun:
+# (Solen − Merkurius) mod 360 < MERCURY_DAY_BELOW.
+MERCURY_DAY_BELOW = 180
+
+# --- R12 joy, R13 house types ---------------------------------------------------------------
+
+JOYS = {"Merkurius": 1, "Månen": 3, "Venus": 5, "Mars": 6, "Solen": 9, "Jupiter": 11,
+        "Saturnus": 12}
+HOUSE_TYPES = (("hörnhus", (1, 4, 7, 10)), ("följande hus", (2, 5, 8, 11)),
+               ("fallande hus", (3, 6, 9, 12)))
+
+# --- R14 aspect across a sign boundary ----------------------------------------------------
+
+SIGN_DISTANCE = {CONJUNCTION: 0, SEXTILE: 2, SQUARE: 3, TRINE: 4, OPPOSITION: 6}
+
+# --- R15 south node ------------------------------------------------------------------------------
+
+SOUTH_NODE_OFFSET = 180
+
+# --- asteroid status, as written in the appendix -------------------------------------------------
+
+STATUS_NAMES = {
+    "ok": "ok", "file missing": "fil saknas", "not computed": "inte beräknad",
+    "out of range": "filen täcker inte 1900–2099", "wrong file": "fel efemeridfil",
+    "error": "kunde inte beräknas",
+}

@@ -269,8 +269,10 @@ def run_flow(dev: DevTools, url: str, out: Path, problems: list, app_lines: list
     dev.js("document.getElementById('tab-export').click()")
     dev.js("document.getElementById('download-html').click()")
     dev.js("document.getElementById('download-text').click()")
+    dev.js("document.getElementById('download-markdown').click()")
     today = dt.date.today()
-    wanted = {export.filename(ALIAS, today, "html"), export.filename(ALIAS, today, "txt")}
+    wanted = {export.filename(ALIAS, today, "html"), export.filename(ALIAS, today, "txt"),
+              export.filename(ALIAS, today, "md")}
     end = time.time() + 15
     while time.time() < end and not (downloads.is_dir() and wanted <= set(os.listdir(downloads))):
         time.sleep(0.2)
@@ -300,6 +302,12 @@ def run_flow(dev: DevTools, url: str, out: Path, problems: list, app_lines: list
     ceres = dev.js("[...document.querySelector('#asteroid-groups tbody tr').cells].map(c => c.textContent)")
     check(heading == "Group 1" and ceres[:3] == ["Ceres", "Aquarius", "21°06′"],
           f"first asteroid group {heading!r}, row {ceres[:3]}")
+    dev.js("document.getElementById('tab-factsheet').click()")
+    shot("08-reference-factsheet")
+    sheet = text("#factsheet-text")
+    check(sheet.startswith("# Faktaark\n") and
+          "- Stellium i tecken: Stenbocken: Solen, Merkurius och Venus (R1)" in sheet,
+          "the fact sheet is shown as text")
 
     # A time that did not exist: the clocks went forward.
     dev.js("document.getElementById('new-chart').click()")
@@ -319,7 +327,7 @@ def run_flow(dev: DevTools, url: str, out: Path, problems: list, app_lines: list
     # Nothing entered or computed may stay in the page, hidden parts included.
     left = dev.js("[document.body.textContent, ...[...document.querySelectorAll('input')].map(e => e.value)]"
                   ".join(' ')")
-    check(not any(s in left for s in ("Stockholm", "Capricorn", "1980", "02:30")),
+    check(not any(s in left for s in ("Stockholm", "Capricorn", "Stenbocken", "1980", "02:30")),
           "nothing entered or computed is left in the page after Quit")
 
     for event in dev.events:

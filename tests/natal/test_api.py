@@ -153,6 +153,26 @@ class ResultTest(unittest.TestCase):
         self.assertTrue(e["text"].startswith("Alias: Test\r\n"))
         self.assertIn("<h1>Natal chart – Test</h1>", e["html"])
 
+    def test_factsheet(self):
+        e = self.result["export"]
+        self.assertEqual(e["markdown_name"], "natal_Test_20261025.md")
+        sheet = e["markdown"]
+        self.assertTrue(sheet.startswith("# Faktaark: Test\n"))
+        for line in ("- Lokal tid: 1970-01-01 00:00 CET (UTC+1)", "- UTC: 1969-12-31 23:00 UTC",
+                     "- Ort: Stockholm, Sweden", "- Koordinater: 59°19′45″ N, 18°04′07″ E",
+                     "- Tidszon: Europe/Stockholm", "- Hussystem: Placidus", "- Regelversion: 1",
+                     "- App: AstroNatal 0.1.0"):
+            self.assertIn(line + "\n", sheet)
+        # PROVENANCE pins seas_18.se1 only: Pallas (28°03′ Stenbocken) is there.
+        self.assertIn("Pallas (MPC 2) konjunktion Merkurius", sheet)
+        self.assertIn("| 6 | Group 1 | Eros | 433 | – | – |  | fil saknas |", sheet)
+        self.assertNotIn("\r", sheet)
+
+    def test_factsheet_without_an_asteroid_list(self):
+        r = api.compute(body(), PLACES, PROVENANCE)
+        self.assertIn("- Asteroidlistan saknas; inga kontakter prövade (R2)", r["export"]["markdown"])
+        self.assertEqual(r["export"]["markdown_name"][-3:], ".md")
+
     def test_aspects(self):
         a = self.result["aspects"]
         self.assertEqual(a["planet"][0], {"a": "Sun", "aspect": "Square", "b": "Moon", "orb": "0°03′",

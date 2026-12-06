@@ -129,7 +129,7 @@ förmörkelserna ändras; varje skript beskriver sina argument överst:
 | `eclipse_scan.py` | Förmörkelser 1900–2100: antal per typ och inbördes rimlighet |
 | `capitals.py COUNTRIES MARINE` | Månförmörkelsernas länder mot huvudstäder med Swiss Ephemeris egen modell |
 | `snapshot.py OUT COUNTRIES MARINE` | Utdata med fast klocka, för jämförelse byte för byte före och efter en ändring |
-| `browser_flow.py --out MAPP [--app-dir dist\AstroNatal]` | Natalappens hela flöde i Chrome utan fönster, med skärmbilder: anrop från annat ursprung, ortsförslag, dubbelt klockslag, bekräftelse, aspekter, asteroider, export, felmeddelande och Quit (kräver Google Chrome) |
+| `browser_flow.py --out MAPP [--app-dir dist\AstroNatal]` | Natalappens hela flöde i Chrome utan fönster, med skärmbilder: anrop från annat ursprung, ortsförslag, dubbelt klockslag, bekräftelse, aspekter, asteroider, faktaark, export, felmeddelande och Quit (kräver Google Chrome) |
 | `places_index.py data` | Ortsindexets inläsningstid, minne och söktider (Windows) |
 
 ## Bygga natalappen AstroNatal
@@ -222,6 +222,9 @@ astrocal\
     aspects.py     aspekter: orb, applicerande eller separerande, Astro-Seeks ordning och namn
     asteroids.py   asteroider ur data\asteroids.csv, med status för rader utan position
     export.py      nedladdning som HTML och som text i astro-seeks format
+    rules.py       faktaarkets regler (R1–R15) som namngivna konstanter, RULES_VERSION
+    stations.py    närmaste station för Merkurius–Pluto och Chiron (R5)
+    factsheet.py   faktaarket i Markdown: reglerna tillämpade på en beräkning
     selftest.py    självtester vid start
     static\        index.html, app.js, app.css, icon.png (flik- och sidhuvudikon)
 tests\
@@ -236,6 +239,7 @@ tools\
   asteroid_list.py   skriver data\asteroids.csv ur seasnam.txt och astro-seeks lista
 docs\
   natal-steg-2-3.md  specifikationen för aspekter och asteroider
+  natal-faktaark.md  specifikationen för faktaarket (regelversion 1)
 data\              datafiler; geonames\ och zoneinfo\ hämtas för hand och versionshanteras
                    inte, medan ephe\, checksums.sha256 och asteroids.csv versionshanteras
 ```

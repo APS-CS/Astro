@@ -32,13 +32,16 @@ const TEXT = {
   colName: "Name",
   applying: "Applying",
   separating: "Separating",
+  tabFactsheet: "Faktaark",
+  factsheetIntro: "The fact sheet applies fixed rules to the chart and writes out every conclusion, in Swedish Markdown.",
   tabExport: "Export",
-  exportIntro: "Save the result as a web page or as text in astro-seek’s format, or copy the text.",
+  exportIntro: "Save the result as a web page, as text in astro-seek’s format or as the fact sheet in Markdown, or copy the text.",
+  downloadMarkdown: "Faktaark (Markdown)",
   downloadHtml: "Download HTML",
   downloadText: "Download text",
   copyText: "Copy to clipboard",
   copied: "Copied to the clipboard.",
-  copyFailed: "Copying is not possible in this browser. Use “Download text” instead.",
+  copyFailed: "Copying is not possible in this browser. Use the download buttons under Export instead.",
   downloaded: "Saved as {name} in your downloads folder.",
   notesHeading: "Notes",
   newChart: "New chart",
@@ -391,6 +394,8 @@ function renderResult(r) {
     show(section + "-aspects-none", rows.length === 0);
   }
   renderAsteroids(r.asteroids);
+  $("factsheet-text").textContent = r.export.markdown;
+  $("factsheet-status").textContent = "";
 
   fillTable($("houses-table"), [t("colHouse"), t("colSign"), t("colDegree"), t("colAngle")],
     r.houses.map((h) => [{ text: h.house, className: "num" }, h.sign, h.degree, h.angle]),
@@ -424,7 +429,7 @@ function renderAsteroids(groups) {
   }
 }
 
-const TABS = ["positions", "houses", "aspects", "asteroids", "export"];
+const TABS = ["positions", "houses", "aspects", "asteroids", "factsheet", "export"];
 
 function selectTab(name) {
   for (const tab of TABS) {
@@ -459,12 +464,12 @@ function download(content, name, type) {
   $("export-status").textContent = t("downloaded", { name });
 }
 
-async function onCopy() {
+async function onCopy(text, statusId) {
   try {
-    await navigator.clipboard.writeText(state.result.export.text);
-    $("export-status").textContent = t("copied");
+    await navigator.clipboard.writeText(text);
+    $(statusId).textContent = t("copied");
   } catch (e) {
-    $("export-status").textContent = t("copyFailed");
+    $(statusId).textContent = t("copyFailed");
   }
 }
 
@@ -479,7 +484,8 @@ function clearData() {
     "planet-aspects-table", "other-aspects-table", "asteroid-groups", "notes"]) {
     $(id).replaceChildren();
   }
-  for (const id of ["result-heading", "result-note", "moon-phase", "export-status"]) {
+  for (const id of ["result-heading", "result-note", "moon-phase", "export-status",
+    "factsheet-text", "factsheet-status"]) {
     $(id).textContent = "";
   }
   showError("form-error", "");
@@ -532,7 +538,11 @@ function init() {
     () => download(state.result.export.html, state.result.export.html_name, "text/html;charset=utf-8"));
   $("download-text").addEventListener("click",
     () => download(state.result.export.text, state.result.export.text_name, "text/plain;charset=utf-8"));
-  $("copy-text").addEventListener("click", onCopy);
+  $("download-markdown").addEventListener("click",
+    () => download(state.result.export.markdown, state.result.export.markdown_name, "text/markdown;charset=utf-8"));
+  $("copy-text").addEventListener("click", () => onCopy(state.result.export.text, "export-status"));
+  $("copy-factsheet").addEventListener("click",
+    () => onCopy(state.result.export.markdown, "factsheet-status"));
   $("new-chart").addEventListener("click", onNewChart);
   $("quit").addEventListener("click", onQuit);
 }

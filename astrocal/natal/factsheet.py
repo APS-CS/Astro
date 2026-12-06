@@ -1,0 +1,926 @@
+"""The fact sheet (docs/natal-faktaark.md): fixed rules applied to a chart.
+
+render() turns a computed Chart and its asteroid rows into one Markdown
+document, every conclusion written out. It is a pure function: no files,
+no network and no ephemeris; the stations it reports were computed with the
+chart. Every table and limit comes from natal.rules, read when the function
+runs, so the "Regler" section states exactly the rules that were applied.
+
+The functions above render() apply one rule each, to plain longitudes keyed
+by the fact sheet's names, so that each rule can be tested on its own.
+"""
+from __future__ import annotations
+
+import itertools
+import math
+from dataclasses import dataclass
+from fractions import Fraction
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+
+from ..core.angles import difference, format_angle, normalize, truncate_dms
+from . import aspects as natal_aspects
+from . import rules
+from .asteroids import OK as ASTEROID_OK
+from .asteroids import Row as AsteroidRow
+from .chart import PORPHYRY, Chart, house_of
+from .stations import Station
+
+# --- text helpers ------------------------------------------------------------------
+
+_MD_SPECIAL = frozenset("\\`*_[]<>&|#!~")
+
+
+def md(text: str) -> str:
+    """Text from the user or a data file, made inert in Markdown: each
+    character that could start markup, a link, an image or HTML gets a
+    backslash (CommonMark escapes any ASCII punctuation this way)."""
+    return "".join("\\" + ch if ch in _MD_SPECIAL else ch for ch in text)
+
+
+def arc(value: float) -> str:
+    """'1°46′', truncated."""
+    d, m, _ = truncate_dms(abs(value))
+    return f"{d}°{m:02d}′"
+
+
+def arcmin_text(minutes: int) -> str:
+    """A limit given in whole arcminutes: 90 -> '1°30′'."""
+    return f"{minutes // 60}°{minutes % 60:02d}′"
+
+
+def written_minutes(value: float) -> int:
+    """The value as written, in whole arcminutes (for sorting)."""
+    d, m, _ = truncate_dms(abs(value))
+    return d * 60 + m
+
+
+def sign_index(lon: float) -> int:
+    return int(normalize(lon) // 30.0)
+
+
+def position(lon: float) -> str:
+    """'10°06′ Stenbocken', truncated."""
+    sign, within = divmod(normalize(lon), 30.0)
+    return f"{arc(within)} {rules.SIGNS[int(sign)]}"
+
+
+def decimal_text(value: Fraction) -> str:
+    """An exact decimal constant with a decimal comma: Fraction('1.383') -> '1,383'."""
+    for places in range(12):
+        scaled = value * 10 ** places
+        if scaled.denominator == 1:
+            whole, frac = divmod(int(scaled), 10 ** places)
+            return f"{whole},{frac:0{places}d}" if places else str(whole)
+    raise ValueError(f"{value} is not a short decimal")
+
+
+def join(names: Sequence[str]) -> str:
+    """'a', 'a och b', 'a, b och c'."""
+    names = list(names)
+    if len(names) <= 1:
+        return "".join(names)
+    return ", ".join(names[:-1]) + " och " + names[-1]
+
+
+def names_text(names: Sequence[str]) -> str:
+    """As join, with the whole run of planets written 'Solen–Pluto'."""
+    names = list(names)
+    n = len(rules.PLANETS)
+    for i in range(len(names) - n + 1):
+        if tuple(names[i:i + n]) == rules.PLANETS:
+            names[i:i + n] = [f"{rules.PLANETS[0]}–{rules.PLANETS[-1]}"]
+            break
+    return join(names)
+
+
+def order(name: str) -> int:
+    return rules.POINT_ORDER.index(name)
+
+
+def orb(lon_a: float, lon_b: float, angle: int) -> float:
+    return abs(abs(difference(lon_a, lon_b)) - angle)
+
+
+# --- R14 ----------------------------------------------------------------------------
+
+def crosses_sign(lon_a: float, lon_b: float, angle: int) -> bool:
+    """True when the distance in signs does not match the aspect."""
+    d = abs(sign_index(lon_a) - sign_index(lon_b)) % 12
+    return min(d, 12 - d) != rules.SIGN_DISTANCE[angle]
+
+
+# --- R1 figures ---------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Group:
+    members: Tuple[str, ...]   # in point order
+
+    @property
+    def name(self) -> str:
+        return "/".join(self.members)
+
+    @property
+    def key(self) -> Tuple[int, ...]:
+        return tuple(order(m) for m in self.members)
+
+
+@dataclass(frozen=True)
+class Leg:
+    a: Group
+    b: Group
+    angle: int
+    orb: float
+    pair: Tuple[str, str]      # the points the orb is measured between
+    crosses: bool              # R14, for that pair
+
+
+@dataclass(frozen=True)
+class Figure:
+    kind: str
+    groups: Tuple[Group, ...]  # in point order
+    legs: Tuple[Leg, ...]
+    apex: Optional[Group] = None   # T-square: the apex; kite: the opposition point
+
+    @property
+    def widest(self) -> float:
+        return max(leg.orb for leg in self.legs)
+
+
+def figure_groups(lons: Dict[str, float]) -> List[Group]:
+    """Steps A and B: the R1 points joined into groups (chains of points
+    within the limit), DSC and IC dropped unless grouped with another point."""
+    names = [n for n in rules.POINT_ORDER if n in lons and n in rules.FIGURE_POINTS]
+    parent = {n: n for n in names}
+
+    def root(n):
+        while parent[n] != n:
+            n = parent[n]
+        return n
+
+    limit = rules.FIGURE_GROUP_ARCMIN / 60
+    for a, b in itertools.combinations(names, 2):
+        if abs(difference(lons[a], lons[b])) <= limit:
+            parent[root(b)] = root(a)
+    members: Dict[str, List[str]] = {}
+    for n in names:
+        members.setdefault(root(n), []).append(n)
+    groups = [Group(tuple(sorted(m, key=order))) for m in members.values()]
+    groups = [g for g in groups if not set(g.members) <= set(rules.FIGURE_GROUPED_ONLY)]
+    return sorted(groups, key=lambda g: g.key)
+
+
+def _no_leg(p: str, q: str) -> bool:
+    return any({p, q} == set(pair) for pair in rules.FIGURE_NO_LEG)
+
+
+def leg(a: Group, b: Group, angle: int, lons: Dict[str, float]) -> Optional[Leg]:
+    """The leg between two groups: the least orb between any of their points
+    (step C pairs left out), or None beyond the limit."""
+    best = None
+    for p in a.members:
+        for q in b.members:
+            if _no_leg(p, q):
+                continue
+            o = orb(lons[p], lons[q], angle)
+            if best is None or o < best[0]:
+                best = (o, p, q)
+    if best is None or best[0] > rules.FIGURE_ORB_ARCMIN / 60:
+        return None
+    o, p, q = best
+    return Leg(a, b, angle, o, (p, q), crosses_sign(lons[p], lons[q], angle))
+
+
+def find_figures(lons: Dict[str, float]) -> List[Figure]:
+    """Every figure the definitions allow, before steps D and E."""
+    groups = figure_groups(lons)
+    cache: Dict[Tuple[Group, Group, int], Optional[Leg]] = {}
+
+    def L(x: Group, y: Group, angle: int) -> Optional[Leg]:
+        if x.key > y.key:
+            x, y = y, x
+        if (x, y, angle) not in cache:
+            cache[(x, y, angle)] = leg(x, y, angle, lons)
+        return cache[(x, y, angle)]
+
+    def sort(gs):
+        return tuple(sorted(gs, key=lambda g: g.key))
+
+    found: List[Figure] = []
+    for trio in itertools.combinations(groups, 3):
+        trines = [L(x, y, rules.TRINE) for x, y in itertools.combinations(trio, 2)]
+        if all(trines):
+            found.append(Figure(rules.GRAND_TRINE, sort(trio), tuple(trines)))
+        for c in trio:
+            a, b = (g for g in trio if g != c)
+            opp, s1, s2 = L(a, b, rules.OPPOSITION), L(a, c, rules.SQUARE), L(b, c, rules.SQUARE)
+            if opp and s1 and s2:
+                found.append(Figure(rules.T_SQUARE, sort(trio), (opp, s1, s2), c))
+            tri, x1, x2 = L(a, b, rules.TRINE), L(a, c, rules.SEXTILE), L(b, c, rules.SEXTILE)
+            if tri and x1 and x2:
+                found.append(Figure(rules.SMALL_GRAND_TRINE, sort(trio), (tri, x1, x2), c))
+    for four in itertools.combinations(groups, 4):
+        for (a, c), (b, d) in (((four[0], four[1]), (four[2], four[3])),
+                               ((four[0], four[2]), (four[1], four[3])),
+                               ((four[0], four[3]), (four[1], four[2]))):
+            o1, o2 = L(a, c, rules.OPPOSITION), L(b, d, rules.OPPOSITION)
+            if not (o1 and o2):
+                continue
+            sides = ((a, b), (b, c), (c, d), (d, a))
+            squares = [L(x, y, rules.SQUARE) for x, y in sides]
+            if all(squares):
+                found.append(Figure(rules.GRAND_CROSS, sort(four), (o1, o2, *squares)))
+            links = [L(x, y, rules.SEXTILE) or L(x, y, rules.TRINE) for x, y in sides]
+            if all(links) and sorted(l.angle for l in links) == [60, 60, 120, 120]:
+                found.append(Figure(rules.MYSTIC_RECTANGLE, sort(four), (o1, o2, *links)))
+        for d in four:
+            trio = [g for g in four if g != d]
+            trines = [L(x, y, rules.TRINE) for x, y in itertools.combinations(trio, 2)]
+            if not all(trines):
+                continue
+            for x in trio:
+                y, z = (g for g in trio if g != x)
+                opp, s1, s2 = L(d, x, rules.OPPOSITION), L(d, y, rules.SEXTILE), L(d, z, rules.SEXTILE)
+                if opp and s1 and s2:
+                    found.append(Figure(rules.KITE, sort(four), (*trines, opp, s1, s2), d))
+    return found
+
+
+def select(found: Iterable[Figure]) -> List[Figure]:
+    """Steps D and E, in report order (rules.FIGURE_TYPES)."""
+    kept: List[Figure] = []
+    for kind in rules.FIGURE_TYPES:
+        same = sorted((f for f in found if f.kind == kind),
+                      key=lambda f: (f.widest, tuple(g.key for g in f.groups)))
+        chosen: List[Figure] = []
+        for f in same:
+            if any(len(set(f.groups) & set(k.groups)) >= len(f.groups) - 1 for k in chosen):
+                continue
+            chosen.append(f)
+        kept += chosen
+    return [f for f in kept
+            if not any(f.kind in rules.FIGURE_CONTAINS.get(big.kind, ())
+                       and set(f.groups) <= set(big.groups) for big in kept)]
+
+
+def figures(lons: Dict[str, float]) -> List[Figure]:
+    """R1: the figures to report."""
+    return select(find_figures(lons))
+
+
+def stelliums(signs: Dict[str, int], houses: Dict[str, int]):
+    """([(sign, planets)], [(house, planets)]) with at least STELLIUM_MIN planets."""
+    def collect(where: Dict[str, int], keys):
+        out = []
+        for key in keys:
+            names = tuple(p for p in rules.PLANETS if where.get(p) == key)
+            if len(names) >= rules.STELLIUM_MIN:
+                out.append((key, names))
+        return out
+    return collect(signs, range(12)), collect(houses, range(1, 13))
+
+
+# --- R2 asteroid contacts ------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Contact:
+    asteroid: str
+    number: int
+    target: str
+    angle: int
+    orb: float
+    crosses: bool
+
+
+def asteroid_inputs(rows: Iterable[AsteroidRow]) -> List[Tuple[str, int, float]]:
+    """(name, MPC number, longitude) of each asteroid with a position, once."""
+    seen, out = set(), []
+    for r in rows:
+        key = r.entry.number if r.entry.number is not None else r.entry.name
+        if r.status == ASTEROID_OK and key not in seen:
+            seen.add(key)
+            out.append((r.entry.name, r.entry.number, r.lon))
+    return out
+
+
+def _contact_key(c: Contact):
+    return written_minutes(c.orb), order(c.target), c.asteroid, c.number
+
+
+def asteroid_contacts(targets: Dict[str, float],
+                      found: Iterable[Tuple[str, int, float]]) -> List[Contact]:
+    """Every contact allowed by R2, sorted by written orb, point and name."""
+    out = []
+    for name, number, lon in found:
+        for target in rules.POINT_ORDER:
+            if target not in targets:
+                continue
+            for angle, allowed in rules.ASTEROID_TARGETS.items():
+                if target not in allowed:
+                    continue
+                limit = (rules.ASTEROID_CONJUNCTION_ARCMIN if angle == rules.CONJUNCTION
+                         else rules.ASTEROID_ASPECT_ARCMIN) / 60
+                o = orb(lon, targets[target], angle)
+                if o <= limit:
+                    out.append(Contact(name, number, target, angle, o,
+                                       crosses_sign(lon, targets[target], angle)))
+    return sorted(out, key=_contact_key)
+
+
+# --- R3 axes and cusps -----------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Boundary:
+    target: str      # "IC", "kusp 5"
+    orb: float
+    side: str        # "före", "efter" or "på"
+
+
+def boundaries(name: str, lon: float, axes: Dict[str, float],
+               cusps: Sequence[float]) -> List[Boundary]:
+    targets = [(axis, axes[axis]) for axis in rules.AXES]
+    targets += [(f"kusp {h}", cusps[h - 1]) for h in range(1, 13) if h not in rules.AXIS_CUSPS]
+    exempt = rules.AXIS_EXEMPT.get(name, ())
+    found = []
+    for index, (target, where) in enumerate(targets):
+        if target in exempt:
+            continue
+        d = difference(lon, where)
+        if abs(d) <= rules.BOUNDARY_ARCMIN / 60:
+            side = "före" if d < 0 else "efter" if d > 0 else "på"
+            found.append((written_minutes(d), index, Boundary(target, abs(d), side)))
+    return [b for _, _, b in sorted(found, key=lambda f: f[:2])]
+
+
+def boundary_text(b: Boundary) -> str:
+    return f"{arc(b.orb)} {b.side} {b.target}"
+
+
+# --- R4 the Sun --------------------------------------------------------------------------
+
+def sun_proximity(planet: str, lon: float, sun: float) -> Optional[str]:
+    if planet not in rules.SUN_PROXIMITY_PLANETS:
+        return None
+    distance = abs(difference(lon, sun))
+    for name, minutes in rules.SUN_PROXIMITY:
+        if distance <= minutes / 60:
+            return name
+    return None
+
+
+# --- R5 speed ---------------------------------------------------------------------------------
+
+def speed_ratio(name: str, speed: float) -> Optional[Fraction]:
+    """|speed| truncated to whole arcseconds, over the mean (exact), or None."""
+    mean = rules.MEAN_SPEEDS.get(name)
+    if mean is None:
+        return None
+    d, m, s = truncate_dms(abs(speed))
+    return Fraction(d * 3600 + m * 60 + s, 3600) / mean
+
+
+def speed_class(ratio: Optional[Fraction]) -> Optional[str]:
+    if ratio is None:
+        return None
+    for name, below in rules.SPEED_CLASSES:
+        if ratio < below:
+            return name
+    return None
+
+
+def ratio_text(ratio: Fraction) -> str:
+    """Truncated to two decimals: '0,41'."""
+    hundredths = math.floor(ratio * 100)
+    return f"{hundredths // 100},{hundredths % 100:02d}"
+
+
+def station_text(s: Optional[Station]) -> str:
+    if s is None:
+        return f"ingen inom {rules.STATION_SEARCH_DAYS} dygn"
+    when = "efter" if s.after else "före"
+    turns = "retrograd" if s.turns_retrograde else "direkt"
+    return f"{s.days} dygn {when} födelsen, där planeten blir {turns}"
+
+
+# --- R6 dignity ---------------------------------------------------------------------------------
+
+def dignities(planet: str, sign: int) -> List[str]:
+    opposite = (sign + 6) % 12
+    found = []
+    if rules.RULERS[sign] == planet:
+        found.append(rules.DOMICILE)
+    if rules.RULERS[opposite] == planet:
+        found.append(rules.DETRIMENT)
+    if rules.EXALTATIONS.get(planet) == sign:
+        found.append(rules.EXALTATION)
+    if rules.EXALTATIONS.get(planet) == opposite:
+        found.append(rules.FALL)
+    return found
+
+
+# --- R7 balance ---------------------------------------------------------------------------------
+
+def element_of(sign: int) -> str:
+    return rules.ELEMENTS[sign % 4]
+
+
+def modality_of(sign: int) -> str:
+    return rules.MODALITIES[sign % 3]
+
+
+def polarity_of(sign: int) -> str:
+    return rules.POLARITY[element_of(sign)]
+
+
+@dataclass(frozen=True)
+class Balance:
+    elements: Dict[str, Tuple[str, ...]]
+    modalities: Dict[str, Tuple[str, ...]]
+    polarities: Dict[str, Tuple[str, ...]]
+
+
+def balance(signs: Dict[str, int]) -> Balance:
+    planets = [p for p in rules.PLANETS if p in signs]
+
+    def by(names, of):
+        return {n: tuple(p for p in planets if of(signs[p]) == n) for n in names}
+    polarities = tuple(dict.fromkeys(rules.POLARITY.values()))
+    return Balance(by(rules.ELEMENTS, element_of), by(rules.MODALITIES, modality_of),
+                   by(polarities, polarity_of))
+
+
+def hemispheres(houses: Dict[str, int]) -> List[Tuple[str, Tuple[str, ...]]]:
+    return [(name, tuple(p for p in rules.PLANETS if houses.get(p) in hs))
+            for name, hs in rules.HEMISPHERES]
+
+
+# --- R8 rulers -----------------------------------------------------------------------------------
+
+def chain(start: str, sign: int, planet_signs: Dict[str, int]):
+    """(path, endpoint): the rulers from start until one returns. The
+    endpoint is the loop it ends in, from its first planet in point order;
+    one planet is a final dispositor (in its own sign)."""
+    path = [start]
+    while True:
+        nxt = rules.RULERS[sign]
+        if nxt in path:
+            loop = path[path.index(nxt):]
+            first = min(range(len(loop)), key=lambda i: order(loop[i]))
+            if nxt != path[-1]:
+                path.append(nxt)
+            return tuple(path), tuple(loop[first:] + loop[:first])
+        path.append(nxt)
+        sign = planet_signs[nxt]
+
+
+def endpoints(planet_signs: Dict[str, int]):
+    """[(endpoint, planets whose chain ends there)], by the endpoint's first planet."""
+    found: Dict[Tuple[str, ...], List[str]] = {}
+    for p in rules.PLANETS:
+        if p in planet_signs:
+            found.setdefault(chain(p, planet_signs[p], planet_signs)[1], []).append(p)
+    return sorted(((end, tuple(ps)) for end, ps in found.items()), key=lambda e: order(e[0][0]))
+
+
+def endpoint_text(end: Tuple[str, ...]) -> str:
+    if len(end) == 1:
+        return f"slutdispositor {end[0]} (eget tecken)"
+    return "sluten krets " + "–".join(end)
+
+
+def mutual_receptions(planet_signs: Dict[str, int]) -> List[Tuple[str, str]]:
+    planets = [p for p in rules.PLANETS if p in planet_signs]
+    return [(a, b) for a, b in itertools.combinations(planets, 2)
+            if rules.RULERS[planet_signs[a]] == b and rules.RULERS[planet_signs[b]] == a]
+
+
+def intercepted(cusps: Sequence[float]) -> List[Tuple[int, int]]:
+    """[(sign, house)] for each sign that holds no cusp."""
+    taken = {sign_index(c) for c in cusps}
+    return [(s, house_of(30.0 * s, tuple(cusps))) for s in range(12) if s not in taken]
+
+
+def house_rulers(cusps: Sequence[float]) -> List[Tuple[int, int, str]]:
+    return [(h, sign_index(c), rules.RULERS[sign_index(c)]) for h, c in enumerate(cusps, 1)]
+
+
+def ruled_houses(planet: str, cusps: Sequence[float]):
+    """(houses whose cusp sign the planet rules, intercepted signs it rules)."""
+    houses = tuple(h for h, _, r in house_rulers(cusps) if r == planet)
+    signs = tuple(s for s, _ in intercepted(cusps) if rules.RULERS[s] == planet)
+    return houses, signs
+
+
+# --- R9 midpoint ---------------------------------------------------------------------------------
+
+def asc_mc_midpoint(asc: float, mc: float) -> float:
+    return normalize(asc + difference(mc, asc) / 2)
+
+
+def midpoint_contacts(mid: float, lons: Dict[str, float]):
+    """[(factor, orb, R14 flag)] in conjunction with the midpoint."""
+    found = []
+    for name in rules.FACTORS:
+        if name in (rules.ASC, rules.MC) or name not in lons:
+            continue
+        o = abs(difference(lons[name], mid))
+        if o <= rules.MIDPOINT_ARCMIN / 60:
+            found.append((name, o, crosses_sign(lons[name], mid, rules.CONJUNCTION)))
+    return sorted(found, key=lambda f: (written_minutes(f[1]), order(f[0])))
+
+
+# --- R11-R13 ---------------------------------------------------------------------------------------
+
+def is_day(sun_house: int) -> bool:
+    return sun_house in rules.DAY_HOUSES
+
+
+def sect_of(planet: str, sun: float, mercury: float) -> Optional[str]:
+    if planet in rules.DAY_PLANETS:
+        return "dag"
+    if planet in rules.NIGHT_PLANETS:
+        return "natt"
+    if planet == "Merkurius":
+        return "dag" if normalize(sun - mercury) < rules.MERCURY_DAY_BELOW else "natt"
+    return None
+
+
+def in_joy(planet: str, house: int) -> bool:
+    return rules.JOYS.get(planet) == house
+
+
+def house_type(house: int) -> str:
+    for name, houses in rules.HOUSE_TYPES:
+        if house in houses:
+            return name
+    raise ValueError(house)
+
+
+# --- the "Regler" section -----------------------------------------------------------------------------
+
+def rules_lines() -> List[str]:
+    """One line per rule, every value read from natal.rules."""
+    planets = f"{rules.PLANETS[0]}–{rules.PLANETS[-1]}"
+    a = rules.ASPECT_NAMES
+    figure_points = [p for p in rules.FIGURE_POINTS if p not in rules.FIGURE_GROUPED_ONLY]
+    no_leg = join(["–".join(pair) for pair in rules.FIGURE_NO_LEG])
+    definitions = "; ".join(f"{k}: {rules.FIGURE_DEFINITIONS[k]}" for k in rules.FIGURE_TYPES)
+    contains = "; ".join(f"{join(small)} i {big}" for big, small in rules.FIGURE_CONTAINS.items())
+    r1 = (f"R1 Figurer: punkterna {names_text(figure_points)}, samt "
+          f"{join(rules.FIGURE_GROUPED_ONLY)} när de ingår i en grupp med en annan punkt. "
+          f"Vinklar ur longituderna, varje ben högst {arcmin_text(rules.FIGURE_ORB_ARCMIN)}. "
+          f"A: punkter inom {arcmin_text(rules.FIGURE_GROUP_ARCMIN)} bildar en grupp (kedjevis); "
+          f"ett ben mäts från den gruppunkt som ger minst orb. "
+          f"B: {join(rules.FIGURE_GROUPED_ONLY)} tas sedan bort om de inte ingår i en grupp. "
+          f"C: {no_leg} räknas aldrig som ben. "
+          f"Definitioner: {definitions}. "
+          f"D: av figurer av samma typ som delar alla punkter utom en behålls de med "
+          f"snävast vidaste ben, i tur och ordning. "
+          f"E: en figur inom en större redovisas inte separat ({contains}). "
+          f"Stellium: minst {rules.STELLIUM_MIN} av {planets} i samma tecken eller samma hus.")
+    groups: Dict[Tuple[str, ...], List[str]] = {}
+    for angle, targets in rules.ASTEROID_TARGETS.items():
+        groups.setdefault(targets, []).append(a[angle])
+    parts = []
+    for targets, names in groups.items():
+        limit = (rules.ASTEROID_CONJUNCTION_ARCMIN if names == [a[rules.CONJUNCTION]]
+                 else rules.ASTEROID_ASPECT_ARCMIN)
+        parts.append(f"{join(names)} högst {arcmin_text(limit)} mot {names_text(targets)}")
+    r2 = ("R2 Asteroidkontakter: " + "; ".join(parts) + ". Bara rader med position; "
+          "en asteroid i flera grupper räknas en gång.")
+    cusps = join([str(h) for h in rules.AXIS_CUSPS])
+    exempt = "; ".join(f"{axis} inte mot {join(others)}" for axis, others in rules.AXIS_EXEMPT.items())
+    r3 = (f"R3 Axel- och husgränser: faktor högst {arcmin_text(rules.BOUNDARY_ARCMIN)} från "
+          f"{join(rules.AXES)} eller en huskusp, med avstånd och sida. Kusparna {cusps} "
+          f"räknas som axlar och redovisas en gång. {exempt}.")
+    r4 = (f"R4 Solnärhet för {join(rules.SUN_PROXIMITY_PLANETS)}, på longitud: "
+          + ", ".join(f"{n} högst {arcmin_text(m)}" for n, m in rules.SUN_PROXIMITY)
+          + "; bara den snävaste.")
+    means = ", ".join(f"{p} {decimal_text(m)}" for p, m in rules.MEAN_SPEEDS.items())
+    classes = ", ".join(f"{n} under {decimal_text(v)}×" for n, v in rules.SPEED_CLASSES)
+    r5 = (f"R5 Hastighet: kvoten |fart| / medelvärde, med farten trunkerad till hela "
+          f"bågsekunder; {classes}; bara en klass. Medelvärden i grader per dygn: {means}. "
+          f"Närmaste station för {join(rules.STATION_BODIES)}: sökning inom "
+          f"±{rules.STATION_SEARCH_DAYS} dygn med steg på ett dygn, förfinad till "
+          f"{rules.STATION_PRECISION_HOURS} timme; antal hela dygn, före eller efter födelsen, "
+          f"och om planeten blir retrograd eller direkt.")
+    rulers = ", ".join(f"{s} {r}" for s, r in zip(rules.SIGNS, rules.RULERS))
+    exalted = ", ".join(f"{p} {rules.SIGNS[s]}" for p, s in rules.EXALTATIONS.items())
+    without = [p for p in rules.PLANETS if p not in rules.EXALTATIONS]
+    r6 = (f"R6 Värdighet: {rules.DOMICILE} enligt moderna härskare ({rulers}), "
+          f"{rules.DETRIMENT} i motsatt tecken; {rules.EXALTATION} enligt traditionen "
+          f"({exalted}), {rules.FALL} i motsatt tecken; {join(without)} har ingen "
+          f"{rules.EXALTATION}.")
+    elements = "; ".join(f"{e}: {join([s for i, s in enumerate(rules.SIGNS) if element_of(i) == e])}"
+                         for e in rules.ELEMENTS)
+    modalities = "; ".join(f"{m}: {join([s for i, s in enumerate(rules.SIGNS) if modality_of(i) == m])}"
+                           for m in rules.MODALITIES)
+    polarity = "; ".join(f"{join([e for e in rules.ELEMENTS if rules.POLARITY[e] == p])} {p}"
+                         for p in dict.fromkeys(rules.POLARITY.values()))
+    halves = "; ".join(f"{n} hus {', '.join(map(str, hs))}" for n, hs in rules.HEMISPHERES)
+    r7 = (f"R7 Element, modalitet och polaritet för {planets} utan viktning; ASC och MC "
+          f"redovisas separat. Element ({elements}). Modalitet ({modalities}). "
+          f"Polaritet: {polarity}. Hemisfärer efter hus: {halves}.")
+    r8 = ("R8 Härskare enligt tabellen i R6: per hus efter kuspens tecken, och för varje "
+          "inneslutet tecken (ett tecken utan kusp). Härskarkedjor fram till slutdispositor "
+          "(planet i eget tecken) eller sluten krets; alla ändpunkter redovisas. Ömsesidig "
+          "reception: två planeter i varandras tecken.")
+    r9 = (f"R9 ASC/MC-mittpunkten (den kortare bågen): konjunktion högst "
+          f"{arcmin_text(rules.MIDPOINT_ARCMIN)} med faktorerna utom ASC och MC.")
+    r10 = f"R10 Inte med i version {rules.RULES_VERSION}: {join(rules.NOT_INCLUDED)}."
+    day = rules.DAY_HOUSES
+    r11 = (f"R11 Sekt: dagfödd om Solen står i hus {day[0]}–{day[-1]}. Dag: "
+           f"{join(rules.DAY_PLANETS)}; natt: {join(rules.NIGHT_PLANETS)}; Merkurius hör till "
+           f"dagen om (Solen − Merkurius) mod 360 < {rules.MERCURY_DAY_BELOW}, annars till natten.")
+    r12 = "R12 Glädje: " + ", ".join(f"{p} hus {h}" for p, h in rules.JOYS.items()) + "."
+    r13 = "R13 Husens typ: " + "; ".join(f"{n} {', '.join(map(str, hs))}" for n, hs in rules.HOUSE_TYPES) + "."
+    r14 = ("R14 Aspekt över teckengräns flaggas när teckenavståndet inte är "
+           + ", ".join(f"{a[k]} {v}" for k, v in rules.SIGN_DISTANCE.items())
+           + "; gäller alla aspekter och kontakter i faktaarket.")
+    r15 = (f"R15 Sydnoden = Nordnoden + {rules.SOUTH_NODE_OFFSET}°; en opposition mot "
+           f"Nordnoden skrivs också som konjunktion med Sydnoden.")
+    return [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15]
+
+
+# --- the document -------------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Header:
+    alias: str
+    local: str          # '1970-01-01 00:00 CET (UTC+1)'
+    utc: str            # '1969-12-31 23:00 UTC'
+    place: str
+    coordinates: str
+    timezone: str
+    app: str            # 'AstroNatal 0.1.0'
+
+    @classmethod
+    def from_summary(cls, alias: str, summary: Dict[str, object], app: str) -> "Header":
+        return cls(alias, f"{summary['local']} {summary['abbreviation']} ({summary['offset']})",
+                   str(summary["utc"]), str(summary["place"]), str(summary["coordinates"]),
+                   str(summary["timezone"]), app)
+
+
+HOUSE_SYSTEM_NOTE = "Placidus är odefinierat på den här latituden"
+# Points that follow the houses and turn about once a day: no speed is shown.
+HOUSE_POINTS = (rules.FORTUNE, rules.VERTEX) + rules.AXES
+
+
+@dataclass(frozen=True)
+class _Sky:
+    lons: Dict[str, float]
+    speeds: Dict[str, float]
+    houses: Dict[str, int]
+    cusps: Tuple[float, ...]
+    stations: Dict[str, Station]
+
+
+def _sky(c: Chart) -> _Sky:
+    lons, speeds, houses = {}, {}, {}
+    for p in list(c.rows) + list(c.angles.values()):
+        name = rules.CHART_NAMES.get(p.name)
+        if name is None:
+            continue
+        lons[name], speeds[name], houses[name] = p.lon, p.speed, p.house
+    south = normalize(lons[rules.NORTH_NODE] + rules.SOUTH_NODE_OFFSET)
+    lons[rules.SOUTH_NODE], speeds[rules.SOUTH_NODE] = south, speeds[rules.NORTH_NODE]
+    houses[rules.SOUTH_NODE] = house_of(south, c.cusps)
+    stations = {rules.CHART_NAMES[k]: v for k, v in c.stations.items()}
+    return _Sky(lons, speeds, houses, tuple(c.cusps), stations)
+
+
+def _label(text: str, label: str) -> str:
+    return f"{text} ({label})"
+
+
+def _r14(crosses: bool) -> str:
+    return "; över teckengräns (R14)" if crosses else ""
+
+
+def _aspect_lines(rows, own_names, sky: _Sky) -> List[str]:
+    """The aspects of a block's points, from the aspect computation."""
+    found = []
+    for r in rows:
+        a, b = rules.CHART_NAMES[r.a], rules.CHART_NAMES[r.b]
+        if a in own_names:
+            own, other = a, b
+        elif b in own_names:
+            own, other = b, a
+        else:
+            continue
+        angle = r.aspect.angle
+        motion = rules.APPLYING if r.applying else rules.SEPARATING
+        text = (f"{own} {rules.ASPECT_NAMES[angle]} {other}, orb {arc(r.orb)}, {motion} (beräknat)"
+                + _r14(crosses_sign(sky.lons[own], sky.lons[other], angle)))
+        if angle == rules.OPPOSITION and rules.NORTH_NODE in (own, other):
+            first = rules.SOUTH_NODE if own == rules.NORTH_NODE else own
+            second = rules.SOUTH_NODE if other == rules.NORTH_NODE else other
+            text += f"; alltså {first} {rules.ASPECT_NAMES[rules.CONJUNCTION]} {second} (R15)"
+        found.append(((written_minutes(r.orb), order(other), order(own)), text))
+    return [t for _, t in sorted(found, key=lambda f: f[0])]
+
+
+def _contact_text(c: Contact, own_first: bool) -> str:
+    asteroid = f"{md(c.asteroid)} (MPC {c.number})"
+    left, right = (c.target, asteroid) if own_first else (asteroid, c.target)
+    return (f"{left} {rules.ASPECT_NAMES[c.angle]} {right}, orb {arc(c.orb)} (R2)"
+            + _r14(c.crosses))
+
+
+def _list(title: str, items: List[str], label: str, none: str = "inga") -> List[str]:
+    if not items:
+        return [f"- {title}: {none} ({label})"]
+    return [f"- {title} ({label}):"] + [f"  - {item}" for item in items]
+
+
+def _structure(sky: _Sky, day: bool) -> List[str]:
+    planet_signs = {p: sign_index(sky.lons[p]) for p in rules.PLANETS}
+    planet_houses = {p: sky.houses[p] for p in rules.PLANETS}
+    out = ["## 3. Horoskopets struktur", "", "### Figurer", ""]
+    found = figures(sky.lons)
+    if not found:
+        out.append("- Figurer: inga (R1)")
+    for f in found:
+        legs = "; ".join(
+            f"{l.a.name} {rules.ASPECT_NAMES[l.angle]} {l.b.name} {arc(l.orb)}"
+            + (f" (mätt {l.pair[0]}–{l.pair[1]})" if len(l.a.members) + len(l.b.members) > 2 else "")
+            + (" över teckengräns (R14)" if l.crosses else "")
+            for l in f.legs)
+        apex = ""
+        if f.apex is not None:
+            apex = f"; {'spets' if f.kind == rules.T_SQUARE else 'oppositionspunkt' if f.kind == rules.KITE else 'sextilpunkt'} {f.apex.name}"
+        kind = f.kind[0].upper() + f.kind[1:]
+        out.append(f"- {kind}: {', '.join(g.name for g in f.groups)}{apex}; ben: {legs}; "
+                   f"vidaste ben {arc(f.widest)} (R1)")
+    by_sign, by_house = stelliums(planet_signs, planet_houses)
+    out += ["", "### Stellium", ""]
+    out.append(f"- Stellium i tecken: "
+               + ("; ".join(f"{rules.SIGNS[s]}: {join(ps)}" for s, ps in by_sign) or "inga") + " (R1)")
+    out.append(f"- Stellium i hus: "
+               + ("; ".join(f"hus {h}: {join(ps)}" for h, ps in by_house) or "inga") + " (R1)")
+    out += ["", "### Härskare", ""]
+    for end, reached in endpoints(planet_signs):
+        out.append(f"- Ändpunkt: {endpoint_text(end)}; nås från {join(reached)} (R8)")
+    mutual = mutual_receptions(planet_signs)
+    out.append("- Ömsesidig reception: "
+               + ("; ".join(f"{a} och {b}" for a, b in mutual) or "ingen") + " (R8)")
+    inside = intercepted(sky.cusps)
+    out.append("- Inneslutna tecken: "
+               + ("; ".join(f"{rules.SIGNS[s]} i hus {h} (härskare {rules.RULERS[s]})"
+                            for s, h in inside) or "inga") + " (R8)")
+    out += ["", "### Element, modalitet och polaritet", ""]
+    b = balance(planet_signs)
+    for title, groups in (("Element", b.elements), ("Modalitet", b.modalities),
+                          ("Polaritet", b.polarities)):
+        parts = [f"{k} {len(v)}" + (f" ({join(v)})" if v else "") for k, v in groups.items()]
+        out.append(f"- {title}: {'; '.join(parts)} (R7)")
+    for axis in (rules.ASC, rules.MC):
+        s = sign_index(sky.lons[axis])
+        out.append(f"- {axis} i {rules.SIGNS[s]}: {element_of(s)}, {modality_of(s)}, "
+                   f"{polarity_of(s)} (R7)")
+    out += ["", "### Hemisfärer", ""]
+    for name, ps in hemispheres(planet_houses):
+        hs = dict(rules.HEMISPHERES)[name]
+        out.append(f"- {name.capitalize()} (hus {hs[0]}–{hs[-1]}): {len(ps)}"
+                   + (f" ({join(ps)})" if ps else "") + " (R7)")
+    out += ["", "### Sekt", ""]
+    out.append(f"- {'Dagfödd' if day else 'Nattfödd'}: Solen i hus {sky.houses['Solen']} (R11)")
+    out += ["", "### ASC/MC-mittpunkten", ""]
+    mid = asc_mc_midpoint(sky.lons[rules.ASC], sky.lons[rules.MC])
+    out.append(f"- Mittpunkt: {position(mid)} (R9)")
+    contacts = [f"{n} konjunktion mittpunkten, orb {arc(o)} (R9)" + _r14(x)
+                for n, o, x in midpoint_contacts(mid, sky.lons)]
+    out += _list("Konjunktioner", contacts, "R9")
+    return out
+
+
+def _block(name: str, sky: _Sky, day: bool, aspect_rows, contacts: List[Contact]) -> List[str]:
+    lon = sky.lons[name]
+    planet = name in rules.PLANETS
+    axis = name in (rules.ASC, rules.MC)
+    out = [f"### {name}", ""]
+    if axis:
+        out.append(f"- Position: {position(lon)} (beräknat)")
+    else:
+        out.append(f"- Position: {position(lon)}, hus {sky.houses[name]} (beräknat)")
+    for companion in rules.COMPANIONS.get(name, ()):
+        where = position(sky.lons[companion])
+        if companion == rules.SOUTH_NODE:
+            out.append(f"- {companion}: {where}, hus {sky.houses[companion]} (R15)")
+        else:
+            out.append(f"- {companion}: {where} (beräknat)")
+    if planet or name in (rules.NORTH_NODE, rules.LILITH, rules.CHIRON):
+        speed = sky.speeds[name]
+        out.append(f"- Rörelse: {'retrograd' if speed < 0 else 'direkt'}, "
+                   f"{format_angle(speed, seconds=True)} per dygn (beräknat)")
+    ratio = speed_ratio(name, sky.speeds[name])
+    if ratio is not None:
+        cls = speed_class(ratio) or "ingen hastighetsklass"
+        out.append(f"- Hastighet: {ratio_text(ratio)} × medel ({decimal_text(rules.MEAN_SPEEDS[name])}° "
+                   f"per dygn), {cls} (R5)")
+    if name in rules.STATION_BODIES:
+        out.append(f"- Närmaste station: {station_text(sky.stations.get(name))} (R5)")
+    sign = sign_index(lon)
+    if planet:
+        out.append(f"- Värdighet: {join(dignities(name, sign)) or 'ingen'} (R6)")
+    if name in rules.CLASSICAL:
+        sect = sect_of(name, sky.lons["Solen"], sky.lons["Merkurius"])
+        chart_sect = "dag" if day else "natt"
+        state = "i sekt" if sect == chart_sect else "inte i sekt"
+        out.append(f"- Sekt: {sect}planet i ett {'dag' if day else 'natt'}fött horoskop, {state} (R11)")
+        joy = rules.JOYS[name]
+        if in_joy(name, sky.houses[name]):
+            out.append(f"- Glädje: i sin glädje (hus {joy}) (R12)")
+        else:
+            out.append(f"- Glädje: inte i sin glädje (glädjehus {joy}) (R12)")
+    if not axis:
+        h = sky.houses[name]
+        out.append(f"- Hus {h}: {house_type(h)} (R13)")
+    axes = {a: sky.lons[a] for a in rules.AXES}
+    found = boundaries(name, lon, axes, sky.cusps)
+    out.append(f"- Axel- och husgräns: {'; '.join(boundary_text(b) for b in found) or 'ingen'} (R3)")
+    if name in rules.SUN_PROXIMITY_PLANETS:
+        near = sun_proximity(name, lon, sky.lons["Solen"])
+        distance = arc(abs(difference(lon, sky.lons["Solen"])))
+        out.append(f"- Solnärhet: {near or 'ingen'}, {distance} från Solen (R4)")
+    if planet:
+        houses, signs = ruled_houses(name, sky.cusps)
+        parts = [f"hus {h} (kusp i {rules.SIGNS[sign_index(sky.cusps[h - 1])]})" for h in houses]
+        parts += [f"inneslutet {rules.SIGNS[s]} i hus {house_of(30.0 * s, sky.cusps)}" for s in signs]
+        out.append(f"- Härskar över: {'; '.join(parts) or 'inga hus'} (R8)")
+    ruler = rules.RULERS[sign]
+    if ruler == name:
+        out.append(f"- Härskare: {name} själv, i eget tecken (R8)")
+    else:
+        out.append(f"- Härskare: {ruler}, i {rules.SIGNS[sign_index(sky.lons[ruler])]} i hus "
+                   f"{sky.houses[ruler]} (R8)")
+    planet_signs = {p: sign_index(sky.lons[p]) for p in rules.PLANETS}
+    path, end = chain(name, sign, planet_signs)
+    out.append(f"- Härskarkedja: {' → '.join(path)}; ändpunkt {endpoint_text(end)} (R8)")
+    own = (name,) + rules.COMPANIONS.get(name, ())
+    out += _list("Aspekter", _aspect_lines(aspect_rows, own, sky), "beräknat")
+    if name != rules.VERTEX:
+        mine = [c for c in contacts if c.target in own]
+        out += _list("Asteroidkontakter", [_contact_text(c, True) for c in mine], "R2")
+    return out
+
+
+def _appendix(sky: _Sky, asteroid_rows: Sequence[AsteroidRow]) -> List[str]:
+    out = ["## 6. Bilaga", "", "### Positioner (beräknat)", "",
+           "| Punkt | Position | Longitud | Hus | Fart per dygn |", "|---|---|---|---|---|"]
+    for name in rules.POINT_ORDER:
+        house = "–" if name in rules.AXES else str(sky.houses[name])
+        speed = ("–" if name in HOUSE_POINTS
+                 else format_angle(sky.speeds[name], seconds=True))
+        out.append(f"| {name} | {position(sky.lons[name])} | {arc(sky.lons[name])} | {house} | "
+                   f"{speed} |")
+    out += ["", "### Huskuspar (beräknat)", "", "| Hus | Position | Longitud |", "|---|---|---|"]
+    for h, cusp in enumerate(sky.cusps, 1):
+        out.append(f"| {h} | {position(cusp)} | {arc(cusp)} |")
+    out += ["", f"### Asteroider, {len(asteroid_rows)} rader (beräknat)", "",
+            "| Nr | Grupp | Namn | MPC | Position | Hus | R | Status |",
+            "|---|---|---|---|---|---|---|---|"]
+    for r in asteroid_rows:
+        e = r.entry
+        number = str(e.number) if e.number is not None else "–"
+        if r.status == ASTEROID_OK:
+            cells = (position(r.lon), str(r.house), "R" if r.retrograde else "")
+        else:
+            cells = ("–", "–", "")
+        status = rules.STATUS_NAMES.get(r.status, r.status)
+        out.append(f"| {e.order} | {md(e.group_name)} | {md(e.name)} | {number} | "
+                   f"{' | '.join(cells)} | {status} |")
+    return out
+
+
+def render(c: Chart, asteroid_rows: Sequence[AsteroidRow], header: Header) -> str:
+    """The whole fact sheet as Markdown (UTF-8 text, LF line ends)."""
+    sky = _sky(c)
+    day = is_day(sky.houses["Solen"])
+    system = c.house_system + (f" ({HOUSE_SYSTEM_NOTE}; Porphyry används)"
+                               if c.house_system == PORPHYRY else "")
+    title = f"# Faktaark: {md(header.alias)}" if header.alias else "# Faktaark"
+    out = [title, "", "## 1. Huvud", ""]
+    out += [f"- Alias: {md(header.alias) or '–'}", f"- Lokal tid: {md(header.local)}",
+            f"- UTC: {md(header.utc)}", f"- Ort: {md(header.place)}",
+            f"- Koordinater: {md(header.coordinates)}", f"- Tidszon: {md(header.timezone)}",
+            f"- Hussystem: {system}", f"- Regelversion: {rules.RULES_VERSION}",
+            f"- App: {md(header.app)}", ""]
+    out += ["## 2. Regler", ""] + [f"- {line}" for line in rules_lines()] + [""]
+    out += _structure(sky, day) + [""]
+    found = natal_aspects.compute(c)
+    aspect_rows = found.planet + found.other
+    targets = {n: sky.lons[n] for n in rules.POINT_ORDER}
+    contacts = asteroid_contacts(targets, asteroid_inputs(asteroid_rows))
+    out += ["## 4. Faktorer", ""]
+    for name in rules.FACTORS:
+        out += _block(name, sky, day, aspect_rows, contacts) + [""]
+    out += ["## 5. Asteroidkontakter", ""]
+    if not asteroid_rows:
+        out += ["- Asteroidlistan saknas; inga kontakter prövade (R2)", ""]
+    else:
+        conj = [c_ for c_ in contacts if c_.angle == rules.CONJUNCTION]
+        rest = [c_ for c_ in contacts if c_.angle != rules.CONJUNCTION]
+        out += _list("Konjunktioner", [_contact_text(c_, False) for c_ in conj], "R2") + [""]
+        out += _list("Övriga aspekter", [_contact_text(c_, False) for c_ in rest], "R2") + [""]
+    out += _appendix(sky, asteroid_rows)
+    return "\n".join(out) + "\n"

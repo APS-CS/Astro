@@ -74,6 +74,7 @@
       <button type="button" role="tab" id="tab-houses" aria-controls="panel-houses" data-text="tabHouses"></button>
       <button type="button" role="tab" id="tab-aspects" aria-controls="panel-aspects" data-text="tabAspects"></button>
       <button type="button" role="tab" id="tab-asteroids" aria-controls="panel-asteroids" data-text="tabAsteroids"></button>
+      <button type="button" role="tab" id="tab-factsheet" aria-controls="panel-factsheet" data-text="tabFactsheet"></button>
       <button type="button" role="tab" id="tab-export" aria-controls="panel-export" data-text="tabExport"></button>
     </div>
     <div class="panel" role="tabpanel" id="panel-positions" aria-labelledby="tab-positions">
@@ -95,11 +96,20 @@
       <p class="hint" data-text="asteroidsIntro"></p>
       <div id="asteroid-groups"></div>
     </div>
+    <div class="panel" role="tabpanel" id="panel-factsheet" aria-labelledby="tab-factsheet" hidden>
+      <p class="hint" data-text="factsheetIntro"></p>
+      <div class="buttons">
+        <button type="button" id="copy-factsheet" class="secondary" data-text="copyText"></button>
+      </div>
+      <p id="factsheet-status" class="hint" role="status"></p>
+      <pre id="factsheet-text" class="factsheet" tabindex="0"></pre>
+    </div>
     <div class="panel" role="tabpanel" id="panel-export" aria-labelledby="tab-export" hidden>
       <p data-text="exportIntro"></p>
       <div class="buttons">
         <button type="button" id="download-html" data-text="downloadHtml"></button>
         <button type="button" id="download-text" data-text="downloadText"></button>
+        <button type="button" id="download-markdown" data-text="downloadMarkdown"></button>
         <button type="button" id="copy-text" class="secondary" data-text="copyText"></button>
       </div>
       <p id="export-status" class="hint" role="status"></p>

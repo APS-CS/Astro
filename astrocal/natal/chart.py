@@ -7,12 +7,13 @@ Porphyry inside the polar circles where Placidus is undefined.
 from __future__ import annotations
 
 import datetime as _dt
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Dict, Tuple
 
 from ..core import ephemeris as eph
 from ..core.angles import difference, format_angle, normalize, sign_and_degree
 from ..core.timeutil import datetime_to_jd
+from . import stations as _stations
 
 PLACIDUS, PORPHYRY = "Placidus", "Porphyry"
 POLAR_NOTE = "Placidus is undefined at this latitude; Porphyry used."
@@ -75,6 +76,8 @@ class Chart:
     angles: Dict[str, Point]      # ASC, MC, DSC, IC
     day: bool                     # Sun in houses 7-12
     moon_phase: float             # (Moon - Sun) mod 360
+    # The nearest station of Mercury-Pluto and Chiron (fact sheet R5), by name.
+    stations: Dict[str, _stations.Station] = field(default_factory=dict)
 
     @property
     def note(self) -> str:
@@ -148,6 +151,7 @@ def compute(utc: _dt.datetime, lat: float, lon: float) -> Chart:
         now = _moving_points(jd, lat, lon, day)
         before = _moving_points(jd - MINUTE, lat, lon, day)
         after = _moving_points(jd + MINUTE, lat, lon, day)
+        stations = _stations.compute(jd)
     speeds = {k: difference(after[k], before[k]) / (2 * MINUTE) for k in now}
 
     def point(name, lon_, speed):
@@ -158,4 +162,4 @@ def compute(utc: _dt.datetime, lat: float, lon: float) -> Chart:
     rows.append(point("Vertex", now["Vertex"], speeds["Vertex"]))
     angles = {k: point(k, now[k], speeds[k]) for k in ("ASC", "MC", "DSC", "IC")}
     return Chart(jd, lat, lon, system, cusps, tuple(rows), angles, day,
-                 normalize(moon - sun))
+                 normalize(moon - sun), stations)

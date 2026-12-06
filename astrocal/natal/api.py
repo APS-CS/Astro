@@ -14,7 +14,7 @@ from typing import Dict, List, Optional, Sequence
 
 from ..core import timezones
 from ..core.angles import format_angle, sign_and_degree, truncate_dms
-from . import aspects, asteroids, chart, export
+from . import APP_NAME, aspects, asteroids, chart, export, factsheet
 from .places import Places
 
 FIRST_DATE, LAST_DATE = _dt.date(1900, 1, 1), _dt.date(2099, 12, 31)
@@ -204,11 +204,16 @@ def compute(body: dict, places: Places, provenance: Provenance,
                        "pyswisseph_version": provenance.pyswisseph_version},
     }
     today = today or _dt.date.today()
+    header = factsheet.Header.from_summary(alias, result["summary"],
+                                           f"{APP_NAME} {provenance.app_version}")
     result["export"] = {
         "html": export.render_html(result, provenance),
         "text": export.render_text(c, alias, asteroid_rows if asteroid_list else None),
         "html_name": export.filename(alias, today, "html"),
         "text_name": export.filename(alias, today, "txt"),
+        # The fact sheet (docs/natal-faktaark.md): shown in its tab and downloaded as is.
+        "markdown": factsheet.render(c, asteroid_rows, header),
+        "markdown_name": export.filename(alias, today, "md"),
     }
     return result
 

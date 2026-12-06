@@ -31,9 +31,13 @@ Using
 - On a night when the clocks were turned back, a time can occur twice.
   AstroNatal then asks which one you mean.
 - Check the summary and click Confirm.
-- The result has tabs: Positions, Houses, Aspects, Asteroids and Export.
-  On the Export tab you can download the result as a web page or as text,
-  or copy the text.
+- The result has tabs: Positions, Houses, Aspects, Asteroids, Faktaark
+  and Export. On the Export tab you can download the result as a web page,
+  as text or as the fact sheet ("Faktaark (Markdown)", a .md file), or
+  copy the text.
+- Faktaark: a fact sheet in Swedish that applies fixed rules (R1-R15) to
+  the chart and writes out every conclusion, factor by factor. The button
+  on the tab copies it.
 - Aspects: the angles between planets and points, with the orb (how far
   from exact) and whether the aspect is getting closer (Applying) or
   further apart (Separating).
