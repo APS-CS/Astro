@@ -45,6 +45,8 @@ def _start(args) -> int:
     report = selftest.run(args.data)
     for rel in report.missing_optional:
         say(f"Note: asteroid file missing: {rel}")
+    for note in report.notes:
+        say(f"Note: {note}")
     if not report.ok:
         say(f"{APP_NAME} cannot start, because a self-test failed:")
         for problem in report.problems:
@@ -61,7 +63,7 @@ def _start(args) -> int:
     try:
         srv = server.create(index, provenance,
                             {"APP_VERSION": APP_VERSION, "PYSWISSEPH_VERSION": provenance.pyswisseph_version},
-                            log=say)
+                            log=say, asteroid_list=report.asteroid_list)
     except OSError as exc:
         say(f"{APP_NAME} cannot start: the local server could not be opened ({exc.strerror or exc}).")
         return 1

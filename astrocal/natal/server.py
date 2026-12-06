@@ -115,10 +115,11 @@ class AppServer(ThreadingHTTPServer):
         self.server_port = self.server_address[1]
 
     def __init__(self, places, provenance: api.Provenance, static: Dict[str, bytes],
-                 log: Callable[[str], None] = print):
+                 log: Callable[[str], None] = print, asteroid_list=()):
         super().__init__((HOST, 0), Handler)
         self.places = places
         self.provenance = provenance
+        self.asteroid_list = tuple(asteroid_list)
         self.static = static
         self.log = log
         self.key = secrets.token_urlsafe(32)
@@ -399,7 +400,8 @@ class Handler(BaseHTTPRequestHandler):
             if rest == "api/resolve":
                 result = api.resolve(body, self.server.places)
             else:
-                result = api.compute(body, self.server.places, self.server.provenance)
+                result = api.compute(body, self.server.places, self.server.provenance,
+                                     asteroid_list=self.server.asteroid_list)
         except api.InputError as exc:
             self._json(400, {"status": "error", "message": str(exc)})
             return
@@ -425,5 +427,5 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def create(places, provenance: api.Provenance, replacements: Dict[str, str],
-           log: Callable[[str], None] = print) -> AppServer:
-    return AppServer(places, provenance, load_static(replacements), log)
+           log: Callable[[str], None] = print, asteroid_list=()) -> AppServer:
+    return AppServer(places, provenance, load_static(replacements), log, asteroid_list)

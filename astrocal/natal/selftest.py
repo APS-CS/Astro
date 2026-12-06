@@ -13,14 +13,14 @@ import os
 import sys
 import time
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from ..core import ephemeris as eph
 from ..core import timezones
 from ..core.angles import format_angle, sign_and_degree
 from ..core.datafiles import DataFileError, files_under, parse_checksums, read_file, sha256_of
 from ..core.text import console_safe
-from . import chart
+from . import aspects, asteroids, chart
 
 CHECKSUM_LIST = "checksums.sha256"
 EPHEMERIS_FOLDER = "ephe"
@@ -79,12 +79,30 @@ REFERENCE_MOON_PHASE = "270°03′"
 # Speeds in arcseconds per day (truncated values), allowed to differ by 2″.
 REFERENCE_SPEEDS = {"Sun": 3669, "Moon": 45117, "Mercury": 2045, "Chiron": 58, "Saturn": -19}
 SPEED_TOLERANCE = 2.0
+# Aspects of the reference chart in astro-seek's export (steps 2-3, section
+# 1.9): a light's orb, an orb of 0°00′ that applies, and a point's aspect to
+# an axis; and how many there are.
+REFERENCE_ASPECTS = (
+    "Sun Square Moon (Orb: 0°03’, Separating)",
+    "MC Trine Mars (Orb: 0°00’, Applying)",
+    "Chiron Square Sun (Orb: 7°35’, Separating)",
+    "Fortune Square Ascendant (Orb: 0°03’, Separating)",
+)
+REFERENCE_ASPECT_COUNT = 64
+# The asteroids in seas_18.se1, which every installation has (section 2.6).
+REFERENCE_ASTEROIDS = {
+    "Ceres": "Ceres,Aquarius,21°06’", "Pallas": "Pallas,Capricorn,28°03’",
+    "Juno": "Juno,Aquarius,4°39’", "Vesta": "Vesta,Leo,26°07’,R",
+    "Pholus": "Pholus,Aquarius,26°02’",
+}
 
 
 @dataclass
 class Report:
     problems: List[str] = field(default_factory=list)
     missing_optional: List[str] = field(default_factory=list)  # asteroid files
+    notes: List[str] = field(default_factory=list)             # shown at start, not fatal
+    asteroid_list: Tuple[asteroids.Entry, ...] = ()
     checksums: Dict[str, str] = field(default_factory=dict)
     checksum_list_sha256: str = ""
 
@@ -176,6 +194,12 @@ def check_reference_chart() -> List[str]:
             expect(f"{name} retrograde", p.retrograde, retro)
     for name, (sign, degree) in REFERENCE_ANGLES.items():
         expect(name, " ".join(sign_and_degree(c.angles[name].lon)), f"{sign} {degree}")
+    found = aspects.compute(c)
+    lines = [r.line() for r in found.planet + found.other]
+    expect("number of aspects", len(lines), REFERENCE_ASPECT_COUNT)
+    for line in REFERENCE_ASPECTS:
+        if line not in lines:
+            problems.append(f"reference chart: aspect missing: {line}")
     for number, (cusp, wanted) in enumerate(zip(c.cusps, REFERENCE_CUSPS), 1):
         expect(f"house {number} cusp", " ".join(sign_and_degree(cusp)), " ".join(wanted))
     expect("moon phase", format_angle(c.moon_phase), REFERENCE_MOON_PHASE)
@@ -185,6 +209,27 @@ def check_reference_chart() -> List[str]:
             problems.append(f"reference chart: {name} speed is {got:.1f}″/day, "
                             f"expected {arcsec}″ ± {SPEED_TOLERANCE:g}″")
     return problems
+
+
+def check_reference_asteroids(entries: Sequence[asteroids.Entry],
+                              pinned) -> Tuple[List[str], List[str]]:
+    """(problems, notes) for the asteroids of the reference chart. The seas_18
+    asteroids must match; an asteroid file that is present but is not the
+    file read, or does not cover 1900-2099, is a note: its rows say so too."""
+    c = chart.compute(REFERENCE_UTC, REFERENCE_LAT, REFERENCE_LON)
+    rows = asteroids.compute(entries, c.jd, c.cusps, pinned)
+    problems, notes = [], []
+    got = {r.entry.name: r.csv_line() for r in rows if r.entry.source == asteroids.SEAS_18}
+    for name, wanted in REFERENCE_ASTEROIDS.items():
+        if got.get(name) != wanted:
+            problems.append(f"reference chart: asteroid {got.get(name, name)}, expected {wanted}")
+    reported = set()
+    for r in rows:
+        if r.entry.source == asteroids.FILE and r.status not in (asteroids.OK, asteroids.MISSING) \
+                and r.entry.path not in reported:
+            reported.add(r.entry.path)
+            notes.append(f"asteroid file {r.entry.path}: {r.text}")
+    return problems, notes
 
 
 def run(data: str) -> Report:
@@ -200,9 +245,17 @@ def run(data: str) -> Report:
                             {rel[len(prefix):]: digest for rel, digest in report.checksums.items()
                              if rel.startswith(prefix)})
     eph.set_ephemeris_dir(os.path.join(data, EPHEMERIS_FOLDER))
+    try:
+        report.asteroid_list = asteroids.load(data, report.checksums)
+    except DataFileError as exc:
+        report.problems.append(f"asteroid list: {exc}")
     report.problems += check_utc_offsets()
     try:
         report.problems += check_reference_chart()
+        if report.asteroid_list:
+            problems, notes = check_reference_asteroids(report.asteroid_list, report.checksums)
+            report.problems += problems
+            report.notes += notes
     except (eph.EphemerisError, eph.SwissEphError) as exc:
         report.problems.append(f"reference chart: {exc}")
     return report
@@ -216,6 +269,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     report = run(args.data)
     for rel in report.missing_optional:
         print(console_safe(f"note: asteroid file missing: {rel}"))
+    for note in report.notes:
+        print(console_safe(f"note: {note}"))
     if not report.ok:
         print("Self-test failed:")
         for problem in report.problems:

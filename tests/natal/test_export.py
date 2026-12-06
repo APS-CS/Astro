@@ -52,8 +52,10 @@ class AstroSeekTextTest(unittest.TestCase):
         eph.set_ephemeris_dir(PACKAGE_DIR)
 
     def test_matches_astroseek_line_for_line(self):
-        """Every line of astro-seek's positions, houses and speeds appears in
-        our text in the same order; we add only the true node and Lilith."""
+        """Every line of astro-seek's positions, houses, aspects and speeds
+        appears in our text in the same order; we add only the true node and
+        Lilith. (The aspects are also compared by the rule of section 1.8 in
+        test_aspects; here the reference chart has no boundary case.)"""
         ours = export.render_text(self.chart, "").split("\r\n")
         with open(FIXTURE, encoding="utf-8") as fh:
             theirs = fh.read().splitlines()
@@ -65,7 +67,9 @@ class AstroSeekTextTest(unittest.TestCase):
             elif line and current is not None:
                 current.append(line)
         expected = (["Planet positions:"] + sections["Planet positions:"] + ["", "House positions:"]
-                    + sections["House positions:"] + ["", "Planet speed:"]
+                    + sections["House positions:"] + ["", "Planet aspects:"]
+                    + sections["Planet aspects:"] + ["", "Other aspects:"] + sections["Other aspects:"]
+                    + ["", "Planet speed:"]
                     + [line.split(" (")[0] for line in sections["Planet speed:"]])  # no classification
         added = [line for line in ours if "(True)" in line]
         self.assertEqual([line for line in ours if "(True)" not in line and line], [e for e in expected if e])
@@ -95,6 +99,13 @@ class HtmlTest(unittest.TestCase):
         "houses": [{"house": 1, "sign": "Libra", "degree": "8°20′", "angle": "ASC"}],
         "moon_phase": {"angle": "270°03′", "name": "Last Quarter"},
         "notes": ["note"],
+        "aspects": {"planet": [{"a": "Sun", "aspect": "Square", "b": "Moon", "orb": "0°03′",
+                                "applying": False}], "other": []},
+        "asteroids": [{"group": 1, "name": "Group <1>", "rows": [
+            {"name": "Ceres", "sign": "Aquarius", "degree": "21°06′", "retrograde": True, "house": 4,
+             "status": "ok", "status_text": ""},
+            {"name": "Eros<i>", "sign": None, "degree": None, "retrograde": None, "house": None,
+             "status": "file missing", "status_text": "file missing"}]}],
     }
     PROVENANCE = api.Provenance("0.1.0", "2.10.3.2", {"ephe/seas_18.se1": "a" * 64,
                                                       "zoneinfo/Europe/Oslo": "b" * 64}, "c" * 64)
@@ -104,6 +115,15 @@ class HtmlTest(unittest.TestCase):
         self.assertNotIn("<script", page)
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", page)
         self.assertIn("A &lt;b&gt;&amp;&lt;/b&gt; place", page)
+
+    def test_aspects_and_asteroids(self):
+        page = export.render_html(self.RESULT, self.PROVENANCE)
+        self.assertIn("<h2>Aspects</h2><h3>Planet aspects</h3>", page.replace("\n", ""))
+        self.assertIn("<td>Sun</td><td>Square</td><td>Moon</td><td>0°03′</td><td>Separating</td>", page)
+        self.assertIn("<h3>Other aspects</h3>\n<p>None.</p>", page)
+        self.assertIn("<h3>Group &lt;1&gt;</h3>", page)
+        self.assertIn("<td>Ceres</td><td>Aquarius</td><td>21°06′</td><td>R</td><td>4</td>", page)
+        self.assertIn("<td>Eros&lt;i&gt;</td><td>file missing</td>", page)
 
     def test_standalone_and_without_script(self):
         page = export.render_html(self.RESULT, self.PROVENANCE)

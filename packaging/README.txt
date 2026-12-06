@@ -1,8 +1,9 @@
 AstroNatal
 ==========
 
-AstroNatal shows the positions of the planets, the houses and the main
-points for a moment and place of birth. Everything is computed on this
+AstroNatal shows the positions of the planets, the houses, the main
+points, the aspects and a list of asteroids for a moment and place of
+birth. Everything is computed on this
 computer. Nothing is sent anywhere, and nothing you enter is saved unless
 you download it yourself.
 
@@ -30,8 +31,16 @@ Using
 - On a night when the clocks were turned back, a time can occur twice.
   AstroNatal then asks which one you mean.
 - Check the summary and click Confirm.
-- The result has tabs. On the Export tab you can download the result as
-  a web page or as text, or copy the text.
+- The result has tabs: Positions, Houses, Aspects, Asteroids and Export.
+  On the Export tab you can download the result as a web page or as text,
+  or copy the text.
+- Aspects: the angles between planets and points, with the orb (how far
+  from exact) and whether the aspect is getting closer (Applying) or
+  further apart (Separating).
+- Asteroids: 196 rows in 14 groups. A row without a position says why:
+  "file missing" means that the asteroid's file is not in the data
+  folder; "not computed" means that there is no known asteroid for that
+  name.
 - "New chart" starts over. "Quit" stops AstroNatal.
 
 
@@ -60,6 +69,9 @@ connects to the internet, this does not put you at risk in normal use.
 If something goes wrong
 -----------------------
 
+If the black window shows a line starting with "Note:", AstroNatal still
+works; the note says which asteroid file is missing or could not be used.
+
 If the black window says "AstroNatal could not start", the reason is shown
 above that line. Do not change the files in the data folder; if they have
 been changed, unpack the original folder again.
@@ -68,10 +80,11 @@ been changed, unpack the original folder again.
 Sources and licences
 --------------------
 
-- Positions: Swiss Ephemeris by Astrodienst AG, via pyswisseph. Licensed
-  under the GNU Affero General Public License, version 3
-  (LICENSES\AGPL-3.0.txt). The complete source code of AstroNatal is in
-  the folder app, readable as it is.
+- Positions: Swiss Ephemeris by Astrodienst AG, via pyswisseph,
+  including the asteroid files in data\ephe. Licensed under the GNU
+  Affero General Public License, version 3 (LICENSES\AGPL-3.0.txt). The
+  complete source code of AstroNatal is in the folder app, readable as
+  it is.
 - Place data: GeoNames (www.geonames.org), licensed under Creative Commons
   Attribution 4.0 (LICENSES\GeoNames-CC-BY-4.0.txt).
 - Time zones: the IANA time zone database, public domain, as packaged by

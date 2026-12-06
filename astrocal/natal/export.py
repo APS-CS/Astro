@@ -1,4 +1,5 @@
-"""Downloads (natal specification, section 14), rendered here in Python.
+"""Downloads (natal specification, section 14; aspects and asteroids:
+specification steps 2-3, sections 1.5, 1.6 and 2.5), rendered here in Python.
 
 The page only wraps the finished text in a Blob; the server writes nothing.
 """
@@ -7,10 +8,12 @@ from __future__ import annotations
 import datetime as _dt
 import html
 import unicodedata
-from typing import Dict
+from typing import Dict, List, Optional
 
 from ..core.angles import format_angle, sign_and_degree
 from . import APP_NAME
+from . import aspects as natal_aspects
+from .asteroids import Row as AsteroidRow
 from .chart import Chart
 
 # --- file names (section 14.3) ----------------------------------------------
@@ -53,7 +56,20 @@ def ordinal(n: int) -> str:
     return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
 
 
-def render_text(c: Chart, alias: str) -> str:
+def render_aspects(found: natal_aspects.Aspects) -> List[str]:
+    """The two aspect sections, each after an empty line. A section without
+    aspects keeps its heading (not attested at astro-seek, decision F4)."""
+    lines = ["", "Planet aspects:"] + [r.line() for r in found.planet]
+    return lines + ["", "Other aspects:"] + [r.line() for r in found.other]
+
+
+def render_asteroids(rows: List[AsteroidRow]) -> List[str]:
+    """The asteroid section: its lines are astro-seek's CSV, so the block
+    compares byte for byte with astro-seek's export (no houses)."""
+    return ["", "Asteroids:"] + [r.csv_line() for r in rows]
+
+
+def render_text(c: Chart, alias: str, asteroid_rows: Optional[List[AsteroidRow]] = None) -> str:
     lines = [f"Alias: {alias}"] if alias else []
     lines.append("Planet positions:")
     for p in c.rows:
@@ -68,12 +84,15 @@ def render_text(c: Chart, alias: str) -> str:
     for number, cusp in enumerate(c.cusps, 1):
         sign, degree = sign_and_degree(cusp, MINUTE)
         lines.append(f"{ordinal(number)} House in {sign} {degree}")
+    lines += render_aspects(natal_aspects.compute(c))
     lines += ["", "Planet speed:"]
     for p in c.rows:
         if p.name not in NO_SPEED_LINE:
             speed = format_angle(p.speed, seconds=True, minute_mark=MINUTE,
                                  second_mark=SECOND, minus="-")
             lines.append(f"{ASTROSEEK_NAMES.get(p.name, p.name)}: {speed}")
+    if asteroid_rows is not None:
+        lines += render_asteroids(asteroid_rows)
     if c.note:
         lines += ["", c.note]
     return NEWLINE.join(lines) + NEWLINE
@@ -107,6 +126,27 @@ def _table(head, rows) -> str:
     return "".join(out)
 
 
+def _aspect_table(rows) -> str:
+    if not rows:
+        return "<p>None.</p>"
+    return _table(("Point", "Aspect", "Point", "Orb", "Motion"),
+                  [(r["a"], r["aspect"], r["b"], r["orb"], "Applying" if r["applying"] else "Separating")
+                   for r in rows])
+
+
+def _asteroid_section(groups) -> str:
+    if not groups:
+        return ""
+    parts = ["<h2>Asteroids</h2>"]
+    for g in groups:
+        parts.append(f"<h3>{_e(g['name'])}</h3>")
+        parts.append(_table(("Name", "Sign", "Degree", "R", "House"), [
+            (r["name"], r["sign"], r["degree"], "R" if r["retrograde"] else "", r["house"])
+            if r["status"] == "ok" else (r["name"], r["status_text"], "", "", "")
+            for r in g["rows"]]))
+    return "".join(parts)
+
+
 # The file is opened from disk, where no server sends headers. Its own policy
 # allows only the inline style: even if escaping ever failed, no script,
 # image or form in it could run, load or send anything.
@@ -131,6 +171,7 @@ def render_html(result: Dict[str, object], provenance) -> str:
     positions = [(r["body"], r["sign"], r["degree"], r["longitude"], r["house"],
                   "R" if r["retrograde"] else "", r["speed"]) for r in result["positions"]]
     houses = [(r["house"], r["sign"], r["degree"], r["angle"]) for r in result["houses"]]
+    found = result.get("aspects", {"planet": [], "other": []})
     phase = result["moon_phase"]
     sums = [(rel, digest) for rel, digest in sorted(provenance.checksums.items())
             if not rel.startswith("zoneinfo/")]
@@ -147,13 +188,18 @@ def render_html(result: Dict[str, object], provenance) -> str:
         _table(("Body", "Sign", "Degree", "Longitude", "House", "R", "Speed per day"), positions),
         f"<p>Moon phase: {_e(phase['angle'])} ({_e(phase['name'])})</p>",
         "<h2>Houses</h2>", _table(("House", "Sign", "Degree", "Angle"), houses),
+        "<h2>Aspects</h2>",
+        "<h3>Planet aspects</h3>", _aspect_table(found["planet"]),
+        "<h3>Other aspects</h3>", _aspect_table(found["other"]),
+        _asteroid_section(result.get("asteroids", [])),
         "<h2>Notes</h2>", "<ul>" + "".join(f"<li>{_e(n)}</li>" for n in result["notes"]) + "</ul>",
         "<h2>Provenance</h2>",
         _table(("", ""), [
             ("App", f"{APP_NAME} {provenance.app_version}"),
             ("Ephemeris", f"Swiss Ephemeris via pyswisseph {provenance.pyswisseph_version} "
-                          "(Moshier for planets, nodes and Lilith; seas_18.se1 for Chiron), "
-                          "AGPL-3.0"),
+                          "(Moshier for planets, nodes and Lilith; seas_18.se1 for Chiron, Ceres, "
+                          "Pallas, Juno, Vesta and Pholus; asteroid files in ephe/astN for the "
+                          "other asteroids), AGPL-3.0"),
             ("Places", "GeoNames, CC BY 4.0"),
             ("Time zones", f"own catalogue with pre-1970 history, {zones} files"),
             ("Checksum list", f"SHA-256 {provenance.checksum_list_sha256}"),

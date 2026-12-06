@@ -10,11 +10,11 @@ import json
 import re
 import unicodedata
 from dataclasses import dataclass
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence
 
 from ..core import timezones
 from ..core.angles import format_angle, sign_and_degree, truncate_dms
-from . import chart, export
+from . import aspects, asteroids, chart, export
 from .places import Places
 
 FIRST_DATE, LAST_DATE = _dt.date(1900, 1, 1), _dt.date(2099, 12, 31)
@@ -177,14 +177,19 @@ def resolve(body: dict, places: Places) -> Dict[str, object]:
 
 
 def compute(body: dict, places: Places, provenance: Provenance,
-            today: Optional[_dt.date] = None) -> Dict[str, object]:
-    """POST api/chart: the whole result, including both exports ready to download."""
+            today: Optional[_dt.date] = None,
+            asteroid_list: Sequence[asteroids.Entry] = ()) -> Dict[str, object]:
+    """POST api/chart: the whole result, including both exports ready to download.
+
+    asteroid_list is data/asteroids.csv as checked at start; only files in
+    the checksum list are opened."""
     _check_fields(body, CHART_FIELDS)
     alias = _alias(body.get("alias"))
     place, reading, options = _reading(body, places)
     if options:
         return {"status": "ambiguous", "options": options}
     c = chart.compute(reading.utc, place.lat, place.lon)
+    asteroid_rows = asteroids.compute(asteroid_list, c.jd, c.cusps, provenance.checksums)
     result = {
         "status": "ok",
         "alias": alias,
@@ -192,6 +197,8 @@ def compute(body: dict, places: Places, provenance: Provenance,
         "positions": [position_row(p) for p in c.rows],
         "houses": house_rows(c),
         "moon_phase": {"angle": format_angle(c.moon_phase), "name": c.phase_name},
+        "aspects": aspect_rows(aspects.compute(c)),
+        "asteroids": asteroid_groups(asteroid_rows),
         "notes": notes(c),
         "provenance": {"app_version": provenance.app_version,
                        "pyswisseph_version": provenance.pyswisseph_version},
@@ -199,7 +206,7 @@ def compute(body: dict, places: Places, provenance: Provenance,
     today = today or _dt.date.today()
     result["export"] = {
         "html": export.render_html(result, provenance),
-        "text": export.render_text(c, alias),
+        "text": export.render_text(c, alias, asteroid_rows if asteroid_list else None),
         "html_name": export.filename(alias, today, "html"),
         "text_name": export.filename(alias, today, "txt"),
     }
@@ -209,6 +216,21 @@ def compute(body: dict, places: Places, provenance: Provenance,
 def position_row(p: chart.Point) -> Dict[str, object]:
     return {"body": p.name, "sign": p.sign, "degree": p.degree, "longitude": f"{p.lon:.4f}",
             "house": p.house, "retrograde": p.retrograde, "speed": p.speed_text}
+
+
+def aspect_rows(found: aspects.Aspects) -> Dict[str, List[Dict[str, object]]]:
+    def row(r: aspects.AspectRow):
+        return {"a": r.a_name, "aspect": r.aspect.noun, "b": r.b_name, "orb": r.orb_text(),
+                "applying": r.applying}
+    return {"planet": [row(r) for r in found.planet], "other": [row(r) for r in found.other]}
+
+
+def asteroid_groups(rows: List[asteroids.Row]) -> List[Dict[str, object]]:
+    return [{"group": number, "name": name,
+             "rows": [{"name": r.entry.name, "sign": r.sign, "degree": r.degree,
+                       "retrograde": r.retrograde, "house": r.house, "status": r.status,
+                       "status_text": r.text} for r in group_rows]}
+            for number, name, group_rows in asteroids.groups(rows)]
 
 
 ANGLE_OF_HOUSE = {1: "ASC", 4: "IC", 7: "DSC", 10: "MC"}

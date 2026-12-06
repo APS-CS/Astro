@@ -9,6 +9,8 @@ from astrocal.core import ephemeris as eph
 from astrocal.core.angles import normalize, sign_and_degree
 from astrocal.natal import chart, selftest
 
+from . import astroseek
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 EPHE = os.path.join(ROOT, "data", "ephe")
 FIXTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures",
@@ -111,7 +113,8 @@ class ReferenceChartTest(unittest.TestCase):
 
 @unittest.skipUnless(os.path.isfile(FIXTURE), "astro-seek reference file not present")
 class AstroSeekFileTest(unittest.TestCase):
-    """Positions, houses and speeds against astro-seek's own export."""
+    """Positions, houses and speeds against astro-seek's own export, by the
+    comparison rule of steps 2-3, section 1.8 (tests/natal/astroseek.py)."""
 
     NAMES = {"North Node": "Node (M)", "Lilith": "Lilith (M)"}
 
@@ -138,15 +141,16 @@ class AstroSeekFileTest(unittest.TestCase):
                 p = self.chart.row(self.NAMES.get(name, name))
                 self.assertEqual(p.retrograde, bool(retro), line)
                 self.assertEqual(p.house, int(house), line)
-            self.assertEqual((p.sign, p.degree), (sign, degree), line)
+            self.assertIsNone(astroseek.check_minutes(
+                p.lon, astroseek.position_minutes(sign, degree), True, line))
             checked += 1
         self.assertEqual(checked, 17)
 
     def test_house_positions(self):
         for line in self.sections["House positions"]:
             number, sign, degree = re.match(r"(\d+)\w\w House in (\w+) (\S+)$", line).groups()
-            self.assertEqual(sign_and_degree(self.chart.cusps[int(number) - 1]),
-                             (sign, degree), line)
+            self.assertIsNone(astroseek.check_minutes(
+                self.chart.cusps[int(number) - 1], astroseek.position_minutes(sign, degree), True, line))
 
     def test_speeds(self):
         for line in self.sections["Planet speed"]:

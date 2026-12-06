@@ -170,6 +170,7 @@ button:disabled { opacity: .5; cursor: default; }
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: .25rem;
   border-bottom: 1px solid var(--line);
   margin: 1.25rem 0 1rem;
@@ -191,6 +192,8 @@ th { font-size: .8125rem; text-transform: uppercase; letter-spacing: .04em; colo
 td.num { text-align: right; padding-right: 1.5rem; }
 tr.angle td:first-child { font-weight: 600; }
 .after-table { margin: 1rem 0 0; }
+.panel > h3:first-child, #asteroid-groups > h3:first-child { margin-top: 0; }
+td.status { color: var(--muted); font-style: italic; }
 
 .notes { margin: 0; padding-left: 1.2rem; color: var(--muted); font-size: .9375rem; }
 
