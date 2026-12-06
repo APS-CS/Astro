@@ -253,9 +253,18 @@ ben (för det par som ger benets orb), asteroidkontakterna och R9.
 
 ### R15 Sydnoden
 
-Sydnoden = Nordnoden + 180°. En aspekt i opposition mot Nordnoden skrivs
-också som konjunktion med Sydnoden, med samma orb. Det gäller både i
-Nordnodens block och i den andra faktorns block.
+Sydnoden = Nordnoden + 180°. En aspekt med vinkeln v mot Nordnoden gäller
+också Sydnoden, med vinkeln 180° − v, samma orb och samma riktning
+(applicerande eller separerande). Speglingarna är konjunktion ↔ opposition,
+sextil ↔ trigon, kvadrat ↔ kvadrat, halvsextil ↔ kvinkunx och halvkvadrat ↔
+sesquikvadrat. Kvintil och bikvintil speglas inte, eftersom 108° och 36°
+inte är aspekter. Regeln gäller alla aspektlistor (de beräknade, R16 och
+R17), både i Nordnodens block och i den andra faktorns block, i formen
+"…; alltså Sydnoden sextil Solen (R15)" (eller "Solen sextil Sydnoden" i
+Solens block). R14 prövas för det speglade paret på samma sätt som för andra
+par. Skälet: Astro-Seeks asteroidsida listar aspekter mot Sydnoden (till
+exempel "Pallas Tri-Octile S.Node", 2°14′). Tidigare speglades bara
+oppositionen. Ändrat efter granskningen (RULES_VERSION förblir 1).
 
 ### R16 Stora asteroider
 
@@ -284,11 +293,17 @@ asteroidlistan saknas) består blocket bara av raden "Position: ingen, …
 ### R17 Mindre aspekter
 
 Halvsextil 30°, halvkvadrat 45°, kvintil 72°, sesquikvadrat 135°, bikvintil
-144° och kvinkunx 150°, med Astro-Seeks fasta orb 2°00′ (ingen utökning för
-Solen eller Månen). Gränsen är inklusiv. De räknas mellan alla faktorer,
-Ceres–Vesta inräknade, och DSC och IC. Axlarna aspekterar inte varandra.
-Applicerande eller separerande som i R16. I varje block står de i en egen
-lista, "Mindre aspekter", sorterade efter orb. De ingår inte i figurerna.
+144° och kvinkunx 150°, högst 2°30′ (härlett ur Astro-Seeks listor för
+referensdiagrammet: 2°28′ med, 2°34′ inte med), samma gräns med Solen eller
+Månen. Gränsen är inklusiv. Orben står inte i Astro-Seeks FAQ. Den är
+härledd ur listorna: Nordnoden tri-octile Lilith 2°28′ är med, men varken
+Vertex kvintil Juno 2°34′ eller Uranus sesquikvadrat Ceres 2°36′, och det
+gäller även utan Solen eller Månen. Den första versionen av R17 hade 2°00′.
+
+De räknas mellan alla faktorer, Ceres–Vesta inräknade, och DSC och IC.
+Axlarna aspekterar inte varandra. Applicerande eller separerande som i R16.
+I varje block står de i en egen lista, "Mindre aspekter", sorterade efter
+orb. De ingår inte i figurerna.
 
 **Beslut (R16 och R17):** DSC och IC ingår i båda, som i aspektberäkningen,
 och redovisas i ASC- respektive MC-blocket. "Samma undantag för axlarna
@@ -336,7 +351,7 @@ prövad.
    | härskar över (R8) | Solen–Pluto |
    | härskare och kedja (R8) | alla |
    | aspekter, sorterade efter orb (beräknat, R14, R15, R16) | alla; ASC-blocket även DSC:s, MC-blocket även IC:s |
-   | mindre aspekter, sorterade efter orb (R14, R17) | alla; ASC-blocket även DSC:s, MC-blocket även IC:s |
+   | mindre aspekter, sorterade efter orb (R14, R15, R17) | alla; ASC-blocket även DSC:s, MC-blocket även IC:s |
    | asteroider kring faktorn: konjunktioner (R2) | alla utom Ceres–Vesta; ASC även DSC, MC även IC, Nordnoden även Sydnoden |
    | asteroidaspekter: övriga (R2) | som ovan |
 
@@ -369,6 +384,25 @@ räknas aldrig genom att köra `factsheet.py` för att få fram facit.
   varje aspekt på gränsen och strax över, åt båda hållen, med och utan
   Solen och Månen, med axlarna och med R14 för halvsextil och kvinkunx.
   Applicerande eller separerande jämförs dessutom med `natal/aspects.py`.
+- `test_factsheet_astroseek.py`: acceptanstest för R16 och R17 mot två
+  listor från Astro-Seek för referensdiagrammet, med standardinställningar
+  och alla mindre aspekter påslagna, enligt jämförelseregeln 1.8:
+  - `fixtures/astroseek_1970_minor.txt` (horoskopsidan): faktaarkets mindre
+    aspekter utan Ceres–Vesta är exakt dess 15 rader, med par, aspekt, orb
+    och riktning. Sidan listar inga aspekter mot Sydnoden, så
+    R15-speglingarna jämförs inte här.
+  - `fixtures/astroseek_1970_asteroid_aspects.txt` (asteroidsidan): varje
+    rad finns i faktaarket med samma par, aspekt och orb (raden mot
+    S.Node som R15-spegling), och omvänt varje R16- och R17-rad med
+    Ceres–Vesta, utom mot DSC och IC, som sidan inte listar. Riktningen
+    jämförs inte: asteroidsidan anger den omvänt jämfört med horoskopsidan
+    för samma par (till exempel Mercury Octile Mars, Fortune Conjunction
+    Sun), och en oberoende kontroll ger horoskopsidan rätt. Ett uttryckligt
+    gränsfall, som Enterprise: Ceres sextil Vertex, vår orb 1°51′57″ mot
+    Astro-Seeks 1°52′ (Vertex rör sig snabbt). Både 1°51′ och 1°52′ godtas,
+    bara för det paret, och fallet redovisas.
+  - riktningen för varje R16- och R17-rad (speglingarna inräknade) prövas
+    oberoende: orben räknad 10 minuter före och 10 minuter efter födelsen.
 - `test_stations.py`:
   - sökningen mot en påhittad hastighetsfunktion (teckenbyte på känd tid,
     båda sidor, lika avstånd);
@@ -406,10 +440,6 @@ repot, bara referensdiagrammet och påhittade positioner.
 - Värden trunkeras och avrundas aldrig.
 
 ## 8. Frågor och beslut
-
-**Acceptanstest som återstår.** När en referensfil från Astro-Seek för
-referensdiagrammet med mindre aspekter och asteroider påslagna finns i
-repot, ska ett acceptanstest jämföra R16 och R17 med den.
 
 **G1. R5-medelvärdena återger inte Astro-Seeks kvoter från de exakta
 hastigheterna.**

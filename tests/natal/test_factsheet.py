@@ -169,7 +169,7 @@ class RulesSectionTest(unittest.TestCase):
         with mock.patch.object(rules, "JOYS", {"Solen": 5}):
             self.assertEqual(fs.rules_lines()[11], "R12 Glädje: Solen hus 5.")
         with mock.patch.object(rules, "MINOR_ORB_ARCMIN", 90):
-            self.assertIn("kvinkunx 150°, högst 1°30′ (samma", fs.rules_lines()[16])
+            self.assertIn("kvinkunx 150°, högst 1°30′ (härlett", fs.rules_lines()[16])
         with mock.patch.object(rules, "ASTEROID_CONJUNCTION_ARCMIN", 90):
             self.assertIn("konjunktion högst 1°30′ mot ASC", fs.rules_lines()[1])
 
@@ -229,6 +229,42 @@ class RenderTest(unittest.TestCase):
                                r"alltså Mars konjunktion Sydnoden \(R15\)")
         self.assertRegex(text, r"- Nordnoden opposition Mars, orb 0°30′, \w+ \(beräknat\); "
                                r"alltså Sydnoden konjunktion Mars \(R15\)")
+
+    def test_r15_mirrors_every_mirrored_aspect(self):
+        # Nordnoden 290°. Mars 100° + v: each aspect v from Mars, mirrored to 180 − v,
+        # with the same orb (0°30′) and the same direction as the line itself.
+        mirrors = {0: "opposition", 60: "trigon", 90: "kvadrat", 120: "sextil", 180: "konjunktion",
+                   30: "kvinkunx", 150: "halvsextil", 45: "sesquikvadrat", 135: "halvkvadrat"}
+        names = {0: "konjunktion", 60: "sextil", 90: "kvadrat", 120: "trigon", 180: "opposition",
+                 30: "halvsextil", 150: "kvinkunx", 45: "halvkvadrat", 135: "sesquikvadrat",
+                 72: "kvintil", 144: "bikvintil"}
+        for v, name in names.items():
+            with self.subTest(v=v):
+                text = self.render(synthetic_chart(**{"Mars": normal(290.0 - v - 0.5),
+                                                      "Node (M)": 290.0}))
+                line = re.search(rf"^  - Nordnoden {name} Mars, orb 0°30′, (\w+) \((\w+)\)(.*)$",
+                                 text, re.M)
+                self.assertIsNotNone(line)
+                if v in mirrors:
+                    self.assertEqual(line.group(3), f"; alltså Sydnoden {mirrors[v]} Mars (R15)")
+                    self.assertRegex(text, rf"  - Mars {name} Nordnoden, orb 0°30′, {line.group(1)} "
+                                           rf"\({line.group(2)}\); alltså Mars {mirrors[v]} Sydnoden \(R15\)")
+                else:
+                    self.assertEqual(line.group(3), "")
+
+    def test_r15_mirror_is_checked_by_r14(self):
+        # Nordnoden 29°30′ Väduren (sign 0), so Sydnoden 29°30′ Vågen (sign 6).
+        # Mars 29°00′ Lejonet (sign 4): trigon 0°30′, 4 signs; mirror sextil to
+        # Sydnoden, 2 signs: no flag on either.
+        text = self.render(synthetic_chart(**{"Node (M)": 29.5, "Mars": 149.0}))
+        self.assertRegex(text, r"  - Nordnoden trigon Mars, orb 0°30′, \w+ \(beräknat\); "
+                               r"alltså Sydnoden sextil Mars \(R15\)\n")
+        # Mars 0°30′ Jungfrun (sign 5): trigon 1°00′ over 5 signs, flagged; the
+        # mirror sextil to Sydnoden is 1 sign, flagged too.
+        text = self.render(synthetic_chart(**{"Node (M)": 29.5, "Mars": 150.5}))
+        self.assertRegex(text, r"  - Nordnoden trigon Mars, orb 1°00′, \w+ \(beräknat\); "
+                               r"över teckengräns \(R14\); alltså Sydnoden sextil Mars \(R15\); "
+                               r"över teckengräns \(R14\)\n")
 
     def test_without_asteroids(self):
         text = self.render(synthetic_chart())

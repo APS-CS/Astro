@@ -700,8 +700,18 @@ def rules_lines() -> List[str]:
     r14 = ("R14 Aspekt över teckengräns flaggas när teckenavståndet inte är "
            + ", ".join(f"{a[k]} {v}" for k, v in sorted(rules.SIGN_DISTANCE.items()))
            + f"; {join(never)} flaggas aldrig; gäller alla aspekter och kontakter i faktaarket.")
-    r15 = (f"R15 Sydnoden = Nordnoden + {rules.SOUTH_NODE_OFFSET}°; en opposition mot "
-           f"Nordnoden skrivs också som konjunktion med Sydnoden.")
+    pairs, seen = [], set()
+    for v in rules.MAJOR_ASPECTS + rules.MINOR_ASPECTS:
+        w = rules.SOUTH_NODE_MIRROR.get(v)
+        if w is not None and v not in seen:
+            seen.update((v, w))
+            pairs.append(f"{a[v]} ↔ {a[w]}")
+    unmirrored = [a[k] for k in sorted(rules.MAJOR_ASPECTS + rules.MINOR_ASPECTS)
+                  if k not in rules.SOUTH_NODE_MIRROR]
+    r15 = (f"R15 Sydnoden = Nordnoden + {rules.SOUTH_NODE_OFFSET}°; en aspekt med vinkeln v mot "
+           f"Nordnoden gäller också Sydnoden med vinkeln 180° − v, med samma orb och riktning, "
+           f"och skrivs med den: {', '.join(pairs)}. {join(unmirrored).capitalize()} speglas "
+           f"inte. Gäller alla aspektlistor, i båda blocken; R14 prövas för det speglade paret.")
     big = join(list(rules.BIG_ASTEROIDS))
     numbers = join([str(n) for n in rules.BIG_ASTEROIDS.values()])
     lum = " eller ".join(rules.LUMINARIES)
@@ -718,7 +728,7 @@ def rules_lines() -> List[str]:
            f"positionen står i asteroidtabellen i bilagan.")
     minor = join([f"{a[k]} {k}°" for k in rules.MINOR_ASPECTS])
     r17 = (f"R17 Mindre aspekter: {minor}, högst {arcmin_text(rules.MINOR_ORB_ARCMIN)} "
-           f"(samma om {lum} ingår), gränsen inklusiv. Mellan alla faktorer, {big} inräknade, "
+           f"({rules.MINOR_ORB_SOURCE}; samma om {lum} ingår), gränsen inklusiv. Mellan alla faktorer, {big} inräknade, "
            f"samt DSC och IC; "
            f"{axes} aspekterar inte varandra. Applicerande eller separerande ur farterna. "
            f"De ingår inte i figurerna (R1).")
@@ -811,10 +821,12 @@ def _aspect_lines(hits: Iterable[AspectHit], own_names, sky: _Sky) -> List[str]:
         motion = rules.APPLYING if r.applying else rules.SEPARATING
         text = (f"{own} {rules.ASPECT_NAMES[angle]} {other}, orb {arc(r.orb)}, {motion} ({r.label})"
                 + _r14(crosses_sign(sky.lons[own], sky.lons[other], angle)))
-        if angle == rules.OPPOSITION and rules.NORTH_NODE in (own, other):
+        if angle in rules.SOUTH_NODE_MIRROR and rules.NORTH_NODE in (own, other):
             first = rules.SOUTH_NODE if own == rules.NORTH_NODE else own
             second = rules.SOUTH_NODE if other == rules.NORTH_NODE else other
-            text += f"; alltså {first} {rules.ASPECT_NAMES[rules.CONJUNCTION]} {second} (R15)"
+            mirror = rules.SOUTH_NODE_MIRROR[angle]
+            text += (f"; alltså {first} {rules.ASPECT_NAMES[mirror]} {second} (R15)"
+                     + _r14(crosses_sign(sky.lons[first], sky.lons[second], mirror)))
         found.append(((written_minutes(r.orb), order(other), order(own)), text))
     return [t for _, t in sorted(found, key=lambda f: f[0])]
 

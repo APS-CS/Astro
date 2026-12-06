@@ -28,9 +28,9 @@
 - R12 Glädje: Merkurius hus 1, Månen hus 3, Venus hus 5, Mars hus 6, Solen hus 9, Jupiter hus 11, Saturnus hus 12.
 - R13 Husens typ: hörnhus 1, 4, 7, 10; följande hus 2, 5, 8, 11; fallande hus 3, 6, 9, 12.
 - R14 Aspekt över teckengräns flaggas när teckenavståndet inte är konjunktion 0, halvsextil 1, sextil 2, kvadrat 3, trigon 4, kvinkunx 5, opposition 6; halvkvadrat, kvintil, sesquikvadrat och bikvintil flaggas aldrig; gäller alla aspekter och kontakter i faktaarket.
-- R15 Sydnoden = Nordnoden + 180°; en opposition mot Nordnoden skrivs också som konjunktion med Sydnoden.
+- R15 Sydnoden = Nordnoden + 180°; en aspekt med vinkeln v mot Nordnoden gäller också Sydnoden med vinkeln 180° − v, med samma orb och riktning, och skrivs med den: konjunktion ↔ opposition, sextil ↔ trigon, kvadrat ↔ kvadrat, halvsextil ↔ kvinkunx, halvkvadrat ↔ sesquikvadrat. Kvintil och bikvintil speglas inte. Gäller alla aspektlistor, i båda blocken; R14 prövas för det speglade paret.
 - R16 Stora asteroider: Ceres, Pallas, Juno och Vesta (MPC 1, 2, 3 och 4 i asteroidlistan) räknas som faktorer i aspektberäkningen, mot varandra, de andra faktorerna samt DSC och IC. Orb: konjunktion, kvadrat, trigon och opposition högst 7°00′ (10°00′ om Solen eller Månen ingår), sextil högst 4°00′ (5°30′ om Solen eller Månen ingår); gränsen inklusiv. Applicerande eller separerande ur farterna. De ingår inte i figurerna (R1), asteroidkontakterna (R2) eller ASC/MC-mittpunkten (R9); positionen står i asteroidtabellen i bilagan.
-- R17 Mindre aspekter: halvsextil 30°, halvkvadrat 45°, kvintil 72°, sesquikvadrat 135°, bikvintil 144° och kvinkunx 150°, högst 2°00′ (samma om Solen eller Månen ingår), gränsen inklusiv. Mellan alla faktorer, Ceres, Pallas, Juno och Vesta inräknade, samt DSC och IC; ASC, MC, DSC och IC aspekterar inte varandra. Applicerande eller separerande ur farterna. De ingår inte i figurerna (R1).
+- R17 Mindre aspekter: halvsextil 30°, halvkvadrat 45°, kvintil 72°, sesquikvadrat 135°, bikvintil 144° och kvinkunx 150°, högst 2°30′ (härlett ur Astro-Seeks listor för referensdiagrammet: 2°28′ med, 2°34′ inte med; samma om Solen eller Månen ingår), gränsen inklusiv. Mellan alla faktorer, Ceres, Pallas, Juno och Vesta inräknade, samt DSC och IC; ASC, MC, DSC och IC aspekterar inte varandra. Applicerande eller separerande ur farterna. De ingår inte i figurerna (R1).
 
 ## 3. Horoskopets struktur
 
@@ -99,7 +99,7 @@
   - Solen opposition MC, orb 2°04′, separerande (beräknat)
   - Solen konjunktion IC, orb 2°04′, separerande (beräknat)
   - Solen sextil Mars, orb 2°05′, applicerande (beräknat)
-  - Solen sextil Nordnoden, orb 5°10′, applicerande (beräknat)
+  - Solen sextil Nordnoden, orb 5°10′, applicerande (beräknat); alltså Solen trigon Sydnoden (R15)
   - Solen konjunktion Venus, orb 5°42′, applicerande (beräknat)
   - Solen kvadrat Chiron, orb 7°35′, separerande (beräknat)
   - Solen trigon Saturnus, orb 8°03′, separerande (beräknat)
@@ -140,6 +140,7 @@
   - Månen opposition Vertex, orb 9°03′, separerande (beräknat)
 - Mindre aspekter (R17):
   - Månen halvkvadrat Vesta, orb 0°56′, applicerande (R17)
+  - Månen kvinkunx Mars, orb 2°01′, applicerande (R17)
 - Asteroider kring Månen (R2):
   - Månen konjunktion Amalthea (MPC 113), orb 1°23′ (R2)
   - Månen konjunktion Persephone (MPC 399), orb 1°30′ (R2)
@@ -173,7 +174,7 @@
   - Merkurius opposition Lilith, orb 3°45′, applicerande (beräknat); över teckengräns (R14)
   - Merkurius konjunktion Juno, orb 5°39′, applicerande (R16); över teckengräns (R14)
 - Mindre aspekter (R17):
-  - Merkurius halvkvadrat Nordnoden, orb 1°17′, applicerande (R17)
+  - Merkurius halvkvadrat Nordnoden, orb 1°17′, applicerande (R17); alltså Merkurius sesquikvadrat Sydnoden (R15)
   - Merkurius halvkvadrat Mars, orb 1°47′, applicerande (R17)
 - Asteroider kring Merkurius (R2):
   - Merkurius konjunktion Harmonia (MPC 40), orb 0°28′ (R2)
@@ -251,11 +252,12 @@
   - Mars trigon MC, orb 0°00′, applicerande (beräknat)
   - Mars sextil IC, orb 0°00′, applicerande (beräknat)
   - Mars sextil Solen, orb 2°05′, applicerande (beräknat)
-  - Mars konjunktion Nordnoden, orb 3°05′, applicerande (beräknat)
+  - Mars konjunktion Nordnoden, orb 3°05′, applicerande (beräknat); alltså Mars opposition Sydnoden (R15)
   - Mars sextil Lyckopunkten, orb 3°55′, applicerande (beräknat)
 - Mindre aspekter (R17):
   - Mars halvkvadrat Pallas, orb 0°50′, applicerande (R17)
   - Mars halvkvadrat Merkurius, orb 1°47′, applicerande (R17)
+  - Mars kvinkunx Månen, orb 2°01′, applicerande (R17)
 - Asteroider kring Mars (R2):
   - Mars konjunktion Banks (MPC 13956), orb 0°06′ (R2)
   - Mars konjunktion Astarte (MPC 672), orb 1°23′ (R2)
@@ -287,6 +289,9 @@
   - Jupiter kvadrat Pallas, orb 4°15′, applicerande (R16); över teckengräns (R14)
 - Mindre aspekter (R17):
   - Jupiter kvinkunx Chiron, orb 0°12′, applicerande (R17)
+  - Jupiter sesquikvadrat Nordnoden, orb 2°01′, separerande (R17); alltså Jupiter halvkvadrat Sydnoden (R15)
+  - Jupiter kvintil IC, orb 2°07′, applicerande (R17)
+  - Jupiter halvsextil Neptunus, orb 2°26′, separerande (R17); över teckengräns (R14)
 - Asteroider kring Jupiter (R2):
   - Jupiter konjunktion Ishtar (MPC 7088), orb 0°15′ (R2)
   - Jupiter konjunktion Nymphe (MPC 875), orb 0°15′ (R2)
@@ -332,8 +337,9 @@
   - Saturnus halvsextil Chiron, orb 0°27′, separerande (R17)
   - Saturnus kvintil Ceres, orb 1°02′, separerande (R17)
   - Saturnus bikvintil Pluto, orb 1°19′, separerande (R17)
-  - Saturnus halvkvadrat Nordnoden, orb 1°46′, separerande (R17)
+  - Saturnus halvkvadrat Nordnoden, orb 1°46′, separerande (R17); alltså Saturnus sesquikvadrat Sydnoden (R15)
   - Saturnus kvintil MC, orb 1°51′, applicerande (R17)
+  - Saturnus kvinkunx Neptunus, orb 2°10′, applicerande (R17); över teckengräns (R14)
 - Asteroider kring Saturnus (R2):
   - Saturnus konjunktion Sedna (MPC 90377), orb 1°14′ (R2)
   - Saturnus konjunktion Lucifer (MPC 1930), orb 1°40′ (R2)
@@ -368,7 +374,8 @@
   - Uranus trigon Juno, orb 4°03′, applicerande (R16)
   - Uranus kvadrat Venus, orb 4°19′, applicerande (beräknat)
   - Uranus opposition Chiron, orb 6°12′, applicerande (beräknat)
-- Mindre aspekter: inga (R17)
+- Mindre aspekter (R17):
+  - Uranus halvkvadrat Vesta, orb 2°24′, applicerande (R17)
 - Asteroider kring Uranus: inga (R2)
 - Asteroidaspekter (R2):
   - Uranus trigon Lutetia (MPC 21), orb 0°06′ (R2)
@@ -393,7 +400,9 @@
   - Neptunus trigon Chiron, orb 2°38′, applicerande (beräknat); över teckengräns (R14)
   - Neptunus trigon Lilith, orb 2°52′, separerande (beräknat); över teckengräns (R14)
   - Neptunus kvadrat Vesta, orb 3°45′, separerande (R16)
-- Mindre aspekter: inga (R17)
+- Mindre aspekter (R17):
+  - Neptunus kvinkunx Saturnus, orb 2°10′, applicerande (R17); över teckengräns (R14)
+  - Neptunus halvsextil Jupiter, orb 2°26′, separerande (R17); över teckengräns (R14)
 - Asteroider kring Neptunus (R2):
   - Neptunus konjunktion Koronis (MPC 158), orb 0°49′ (R2)
   - Neptunus konjunktion Metis (MPC 9), orb 1°14′ (R2)
@@ -445,14 +454,17 @@
 - Härskare: Neptunus, i Skorpionen i hus 2 (R8)
 - Härskarkedja: Nordnoden → Neptunus → Pluto → Merkurius → Saturnus → Venus → Saturnus; ändpunkt sluten krets Venus–Saturnus (R8)
 - Aspekter (beräknat):
-  - Nordnoden konjunktion Mars, orb 3°05′, applicerande (beräknat)
-  - Nordnoden trigon MC, orb 3°05′, applicerande (beräknat)
-  - Nordnoden sextil IC, orb 3°05′, applicerande (beräknat)
-  - Nordnoden sextil Solen, orb 5°10′, applicerande (beräknat)
+  - Nordnoden konjunktion Mars, orb 3°05′, applicerande (beräknat); alltså Sydnoden opposition Mars (R15)
+  - Nordnoden trigon MC, orb 3°05′, applicerande (beräknat); alltså Sydnoden sextil MC (R15)
+  - Nordnoden sextil IC, orb 3°05′, applicerande (beräknat); alltså Sydnoden trigon IC (R15)
+  - Nordnoden sextil Solen, orb 5°10′, applicerande (beräknat); alltså Sydnoden trigon Solen (R15)
 - Mindre aspekter (R17):
   - Nordnoden kvintil Venus, orb 1°06′, separerande (R17)
-  - Nordnoden halvkvadrat Merkurius, orb 1°17′, applicerande (R17)
-  - Nordnoden halvkvadrat Saturnus, orb 1°46′, separerande (R17)
+  - Nordnoden halvkvadrat Merkurius, orb 1°17′, applicerande (R17); alltså Sydnoden sesquikvadrat Merkurius (R15)
+  - Nordnoden halvkvadrat Saturnus, orb 1°46′, separerande (R17); alltså Sydnoden sesquikvadrat Saturnus (R15)
+  - Nordnoden sesquikvadrat Jupiter, orb 2°01′, separerande (R17); alltså Sydnoden halvkvadrat Jupiter (R15)
+  - Nordnoden halvkvadrat Pallas, orb 2°14′, applicerande (R17); alltså Sydnoden sesquikvadrat Pallas (R15)
+  - Nordnoden sesquikvadrat Lilith, orb 2°28′, separerande (R17); alltså Sydnoden halvkvadrat Lilith (R15)
 - Asteroider kring Nordnoden (R2):
   - Nordnoden konjunktion Ducrosa (MPC 400), orb 0°00′ (R2)
   - Nordnoden konjunktion Chariklo (MPC 10199), orb 0°02′ (R2)
@@ -482,6 +494,7 @@
   - Lilith trigon DSC, orb 5°34′, separerande (beräknat)
 - Mindre aspekter (R17):
   - Lilith kvinkunx Venus, orb 1°38′, separerande (R17)
+  - Lilith sesquikvadrat Nordnoden, orb 2°28′, separerande (R17); alltså Lilith halvkvadrat Sydnoden (R15)
 - Asteroider kring Lilith (R2):
   - Lilith konjunktion Gold (MPC 4955), orb 1°45′ (R2)
 - Asteroidaspekter (R2):
@@ -538,6 +551,9 @@
   - Ceres bikvintil Pluto, orb 0°17′, applicerande (R17)
   - Ceres kvintil Saturnus, orb 1°02′, separerande (R17)
   - Ceres halvkvadrat Venus, orb 1°42′, applicerande (R17)
+  - Ceres halvkvadrat Lyckopunkten, orb 2°10′, separerande (R17)
+  - Ceres sesquikvadrat ASC, orb 2°14′, separerande (R17)
+  - Ceres halvkvadrat DSC, orb 2°14′, separerande (R17)
 
 ### Pallas
 
@@ -559,6 +575,7 @@
   - Pallas halvkvadrat Mars, orb 0°50′, applicerande (R17)
   - Pallas kvintil DSC, orb 1°42′, applicerande (R17)
   - Pallas kvinkunx Vesta, orb 1°55′, separerande (R17)
+  - Pallas halvkvadrat Nordnoden, orb 2°14′, applicerande (R17); alltså Pallas sesquikvadrat Sydnoden (R15)
 
 ### Juno
 
@@ -603,6 +620,7 @@
   - Vesta sesquikvadrat IC, orb 1°04′, separerande (R17)
   - Vesta halvsextil Pluto, orb 1°16′, separerande (R17)
   - Vesta kvinkunx Pallas, orb 1°55′, separerande (R17)
+  - Vesta halvkvadrat Uranus, orb 2°24′, applicerande (R17)
 
 ### Lyckopunkten
 
@@ -623,7 +641,8 @@
   - Lyckopunkten konjunktion IC, orb 3°55′, separerande (beräknat)
   - Lyckopunkten kvadrat Chiron, orb 5°45′, separerande (beräknat)
   - Lyckopunkten trigon Saturnus, orb 6°12′, separerande (beräknat)
-- Mindre aspekter: inga (R17)
+- Mindre aspekter (R17):
+  - Lyckopunkten halvkvadrat Ceres, orb 2°10′, separerande (R17)
 - Asteroider kring Lyckopunkten (R2):
   - Lyckopunkten konjunktion Lust (MPC 4386), orb 0°16′ (R2)
   - Lyckopunkten konjunktion Hera (MPC 103), orb 0°50′ (R2)
@@ -681,6 +700,8 @@
   - DSC konjunktion Chiron, orb 5°49′, separerande (beräknat)
 - Mindre aspekter (R17):
   - DSC kvintil Pallas, orb 1°42′, applicerande (R17)
+  - ASC sesquikvadrat Ceres, orb 2°14′, separerande (R17)
+  - DSC halvkvadrat Ceres, orb 2°14′, separerande (R17)
 - Asteroider kring ASC (R2):
   - ASC konjunktion Nemesis (MPC 128), orb 1°42′ (R2)
 - Asteroidaspekter (R2):
@@ -701,8 +722,8 @@
   - IC kvadrat Månen, orb 2°01′, separerande (beräknat)
   - MC opposition Solen, orb 2°04′, separerande (beräknat)
   - IC konjunktion Solen, orb 2°04′, separerande (beräknat)
-  - MC trigon Nordnoden, orb 3°05′, applicerande (beräknat)
-  - IC sextil Nordnoden, orb 3°05′, applicerande (beräknat)
+  - MC trigon Nordnoden, orb 3°05′, applicerande (beräknat); alltså MC sextil Sydnoden (R15)
+  - IC sextil Nordnoden, orb 3°05′, applicerande (beräknat); alltså IC trigon Sydnoden (R15)
   - MC kvadrat Uranus, orb 3°28′, separerande (beräknat)
   - IC kvadrat Uranus, orb 3°28′, separerande (beräknat)
   - MC opposition Lyckopunkten, orb 3°55′, separerande (beräknat)
@@ -711,6 +732,7 @@
   - MC halvkvadrat Vesta, orb 1°04′, separerande (R17)
   - IC sesquikvadrat Vesta, orb 1°04′, separerande (R17)
   - MC kvintil Saturnus, orb 1°51′, applicerande (R17)
+  - IC kvintil Jupiter, orb 2°07′, applicerande (R17)
 - Asteroider kring MC (R2):
   - MC konjunktion Hybris (MPC 430), orb 0°24′ (R2)
   - MC konjunktion Groom (MPC 5129), orb 0°28′ (R2)

@@ -184,6 +184,11 @@ SIGN_DISTANCE = {CONJUNCTION: 0, SEMISEXTILE: 1, SEXTILE: 2, SQUARE: 3, TRINE: 4
 # --- R15 south node ------------------------------------------------------------------------------
 
 SOUTH_NODE_OFFSET = 180
+# An aspect of angle v with the north node holds for the south node with the
+# angle 180 − v: every aspect whose mirror is an aspect (not the quintile and
+# the biquintile: 108° and 36° are none).
+SOUTH_NODE_MIRROR = {v: 180 - v for v in (CONJUNCTION, SEMISEXTILE, SEMISQUARE, SEXTILE, SQUARE,
+                                           TRINE, SESQUIQUADRATE, QUINCUNX, OPPOSITION)}
 
 # --- R16 the large asteroids in the aspects, R17 minor aspects ---------------------------------
 
@@ -195,8 +200,12 @@ LUMINARIES = ("Solen", "Månen")
 # astro-seek's orbs (core.aspects): (limit, limit when the Sun or the Moon takes part).
 MAJOR_ORB_ARCMIN = {CONJUNCTION: (420, 600), SEXTILE: (240, 330), SQUARE: (420, 600),
                     TRINE: (420, 600), OPPOSITION: (420, 600)}
-# astro-seek's orb for the minor aspects, the same with the Sun or the Moon.
-MINOR_ORB_ARCMIN = 120
+# The orb for the minor aspects, the same with the Sun or the Moon. Not in
+# astro-seek's FAQ: derived from its lists for the reference chart, which
+# include 2°28′ and leave out 2°34′ and 2°36′, also without the Sun or Moon.
+MINOR_ORB_ARCMIN = 150
+MINOR_ORB_SOURCE = ("härlett ur Astro-Seeks listor för referensdiagrammet: 2°28′ med, "
+                    "2°34′ inte med")
 
 # --- asteroid status, as written in the appendix -------------------------------------------------
 

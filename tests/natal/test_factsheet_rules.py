@@ -392,7 +392,7 @@ class AsteroidAspectTest(unittest.TestCase):
 
 
 class MinorAspectTest(unittest.TestCase):
-    """R17: 2°00′ for every minor aspect, inclusive, also with the Sun or the Moon."""
+    """R17: 2°30′ for every minor aspect, inclusive, also with the Sun or the Moon."""
     ANGLES = {30: "halvsextil", 45: "halvkvadrat", 72: "kvintil", 135: "sesquikvadrat",
               144: "bikvintil", 150: "kvinkunx"}
 
@@ -405,12 +405,19 @@ class MinorAspectTest(unittest.TestCase):
                 for sign in (1, -1):
                     for side in (1, -1):
                         with self.subTest(angle=angle, other=other, sign=sign, side=side):
-                            at = 200.0 + sign * (angle + side * 2.0)
-                            beyond = 200.0 + sign * (angle + side * (2.0 + EPS))
+                            at = 200.0 + sign * (angle + side * 2.5)
+                            beyond = 200.0 + sign * (angle + side * (2.5 + EPS))
                             self.assertEqual(hits(r17(Saturnus=200.0, **{other: at})),
                                              [tuple(sorted((other, "Saturnus"),
                                                            key=rules.ASPECT_POINTS.index)) + (angle,)])
                             self.assertEqual(r17(Saturnus=200.0, **{other: beyond}), [])
+
+    def test_astroseeks_cases(self):
+        # astro-seek lists 2°28′ and leaves out 2°34′ and 2°36′, also without the Sun or Moon.
+        self.assertEqual(hits(r17(Nordnoden=0.0, Lilith=135.0 + 2.0 + 28 / 60)), [("Nordnoden", "Lilith", 135)])
+        self.assertEqual(r17(Vertex=0.0, Juno=72.0 + 2.0 + 34 / 60), [])
+        self.assertEqual(r17(Uranus=0.0, Ceres=135.0 - 36 / 60 - 2.0), [])
+        self.assertEqual(r17(Solen=0.0, Månen=150.0 + 2.5 + EPS), [])   # no enlargement
 
     def test_the_orb_and_label(self):
         found = r17(Venus=10.0, Uranus=83.5)

@@ -83,8 +83,16 @@ class TablesTest(unittest.TestCase):
                      for a in core_aspects.ASPECTS}
         self.assertEqual(rules.MAJOR_ORB_ARCMIN, from_core)
         self.assertEqual(rules.LUMINARIES, ("Solen", "Månen"))
-        # R17: 2°00′, also with the Sun or the Moon.
-        self.assertEqual(rules.MINOR_ORB_ARCMIN, 120)
+        # R17: 2°30′, also with the Sun or the Moon; derived from astro-seek's lists.
+        self.assertEqual(rules.MINOR_ORB_ARCMIN, 150)
+        self.assertIn("2°28′ med, 2°34′ inte med", rules.MINOR_ORB_SOURCE)
+
+    def test_south_node_mirror(self):
+        # R15: v with the north node is 180 − v with the south node.
+        self.assertEqual(rules.SOUTH_NODE_MIRROR, {0: 180, 180: 0, 60: 120, 120: 60, 90: 90,
+                                                   30: 150, 150: 30, 45: 135, 135: 45})
+        self.assertNotIn(72, rules.SOUTH_NODE_MIRROR)
+        self.assertNotIn(144, rules.SOUTH_NODE_MIRROR)
 
     def test_minor_aspects(self):
         self.assertEqual({k: rules.ASPECT_NAMES[k] for k in rules.MINOR_ASPECTS},
