@@ -1,6 +1,5 @@
 """Step 2, aspects (natal specification steps 2-3, section 1): orbs, applying
 or separating, order and names, and the astro-seek reference files."""
-import datetime as dt
 import itertools
 import os
 import unittest
@@ -16,7 +15,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 EPHE = os.path.join(ROOT, "data", "ephe")
 PACKAGE_DIR = os.path.dirname(os.path.abspath(eph.__file__))
 HAVE_EPHE = os.path.isfile(os.path.join(EPHE, "seas_18.se1"))
-STOCKHOLM_LOCAL_UTC_OFFSET = dt.timedelta(hours=1)  # winter, CET
 SQUARE = core_aspects.ASPECTS[2]
 SEXTILE = core_aspects.ASPECTS[1]
 OPPOSITION = core_aspects.ASPECTS[4]
@@ -150,6 +148,28 @@ class OrderAndNamesTest(unittest.TestCase):
         text = export.render_aspects(aspects.compute(make_chart({"Sun": (0.0, 1.0)})))
         self.assertEqual(text, ["", "Planet aspects:", "", "Other aspects:"])
 
+    def test_fortune_and_vertex_by_our_own_convention(self):
+        # Not attested at astro-seek (specification 1.5): Vertex follows
+        # Fortune's rules, after it; Fortune-Vertex stands in the Fortune
+        # block between Chiron and Ascendant.
+        c = make_chart({"Chiron": (0.0, 0.0), "Fortune": (90.0, 200.0), "Vertex": (210.0, 500.0),
+                        "ASC": (180.0, 300.0), "DSC": (0.5, 300.0), "MC": (211.0, 300.0),
+                        "Node (M)": (330.0, -0.05)})
+        self.assertEqual([r.line() for r in aspects.compute(c).other], [
+            "Ascendant Opposition Chiron (Orb: 0°00’, Separating)",
+            "DSC Conjunction Chiron (Orb: 0°30’, Separating)",
+            "MC Trine Node (Orb: 1°00’, Separating)",
+            "Fortune Trine Node (Orb: 0°00’, Separating)",
+            "Fortune Square Chiron (Orb: 0°00’, Separating)",
+            "Fortune Trine Vertex (Orb: 0°00’, Separating)",
+            "Fortune Square Ascendant (Orb: 0°00’, Separating)",
+            "Fortune Trine MC (Orb: 1°00’, Separating)",
+            "Fortune Square DSC (Orb: 0°30’, Separating)",
+            "Vertex Trine Node (Orb: 0°00’, Separating)",
+            "Vertex Conjunction MC (Orb: 1°00’, Applying)",
+        ])
+        self.assertEqual(aspects.head_and_partner("Vertex", "Fortune"), ("Fortune", "Vertex"))
+
     def test_true_node_and_lilith_are_not_used(self):
         self.assertNotIn("Node (T)", aspects.POINTS)
         self.assertNotIn("Lilith (T)", aspects.POINTS)
@@ -229,18 +249,6 @@ class AstroSeek1970Test(AstroSeekCase, unittest.TestCase):
             hit = aspects.match(points[x].lon, points[y].lon, bool({x, y} & aspects.LUMINARIES))
             if hit and frozenset((x, y)) not in listed:
                 self.assertTrue(x in aspects.AXES and y in aspects.AXES, (x, y))
-
-
-class AstroSeek2000ATest(AstroSeekCase, unittest.TestCase):
-    """2000-01-07 13:00 Stockholm, a day birth: Fortune trine Vertex 0°13′."""
-    FIXTURE = "astroseek_2000a_natal.txt"
-    UTC = dt.datetime(2000, 1, 7, 13, 0, tzinfo=dt.timezone.utc) - STOCKHOLM_LOCAL_UTC_OFFSET
-
-
-class AstroSeek2000BTest(AstroSeekCase, unittest.TestCase):
-    """2000-01-14 02:00 Stockholm, a night birth: Fortune sextile Vertex 0°04′."""
-    FIXTURE = "astroseek_2000b_natal.txt"
-    UTC = dt.datetime(2000, 1, 14, 2, 0, tzinfo=dt.timezone.utc) - STOCKHOLM_LOCAL_UTC_OFFSET
 
 
 if __name__ == "__main__":

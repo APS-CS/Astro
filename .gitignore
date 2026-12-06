@@ -11,8 +11,8 @@ dist/
 vendor/
 
 # Data downloaded by hand and pinned by SHA-256, not versioned. The
-# checksum list and the asteroid list in data/ are versioned.
+# checksum list, the asteroid list and the ephemeris files in data/ephe/
+# (seas_18.se1 and the asteroid files, static data) are versioned.
 data/naturalearth/
 data/geonames/
-data/ephe/
 data/zoneinfo/

@@ -152,8 +152,8 @@ licensnotiserna i `LICENSES\`.
 
 ### Datafiler för AstroNatal
 
-Datamappen `data\` innehåller `geonames\`, `zoneinfo\` och `ephe\`, som
-hämtas för hand, och de versionshanterade filerna `checksums.sha256` och
+Datamappen `data\` innehåller `geonames\` och `zoneinfo\`, som hämtas för
+hand, och de versionshanterade `ephe\`, `checksums.sha256` och
 `asteroids.csv`. Varje fil fästs med SHA-256 i `checksums.sha256`. Skriv om
 listan när filer har lagts till eller bytts ut:
 
@@ -165,18 +165,20 @@ Granska den nya listan innan den ersätter den gamla.
 
 **Asteroiderna.** `data\asteroids.csv` listar Astro-Seeks 196 asteroidrader i
 14 grupper med MPC-nummer och fil. Ceres, Pallas, Juno, Vesta och Pholus
-räknas ur `ephe\seas_18.se1`. Övriga asteroider kräver var sin kort fil i
+räknas ur `ephe\seas_18.se1`. Övriga asteroider har var sin kort fil i
 `ephe\astN\`, sammanlagt 177 filer i 23 mappar och 17 MB. Den exakta listan
 med kontrollsummor finns i bilaga B i `docs\natal-steg-2-3.md`.
 
-- astro.com har lagt ned sin ftp-katalog. Asteroidfilerna finns på
-  `https://ephe.scryr.io/ephe/`, som är en tredjepartsspegel. Äktheten
-  kontrolleras därför med kontrollsummorna i bilaga B och med
-  acceptanstestet mot Astro-Seek.
-- Om en hämtad fil skiljer sig från bilaga B fästs den bara om
-  acceptanstestet går igenom med den. Då uppdateras även bilaga B.
-- En saknad fil stoppar inte appen. Raden visas som "file missing", och en
-  fil som inte står i `checksums.sha256` öppnas aldrig.
+- **Efemeridfilerna versionshanteras** i `data\ephe\` och hämtas inte igen:
+  `seas_18.se1` (fäst version, GitHub aloistr/swisseph commit `cae9ecd4`)
+  och de 177 asteroidfilerna, inga andra. De kommer från
+  `https://ephe.scryr.io/ephe/`, den källa Astrodienst själva hänvisar till
+  sedan astro.com lade ned sin ftp-katalog. Licensen och ursprunget står i
+  `LICENSES\AGPL-3.0.txt`.
+- En fil byts bara medvetet: den nya filen ska klara acceptanstestet mot
+  Astro-Seek, och bilaga B och `checksums.sha256` uppdateras samtidigt.
+- Saknas en fil ändå stoppar det inte appen. Raden visas som "file missing",
+  och en fil som inte står i `checksums.sha256` öppnas aldrig.
 
 `asteroids.csv` skrivs med ett verktyg som läser Swiss Ephemeris namnlista
 `seasnam.txt` från en lokal fil och kontrollerar dess SHA-256:
@@ -234,8 +236,8 @@ tools\
   asteroid_list.py   skriver data\asteroids.csv ur seasnam.txt och astro-seeks lista
 docs\
   natal-steg-2-3.md  specifikationen för aspekter och asteroider
-data\              datafiler som användaren hämtar själv; versionshanteras inte,
-                   utom checksums.sha256 och asteroids.csv
+data\              datafiler; geonames\ och zoneinfo\ hämtas för hand och versionshanteras
+                   inte, medan ephe\, checksums.sha256 och asteroids.csv versionshanteras
 ```
 
 Beroenden får bara gå nedåt: `core` använder ingenting från `calendar` eller
@@ -280,7 +282,7 @@ till `core` först när båda programmen behöver den.
 | Tidszonsdata, Ubuntus paket | tzdata 2026e-0ubuntu0.24.04.1 | SHA-256 i `tools\extract_zoneinfo.py` |
 | GeoNames | `cities1000.zip`, `admin1CodesASCII.txt`, `countryInfo.txt` | `data\checksums.sha256` |
 | Efemeridfil för Chiron, Ceres, Pallas, Juno, Vesta och Pholus | `seas_18.se1`, Astrodienst 2026-05-26 (DE441), GitHub aloistr/swisseph commit `cae9ecd4` | `data\checksums.sha256` |
-| Asteroidfiler | 177 korta filer `ephe\astN\…s.se1` från ephe.scryr.io (bilaga B i `docs\natal-steg-2-3.md`) | `data\checksums.sha256` |
+| Asteroidfiler | 177 korta filer `ephe\astN\…s.se1` från ephe.scryr.io (bilaga B i `docs\natal-steg-2-3.md`), versionshanterade | `data\checksums.sha256` |
 | Asteroidlistan | `data\asteroids.csv`, skriven av `tools\asteroid_list.py` | `data\checksums.sha256` |
 | Swiss Ephemeris namnlista (bara för verktyget) | `seasnam.txt`, SHA-256 6b2fce23… | argument till `tools\asteroid_list.py` |
 
@@ -304,8 +306,9 @@ Python 3.11.9 får inga fler rättningar som färdigt Windowspaket; se
 
 ## Licenser
 
-- pyswisseph och Swiss Ephemeris: GNU Affero General Public License v3. Villkoren
-  gäller om programmet sprids vidare eller används som nättjänst.
+- pyswisseph och Swiss Ephemeris, även efemeridfilerna i `data\ephe\` från
+  Astrodienst AG: GNU Affero General Public License v3 (`LICENSES\AGPL-3.0.txt`).
+  Villkoren gäller om programmet sprids vidare eller används som nättjänst.
 - Natural Earth: allmän egendom.
 # Astro
 # Astro

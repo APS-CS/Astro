@@ -45,7 +45,9 @@ DATA_FOLDERS = ("geonames", "ephe")            # zoneinfo is unpacked from the .
 # ephe includes the asteroid files in ephe/astN, those present and pinned.
 DATA_FILES = ("asteroids.csv",)                 # version-controlled, pinned like the rest
 CHECKSUM_LIST = "checksums.sha256"
-LICENSE_FILES = ("GeoNames-CC-BY-4.0.txt", "tzdata.txt")
+# AGPL-3.0.txt is the licence of pyswisseph and Swiss Ephemeris (the same
+# text as the wheel's LICENSE.txt) with a notice on the ephemeris files.
+LICENSE_FILES = ("AGPL-3.0.txt", "GeoNames-CC-BY-4.0.txt", "tzdata.txt")
 
 
 class BuildError(Exception):
@@ -155,7 +157,6 @@ def build(args) -> Path:
     copy_text(ROOT / "packaging" / "README.txt", out / "README.txt", "\r\n")
     licenses = out / "LICENSES"
     licenses.mkdir()
-    copy_text(out / "lib" / "pyswisseph-2.10.3.2.dist-info" / "LICENSE.txt", licenses / "AGPL-3.0.txt", "\r\n")
     copy_text(out / "python" / "LICENSE.txt", licenses / "Python-LICENSE.txt", "\r\n")
     for name in LICENSE_FILES:
         copy_text(ROOT / "LICENSES" / name, licenses / name, "\r\n")

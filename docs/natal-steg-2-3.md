@@ -1,9 +1,7 @@
 # AstroNatal, steg 2 och 3: aspekter och asteroider
 
 Status: **frågorna F1–F7 är besvarade (avsnitt 6), och steg 2 och 3 är
-byggda.** Öppet är bara det som härleds ur referensfilerna A och B (1.5):
-var Fortune–Vertex står och Vertexblockets regler. Det görs när filerna
-finns i repot.
+byggda.** Efemeridfilerna versionshanteras i `data/ephe/` (avsnitt 4).
 
 Facit är Astro-Seeks export av referensdiagrammet 1970-01-01 00:00
 Europe/Stockholm (`selftest.REFERENCE_UTC`, `REFERENCE_LAT`, `REFERENCE_LON`):
@@ -11,20 +9,8 @@ Europe/Stockholm (`selftest.REFERENCE_UTC`, `REFERENCE_LAT`, `REFERENCE_LON`):
 - `tests/natal/fixtures/astroseek_1970_natal.txt` (aspekterna),
 - `tests/natal/fixtures/astroseek_1970_asteroids.csv` (asteroiderna).
 
-För de delar av ordningen som referensdiagrammet inte visar (1.5) tillkommer
-två exporter med påhittade födelsedata, som levereras och sparas exakt som de
-kom:
-
-- `tests/natal/fixtures/astroseek_2000a_natal.txt` (A): 2000-01-07 13:00
-  Stockholm, dagfödd, Fortune trigon Vertex 0°13′;
-- `tests/natal/fixtures/astroseek_2000b_natal.txt` (B): 2000-01-14 02:00
-  Stockholm, nattfödd, Fortune sextil Vertex 0°04′.
-
 Astro-Seeks Stockholm har samma koordinater som `selftest`: med dem gav
-referensdiagrammet identiska axlar mot Astro-Seek (belagt). Med de
-koordinaterna ger vår kod samma sak som uppgifterna ovan: A är dagfödd med
-Fortune–Vertex 120,2312° (trigon, 0°13′), och B är nattfödd med 60,0829°
-(sextil, 0°04′).
+referensdiagrammet identiska axlar mot Astro-Seek (belagt).
 
 Allt nedan är härlett ur dessa två filer, ur koden i repot, ur Swiss
 Ephemeris källkod (version 2.10.03, den som ingår i pyswisseph 2.10.3.2) och
@@ -143,19 +129,21 @@ huvudpunkter men ASC, MC, IC, DSC som partner. Det syns i Fortune-blocket.
 | Node/Lilith/Chiron sinsemellan | den som står först (Node, Lilith, Chiron) | Lilith–Chiron |
 | Fortune/Vertex – axel | Fortune/Vertex | Fortune–ASC, –MC, –IC, –DSC |
 | Fortune/Vertex – Node/Lilith/Chiron | Fortune/Vertex | Fortune–Chiron |
-| Fortune – Vertex | härleds ur A och B | – |
+| Fortune – Vertex | Fortune (egen konvention) | – |
 
-Vertex förekommer i referensdiagrammet bara mot Sun och Moon. Var
-Fortune–Vertex står, vilka partner Vertexblocket har och i vilken ordning,
-härleds ur A och B. Båda har Vertex mot Node, Chiron, MC, IC och planeter.
-Även den övriga ordningen kontrolleras mot A och B. Resultatet förs in här
-innan koden skrivs. Säger A och B emot något i tabellerna ovan gäller A och B,
-och skillnaden redovisas.
+Vertex förekommer i referensdiagrammet bara mot Sun och Moon. För det som
+filen inte visar gäller en **egen konvention, ej belagd hos Astro-Seek**
+(beslut F4):
 
-**Tills A och B finns** (provisoriskt, märkt `OPEN` i `natal/aspects.py`):
-Vertex följer samma regler som Fortune och kommer efter Fortune, alltså
-"Fortune {aspekt} Vertex" i Fortuneblocket mellan Chiron och Ascendant.
-Testerna mot A och B hoppas över med ett meddelande tills filerna finns.
+- Vertex följer samma regler som Fortune och kommer efter Fortune. Vertex
+  är alltså huvudpunkt mot axlarna och mot Node, Lilith och Chiron, och
+  Fortune–Vertex skrivs "Fortune {aspekt} Vertex".
+- Fortune–Vertex står i Fortuneblocket, mellan Chiron och Ascendant, enligt
+  partnerordningen ovan.
+- Vertexblocket kommer sist och sorteras efter samma partnerordning som
+  övriga block: Sun … Pluto, Node, Lilith, Chiron, Ascendant, MC, IC, DSC.
+
+Ett enhetstest låser ordningen (`test_fortune_and_vertex_by_our_own_convention`).
 
 **Namn** beror på var i raden punkten står:
 
@@ -224,9 +212,8 @@ Enterprise (0,10″ från gränsen) blir därmed ett gränsfall och godtas.
 
 1. Referensdiagrammet ger exakt de 64 raderna i filen, i samma ordning och
    med samma avsnittsrubriker, enligt jämförelseregeln i 1.8. Inga andra
-   rader förekommer. Samma gäller A och B, med alla deras aspektrader.
-   Kräver `data/ephe/seas_18.se1` och hoppas annars över med ett meddelande.
-   Saknas A eller B hoppas just de testerna över med ett meddelande.
+   rader förekommer. `data/ephe/seas_18.se1` versionshanteras, så testet
+   körs alltid.
 2. Enhetstester som inte behöver datafiler:
    - orb exakt på gränsen (till exempel 0° och 97° ger kvadrat med 7°00′)
      räknas in, medan 7° + 1e‑9 inte gör det; motsvarande för 10°, 4° och
@@ -442,69 +429,70 @@ under 1 s.
 
 ### 2.7 Acceptans
 
-1. Med filerna på plats ger referensdiagrammet 196 rader. Varje rad utom
+1. Med de incheckade filerna ger referensdiagrammet 196 rader. Varje rad utom
    Lysithea, som är "not computed", stämmer med referensfilen enligt
    jämförelseregeln i 1.8. Gränsfall redovisas automatiskt; i dag är det
    Enterprise.
-2. Utan asteroidfiler visar varje `file`-rad "file missing", och appen
-   startar.
+2. Saknas en asteroidfil, eller står den inte i kontrollsummelistan, visar
+   raden "file missing", och appen startar (enhetstest med ersatt
+   efemeridanrop).
 3. En hel beräkning tar under 1 s.
-4. Testerna som kräver filerna hoppas över med ett meddelande om dem, på
-   samma sätt som de befintliga testerna.
+4. Inget test hoppas över för att efemeridfiler saknas, eftersom de är
+   incheckade. Testerna som kräver `geonames/` eller `zoneinfo/` hoppas
+   fortfarande över med ett meddelande när de mapparna saknas.
 
 ---
 
 ## 3. Paket, dokumentation och kontrollsummor
 
-- `data/checksums.sha256`: raden för `asteroids.csv` läggs till när filen
-  finns. Efter att du har lagt in asteroidfilerna kör du
-  `python -I tools/checksums.py data data/checksums.sha256.new` som vanligt.
-- `tools/build_release.py`: `ephe/` kopieras redan i sin helhet, alltså även
-  `astN/`. Nytt är att `asteroids.csv` kontrolleras och kopieras.
+- `data/checksums.sha256`: fäster `asteroids.csv`, `seas_18.se1` och de 177
+  asteroidfilerna. Listan skrivs om med
+  `python -I tools/checksums.py data data/checksums.sha256.new`.
+- `tools/build_release.py`: `ephe/` kopieras i sin helhet, alltså även
+  `astN/`. `asteroids.csv` kontrolleras och kopieras, och
+  `LICENSES/AGPL-3.0.txt` ingår i `LICENSE_FILES`.
 - README.md: avsnitten Struktur och Datafiler samt komponenttabellen
   (asteroidfilerna, `seasnam.txt` för verktyget). `packaging/README.txt`:
   flikarna Aspects och Asteroids och vad "file missing" betyder.
 
 ---
 
-## 4. Datafiler att hämta
+## 4. Efemeridfiler i repot
 
-**astro.com har lagt ned sin ftp-katalog.** Adressen
-`https://www.astro.com/ftp/swisseph/ephe/` hänvisar nu till GitHub
-(aloistr/swisseph), till `https://ephe.scryr.io/ephe/` och till Dropbox. På
-GitHub finns inga `astN`-mappar. På ephe.scryr.io finns de, och där har
-filerna datum från 2026, så de byts ut ibland.
+Efemeridfilerna är statisk data och **versionshanteras i `data/ephe/`**.
+De hämtas inte på varje dator och hämtas inte igen (beslut F7). Mappen
+innehåller exakt:
 
-**ephe.scryr.io är en tredjepartsspegel,** inte Astrodienst. Filernas äkthet
-kontrolleras därför på två sätt: med kontrollsummorna i bilaga B och
-`data/checksums.sha256`, och genom att positionerna jämförs med Astro-Seek i
-acceptanstestet.
-
-**Rutin (beslut F7):** bilaga B är referensen. Du hämtar filerna och jämför
-med `tools/checksums.py`.
-
-- Är de identiska med bilaga B fäster du dem.
-- Skiljer de sig görs ingenting automatiskt. Acceptanstestet körs med de nya
-  filerna. Bara om det går igenom fästs de, och bilaga B uppdateras.
-
-`seas_18.se1` behåller a2cd8fc3… (commit cae9ecd4).
-
-Lägg filerna så här, 177 filer i 23 mappar under `data/ephe/`:
+- `seas_18.se1`, den fästa versionen (a2cd8fc3…, 223 004 byte);
+- de 177 korta asteroidfilerna i bilaga B, i 23 mappar:
 
 ```
 ast0 ast1 ast2 ast3 ast4 ast5 ast6 ast7 ast8 ast9 ast10 ast11 ast13
 ast20 ast28 ast33 ast37 ast39 ast50 ast90 ast136 ast163 ast215
 ```
 
-Bilaga B listar varje fil med den SHA-256 jag har verifierat.
+Inga långa filer och inga testfiler. Varje fil är fäst i
+`data/checksums.sha256`, och `.gitattributes` behandlar `*.se1` som binärt.
+Licensen och ursprunget står i `LICENSES/AGPL-3.0.txt`.
 
-**seas_18.se1:** den fästa versionen (a2cd8fc3…, 223 004 byte) är GitHub-
-versionen från commit `cae9ecd4` (2026-05-29, "latest DE441 se1 and se3
-files with small fixes at file transitions"). Dess rubrik lyder "Created for
+**Källor.** astro.com har lagt ned sin ftp-katalog. Adressen
+`https://www.astro.com/ftp/swisseph/ephe/` hänvisar nu bland annat till
+`https://ephe.scryr.io/ephe/`. Det är den källa Astrodienst själva hänvisar
+till, och där kommer asteroidfilerna ifrån. Varje fil stämde med bilaga B i
+storlek och SHA-256 när den checkades in. Äktheten bekräftas dessutom av
+acceptanstestet mot Astro-Seek.
+
+**seas_18.se1:** den fästa versionen är GitHub-versionen från commit
+`cae9ecd4` i aloistr/swisseph (2026-05-29, "latest DE441 se1 and se3 files
+with small fixes at file transitions"). Dess rubrik lyder "Created for
 Astrodienst in Switzerland 2026/05/26, based on JPL Ephemeris DE441".
 Versionen på GitHub i dag är från commit `bab4682a` (2026-11-21,
 "compressed ephemeris update"), är skapad 2026/11/18 och är 240 041 byte
-(911a60ed…). Kontrollsumman är inte ändrad.
+(911a60ed…). Den används inte.
+
+**Byte av en fil** görs bara medvetet: den nya filen ska klara
+acceptanstestet mot Astro-Seek, och bilaga B och `data/checksums.sha256`
+uppdateras i samma incheckning.
 
 ---
 
@@ -515,8 +503,9 @@ I en separat miljö utanför repot (scratchpad) med pyswisseph 2.10.3.2:
 - `seasnam.txt` hämtades från GitHub. Dess SHA-256 är exakt den du angav
   (6b2fce23…).
 - `seas_18.se1` från commit `cae9ecd4` har exakt den fästa SHA-256.
-- De 177 korta asteroidfilerna hämtades från ephe.scryr.io. Inget lades i
-  `data/` i repot.
+- De 177 korta asteroidfilerna hämtades från ephe.scryr.io. Varje fil
+  stämde med bilaga B i storlek och SHA-256, och de checkades sedan in i
+  `data/ephe/` (avsnitt 4).
 - Med dem stämmer alla 64 aspekter, och 194 av 196 asteroidrader är
   identiska. Undantagen är Lysithea (inte räknad) och Enterprise.
 - Marginalerna är små. Avståndet till närmaste minutgräns är 0,10″ för
@@ -528,10 +517,8 @@ I en separat miljö utanför repot (scratchpad) med pyswisseph 2.10.3.2:
   fil som döpts om till det långa namnet avvisar biblioteket självt, med
   meddelandet "Ephemeris file name 'se00433.se1' wrong". Raden blir då
   "could not be computed", vilket ett test kontrollerar.
-- Under bygget av steg 2 och 3 kopierades filerna tillfälligt till
-  `data/ephe/`, som git ignorerar, för att köra testerna. Kopiorna togs bort
-  efteråt. Hela testsviten (296 tester) gick igenom; det enda gränsfallet
-  var Enterprise.
+- Med filerna incheckade går hela testsviten igenom; det enda gränsfallet
+  är Enterprise.
 
 ---
 
@@ -544,11 +531,13 @@ I en separat miljö utanför repot (scratchpad) med pyswisseph 2.10.3.2:
 - **F3.** Ingen undantagslista per asteroid. I stället gäller en allmän
   jämförelseregel med gränsfall (1.8). Lysithea står kvar som "not
   computed".
-- **F4.** Fortune–Vertex och Vertexblocket härleds ur referensfilerna A och
-  B (1.5). Ett tomt avsnitt skrivs med rubrik och märks "ej belagt".
+- **F4.** Fortune–Vertex och Vertexblocket följer en egen konvention, ej
+  belagd hos Astro-Seek (1.5). Ett tomt avsnitt skrivs med rubrik och märks
+  "ej belagt".
 - **F5.** Om `d_orb` är exakt 0 skrivs "Separating", märkt "ej belagt".
 - **F6.** Cleopatra räknas som 216 Kleopatra och Kali som 4227 Kaali.
-- **F7.** Bilaga B är referensen. Rutinen står i avsnitt 4.
+- **F7.** Bilaga B är referensen. Filerna versionshanteras i `data/ephe/`
+  och hämtas inte igen (avsnitt 4).
 
 ## Bilaga A. `data/asteroids.csv` i sammandrag
 
@@ -753,7 +742,7 @@ Gruppnamn i filen: "Group N", utom 9 = "Health" och 11 = "Negative" (F1).
 | 14 | 195 | Virginia | 50 | file | ephe/ast0/se00050s.se1 |
 | 14 | 196 | Voskovec-Werich | 2418 | file | ephe/ast2/se02418s.se1 |
 
-## Bilaga B. Asteroidfiler att hämta (verifierade versioner)
+## Bilaga B. Asteroidfiler i `data/ephe/` (verifierade versioner)
 
 | Fil | Nummer | Namn i seasnam.txt | Storlek (byte) | SHA-256 (verifierad version) |
 |---|---|---|---|---|

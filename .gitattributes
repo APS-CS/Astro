@@ -6,5 +6,7 @@
 # came (with CRLF), never converted.
 tests/natal/fixtures/** -text
 
-# Images are binary: never converted, never diffed as text.
+# Images and Swiss Ephemeris files are binary: never converted, never
+# diffed as text (an .se1 file begins with text lines ending in CRLF).
 *.png binary
+*.se1 binary

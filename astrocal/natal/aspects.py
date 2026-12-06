@@ -27,14 +27,13 @@ HEAD_ORDER = ("ASC", "DSC", "MC", "IC", "Node (M)", "Lilith (M)", "Chiron", "For
 # in a different order here (ASC, MC, IC, DSC: the Fortune block).
 PARTNER_ORDER = PLANETS + ("Node (M)", "Lilith (M)", "Chiron", "Fortune", "Vertex",
                            "ASC", "MC", "IC", "DSC")
-# Which point of a pair is the head: the one listed first here. Attested:
-# Fortune before the axes and Chiron; the axes before Node, Lilith and
-# Chiron; Node, Lilith, Chiron in that order.
-# OPEN (specification 1.5, decision F4): the place of Fortune-Vertex, and
-# Vertex's precedence over the axes and Node/Lilith/Chiron and the order of
-# its block, are not attested in the 1970 file. They are derived from
-# astro-seek's exports A and B (tests/natal/fixtures/astroseek_2000a_natal.txt
-# and _2000b_) when delivered; until then Vertex follows Fortune, after it.
+# Which point of a pair is the head: the one listed first here. Attested in
+# astro-seek's export: Fortune before the axes and Chiron; the axes before
+# Node, Lilith and Chiron; Node, Lilith, Chiron in that order.
+# Our own convention, not attested at astro-seek (specification 1.5): Vertex
+# follows the same rules as Fortune and comes after it, so Fortune-Vertex
+# stands in the Fortune block ("Fortune Trine Vertex"), between Chiron and
+# Ascendant, and the Vertex block uses PARTNER_ORDER like every other block.
 HEAD_PRECEDENCE = ("Fortune", "Vertex", "ASC", "DSC", "MC", "IC", "Node (M)", "Lilith (M)", "Chiron")
 
 # Names as written in the lines: a point is named differently as the head

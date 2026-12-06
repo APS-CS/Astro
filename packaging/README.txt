@@ -37,10 +37,11 @@ Using
 - Aspects: the angles between planets and points, with the orb (how far
   from exact) and whether the aspect is getting closer (Applying) or
   further apart (Separating).
-- Asteroids: 196 rows in 14 groups. A row without a position says why:
-  "file missing" means that the asteroid's file is not in the data
-  folder; "not computed" means that there is no known asteroid for that
-  name.
+- Asteroids: 196 rows in 14 groups. All the files they need are included
+  in the data folder; nothing is downloaded. A row without a position
+  says why: "not computed" means that there is no known asteroid for that
+  name; "file missing" should not appear unless a file in the data folder
+  was removed.
 - "New chart" starts over. "Quit" stops AstroNatal.
 
 
@@ -81,8 +82,9 @@ Sources and licences
 --------------------
 
 - Positions: Swiss Ephemeris by Astrodienst AG, via pyswisseph,
-  including the asteroid files in data\ephe. Licensed under the GNU
-  Affero General Public License, version 3 (LICENSES\AGPL-3.0.txt). The
+  including the ephemeris files in data\ephe, which come from
+  Astrodienst AG. Licensed under the GNU Affero General Public License,
+  version 3 (LICENSES\AGPL-3.0.txt). The
   complete source code of AstroNatal is in the folder app, readable as
   it is.
 - Place data: GeoNames (www.geonames.org), licensed under Creative Commons
