@@ -1,13 +1,16 @@
-"""Each rule of the fact sheet (R1-R15), with made-up positions.
+"""Each rule of the fact sheet (R1-R17), with made-up positions.
 
 Every expected value is worked out by hand in the comments; none comes from
 running the fact sheet itself.
 """
+import itertools
 import unittest
 from fractions import Fraction
 from unittest import mock
 
-from astrocal.natal import asteroids, factsheet as fs, rules
+from astrocal.core import aspects as core_aspects
+from astrocal.natal import aspects as natal_aspects
+from astrocal.natal import asteroids, chart, factsheet as fs, rules
 
 EPS = 1e-9
 
@@ -236,8 +239,12 @@ def contacts(targets, *lons):
 
 class AsteroidContactTest(unittest.TestCase):
     def test_conjunction_limit(self):
-        self.assertEqual(contacts({"Solen": 0.0}, 1.5), [("Solen", 0, "A0")])
-        self.assertEqual(contacts({"Solen": 0.0}, 1.5 + EPS), [])
+        # 2°00′ inclusive; between 1°30′ and 2°00′ is now a contact.
+        self.assertEqual(contacts({"Solen": 0.0}, 2.0), [("Solen", 0, "A0")])
+        self.assertEqual(contacts({"Solen": 0.0}, -2.0), [("Solen", 0, "A0")])
+        self.assertEqual(contacts({"Solen": 0.0}, 1.75), [("Solen", 0, "A0")])
+        self.assertEqual(contacts({"Solen": 0.0}, 2.0 + EPS), [])
+        self.assertEqual(contacts({"Solen": 0.0}, -2.0 - EPS), [])
 
     def test_aspect_limit(self):
         for angle in (60, 90, 120, 180):
@@ -262,11 +269,11 @@ class AsteroidContactTest(unittest.TestCase):
                          [("Sydnoden", 0, "A0")])
 
     def test_vertex_at_the_limits(self):
-        # Conjunction 1°30′, the other four aspects 0°30′, opposition included.
-        self.assertEqual(contacts({"Vertex": 10.0}, 11.5), [("Vertex", 0, "A0")])
-        self.assertEqual(contacts({"Vertex": 10.0}, 8.5), [("Vertex", 0, "A0")])
-        self.assertEqual(contacts({"Vertex": 10.0}, 11.5 + EPS), [])
-        self.assertEqual(contacts({"Vertex": 10.0}, 8.5 - EPS), [])
+        # Conjunction 2°00′, the other four aspects 0°30′, opposition included.
+        self.assertEqual(contacts({"Vertex": 10.0}, 12.0), [("Vertex", 0, "A0")])
+        self.assertEqual(contacts({"Vertex": 10.0}, 8.0), [("Vertex", 0, "A0")])
+        self.assertEqual(contacts({"Vertex": 10.0}, 12.0 + EPS), [])
+        self.assertEqual(contacts({"Vertex": 10.0}, 8.0 - EPS), [])
         for angle in (60, 90, 120, 180):
             with self.subTest(angle=angle):
                 self.assertEqual(contacts({"Vertex": 10.0}, 10.0 + angle + 0.5),
@@ -302,8 +309,167 @@ class AsteroidContactTest(unittest.TestCase):
             return asteroids.Row(entry, status, lon if status == "ok" else None,
                                  1.0 if status == "ok" else None, 1 if status == "ok" else None)
         rows = [row(1, "Eros", 433), row(2, "Lysithea", None, "not computed"),
-                row(3, "Eros", 433), row(4, "Ceres", 1, "file missing")]
+                row(3, "Eros", 433), row(4, "Psyche", 16, "file missing")]
         self.assertEqual(fs.asteroid_inputs(rows), [("Eros", 433, 10.0)])
+
+    def test_the_large_asteroids_are_no_contacts(self):
+        # R16: Ceres, Pallas, Juno and Vesta are factors, neither asteroid nor target in R2.
+        def row(order, name, number):
+            entry = asteroids.Entry(1, "G", order, name, number, "seas_18", "")
+            return asteroids.Row(entry, "ok", 10.0, 1.0, 1)
+        rows = [row(1, "Ceres", 1), row(2, "Pallas", 2), row(3, "Juno", 3), row(4, "Vesta", 4),
+                row(5, "Psyche", 16)]
+        self.assertEqual(fs.asteroid_inputs(rows), [("Psyche", 16, 10.0)])
+        for name in ("Ceres", "Pallas", "Juno", "Vesta"):
+            self.assertEqual(contacts({name: 10.0}, 10.0, 70.0, 100.0, 130.0, 190.0), [])
+
+
+# --- R16 the large asteroids, R17 minor aspects ------------------------------------------
+
+def hits(found):
+    return [(h.a, h.b, h.angle) for h in found]
+
+
+def r16(**lons):
+    return fs.asteroid_aspects(lons, {n: 0.0 for n in lons})
+
+
+def r17(**lons):
+    return fs.minor_aspects(lons, {n: 0.0 for n in lons})
+
+
+class AsteroidAspectTest(unittest.TestCase):
+    """R16: limits written out by hand, 7°00′/10°00′ and 4°00′/5°30′, inclusive."""
+    LIMITS = {0: (7.0, 10.0), 60: (4.0, 5.5), 90: (7.0, 10.0), 120: (7.0, 10.0), 180: (7.0, 10.0)}
+
+    def test_every_aspect_at_its_limit(self):
+        for angle, (plain, luminary) in self.LIMITS.items():
+            for other, limit in (("Mars", plain), ("Solen", luminary), ("Månen", luminary)):
+                for sign in (1, -1):
+                    with self.subTest(angle=angle, other=other, sign=sign):
+                        at = (100.0 + sign * (angle + limit)) % 360.0
+                        beyond = (100.0 + sign * (angle + limit + EPS)) % 360.0
+                        self.assertEqual(hits(r16(**{other: at, "Ceres": 100.0})),
+                                         [(other, "Ceres", angle)])
+                        self.assertEqual(r16(**{other: beyond, "Ceres": 100.0}), [])
+
+    def test_inside_the_orb_on_the_near_side(self):
+        # 100 - 60 + 5.5 = 45.5: a sextile 5°30′ short of exact, with the Sun.
+        self.assertEqual(hits(r16(Solen=45.5, Ceres=100.0)), [("Solen", "Ceres", 60)])
+        self.assertEqual(r16(Mars=45.5, Ceres=100.0), [])     # 5°30′ > 4°00′ without a luminary
+
+    def test_the_orb(self):
+        found = r16(Jupiter=10.0, Vesta=103.25)
+        self.assertEqual([(h.angle, h.orb, h.label) for h in found], [(90, 3.25, "R16")])
+
+    def test_across_zero(self):
+        self.assertEqual([(h.angle, h.orb) for h in r16(Pallas=358.0, Venus=3.0)], [(0, 5.0)])
+
+    def test_with_each_other_and_with_every_factor(self):
+        # 0, 120, 240 and 180: three trines, an opposition and two sextiles.
+        self.assertEqual(hits(r16(Ceres=0.0, Pallas=120.0, Juno=240.0, Vesta=180.0)),
+                         [("Ceres", "Pallas", 120), ("Ceres", "Juno", 120), ("Ceres", "Vesta", 180),
+                          ("Pallas", "Juno", 120), ("Pallas", "Vesta", 60), ("Juno", "Vesta", 60)])
+        before_juno = rules.PLANETS + ("Nordnoden", "Lilith", "Chiron")
+        after_juno = ("Lyckopunkten", "Vertex", "ASC", "MC", "DSC", "IC")
+        for factor in before_juno:
+            with self.subTest(factor=factor):
+                self.assertEqual(hits(r16(**{factor: 50.0, "Juno": 50.0})), [(factor, "Juno", 0)])
+        for factor in after_juno:
+            with self.subTest(factor=factor):
+                self.assertEqual(hits(r16(**{factor: 50.0, "Juno": 50.0})), [("Juno", factor, 0)])
+
+    def test_pairs_without_a_large_asteroid_are_left_to_the_aspect_computation(self):
+        self.assertEqual(r16(Solen=0.0, Mars=0.0, ASC=90.0, Lyckopunkten=180.0), [])
+
+    def test_not_in_figures_or_midpoint(self):
+        # Ceres would close a grand trine with Solen and Mars; it is no R1 point.
+        lons = {"Solen": 0.0, "Mars": 120.0, "Ceres": 240.0}
+        self.assertEqual(fs.figures(lons), [])
+        self.assertEqual([g.name for g in fs.figure_groups(lons)], ["Solen", "Mars"])
+        self.assertEqual(fs.midpoint_contacts(45.0, {"Ceres": 45.0, "Venus": 45.5}),
+                         [("Venus", 0.5, False)])
+
+
+class MinorAspectTest(unittest.TestCase):
+    """R17: 2°00′ for every minor aspect, inclusive, also with the Sun or the Moon."""
+    ANGLES = {30: "halvsextil", 45: "halvkvadrat", 72: "kvintil", 135: "sesquikvadrat",
+              144: "bikvintil", 150: "kvinkunx"}
+
+    def test_names(self):
+        self.assertEqual({k: rules.ASPECT_NAMES[k] for k in self.ANGLES}, self.ANGLES)
+
+    def test_every_aspect_at_the_limit(self):
+        for angle in self.ANGLES:
+            for other in ("Mars", "Solen", "Månen", "Ceres"):
+                for sign in (1, -1):
+                    for side in (1, -1):
+                        with self.subTest(angle=angle, other=other, sign=sign, side=side):
+                            at = 200.0 + sign * (angle + side * 2.0)
+                            beyond = 200.0 + sign * (angle + side * (2.0 + EPS))
+                            self.assertEqual(hits(r17(Saturnus=200.0, **{other: at})),
+                                             [tuple(sorted((other, "Saturnus"),
+                                                           key=rules.ASPECT_POINTS.index)) + (angle,)])
+                            self.assertEqual(r17(Saturnus=200.0, **{other: beyond}), [])
+
+    def test_the_orb_and_label(self):
+        found = r17(Venus=10.0, Uranus=83.5)
+        self.assertEqual([(h.a, h.b, h.angle, h.orb, h.label) for h in found],
+                         [("Venus", "Uranus", 72, 1.5, "R17")])
+
+    def test_across_zero(self):
+        self.assertEqual([(h.angle, h.orb) for h in r17(Mars=350.0, Pluto=21.0)], [(30, 1.0)])
+
+    def test_no_major_aspect_is_minor(self):
+        self.assertEqual(r17(Mars=0.0, Pluto=60.0), [])
+        self.assertEqual(r17(Mars=0.0, Pluto=37.0), [])   # 7° from a semisextile
+
+    def test_axes(self):
+        # No two axes aspect each other; every axis aspects the other points.
+        self.assertEqual(r17(ASC=0.0, MC=135.0, DSC=180.0, IC=315.0), [])
+        self.assertEqual(r17(ASC=0.0, DSC=30.0), [])
+        self.assertEqual(hits(r17(ASC=0.0, Solen=30.0, DSC=180.0)),
+                         [("Solen", "ASC", 30), ("Solen", "DSC", 150)])
+        self.assertEqual(hits(r17(MC=0.0, IC=180.0, Vesta=45.0)),
+                         [("Vesta", "MC", 45), ("Vesta", "IC", 135)])
+
+    def test_r14_semisextile_and_quincunx(self):
+        # Halvsextil: one sign apart, else flagged; kvinkunx: five signs apart.
+        self.assertFalse(fs.crosses_sign(5.0, 36.0, 30))        # Väduren, Oxen
+        self.assertTrue(fs.crosses_sign(29.0, 60.5, 30))        # Väduren, Tvillingarna
+        self.assertTrue(fs.crosses_sign(0.5, 29.5, 30))         # both in Väduren
+        self.assertFalse(fs.crosses_sign(1.0, 330.5, 30))       # Väduren, Fiskarna, across 0°
+        self.assertFalse(fs.crosses_sign(10.0, 160.0, 150))     # Väduren, Jungfrun
+        self.assertTrue(fs.crosses_sign(29.0, 180.5, 150))      # Väduren, Vågen
+        self.assertTrue(fs.crosses_sign(1.0, 149.5, 150))       # Väduren, Lejonet
+
+    def test_r14_never_for_the_others(self):
+        for angle in (45, 72, 135, 144):
+            for a, b in ((0.0, angle), (29.0, 29.0 + angle + 1.5), (1.0, 1.0 + angle - 1.5)):
+                with self.subTest(angle=angle, a=a, b=b):
+                    self.assertFalse(fs.crosses_sign(a, b, angle))
+
+
+class ApplyingTest(unittest.TestCase):
+    def test_by_hand(self):
+        # B ahead of A by 32°, A gaining 1°/day: the gap to 30° closes.
+        self.assertTrue(fs.applying(0.0, 1.0, 32.0, 0.0, 30))
+        # B ahead by 28°, A gaining: the separation shrinks away from 30°.
+        self.assertFalse(fs.applying(0.0, 1.0, 28.0, 0.0, 30))
+        # B 148° behind A (222° is −148° from 10°), moving backwards: towards 150°.
+        self.assertTrue(fs.applying(10.0, 0.0, 222.0, -1.0, 150))
+        # Equal speeds: the orb does not change; separating.
+        self.assertFalse(fs.applying(0.0, 1.0, 32.0, 1.0, 30))
+
+    def test_same_as_the_aspect_computation(self):
+        # natal.aspects.applying decides the astro-seek export; the rule must agree.
+        values = [(0.0, 1.0), (32.0, 0.0), (359.0, -0.5), (181.5, 13.2), (95.0, 0.03), (226.0, -1.1)]
+        for (la, sa), (lb, sb) in itertools.product(values, repeat=2):
+            for angle in (0, 60, 90, 120, 180):
+                with self.subTest(a=(la, sa), b=(lb, sb), angle=angle):
+                    pa, pb = chart.Point("A", la, sa, 1), chart.Point("B", lb, sb, 1)
+                    expected = natal_aspects.applying(pa, pb, core_aspects.Aspect(angle, "", "", True))
+                    self.assertEqual(fs.applying(la, sa, lb, sb, angle), expected)
 
 
 # --- R3 axes and cusps -----------------------------------------------------------------

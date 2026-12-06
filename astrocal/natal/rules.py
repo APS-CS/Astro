@@ -24,12 +24,16 @@ CLASSICAL = PLANETS[:7]
 NORTH_NODE, SOUTH_NODE, LILITH, CHIRON = "Nordnoden", "Sydnoden", "Lilith", "Chiron"
 FORTUNE, VERTEX = "Lyckopunkten", "Vertex"
 ASC, MC, DSC, IC = "ASC", "MC", "DSC", "IC"
+CERES, PALLAS, JUNO, VESTA = "Ceres", "Pallas", "Juno", "Vesta"
+# R16: the large asteroids, by MPC number in the asteroid list.
+BIG_ASTEROIDS = {CERES: 1, PALLAS: 2, JUNO: 3, VESTA: 4}
 
 # The factors, each with a block of its own, in this order.
-FACTORS = PLANETS + (NORTH_NODE, LILITH, CHIRON, FORTUNE, VERTEX, ASC, MC)
+FACTORS = PLANETS + (NORTH_NODE, LILITH, CHIRON) + tuple(BIG_ASTEROIDS) + (FORTUNE, VERTEX,
+                                                                          ASC, MC)
 # Every point, in the order used for ties and for group names.
-POINT_ORDER = PLANETS + (NORTH_NODE, SOUTH_NODE, LILITH, CHIRON, FORTUNE, VERTEX,
-                         ASC, MC, DSC, IC)
+POINT_ORDER = (PLANETS + (NORTH_NODE, SOUTH_NODE, LILITH, CHIRON) + tuple(BIG_ASTEROIDS)
+               + (FORTUNE, VERTEX, ASC, MC, DSC, IC))
 # Points reported in another factor's block.
 COMPANIONS = {ASC: (DSC,), MC: (IC,), NORTH_NODE: (SOUTH_NODE,)}
 
@@ -44,8 +48,14 @@ CHART_NAMES = {
 }
 
 CONJUNCTION, SEXTILE, SQUARE, TRINE, OPPOSITION = 0, 60, 90, 120, 180
+SEMISEXTILE, SEMISQUARE, QUINTILE = 30, 45, 72
+SESQUIQUADRATE, BIQUINTILE, QUINCUNX = 135, 144, 150
+MAJOR_ASPECTS = (CONJUNCTION, SEXTILE, SQUARE, TRINE, OPPOSITION)
+MINOR_ASPECTS = (SEMISEXTILE, SEMISQUARE, QUINTILE, SESQUIQUADRATE, BIQUINTILE, QUINCUNX)
 ASPECT_NAMES = {CONJUNCTION: "konjunktion", SEXTILE: "sextil", SQUARE: "kvadrat",
-                TRINE: "trigon", OPPOSITION: "opposition"}
+                TRINE: "trigon", OPPOSITION: "opposition",
+                SEMISEXTILE: "halvsextil", SEMISQUARE: "halvkvadrat", QUINTILE: "kvintil",
+                SESQUIQUADRATE: "sesquikvadrat", BIQUINTILE: "bikvintil", QUINCUNX: "kvinkunx"}
 APPLYING, SEPARATING = "applicerande", "separerande"
 
 # --- R1 figures ------------------------------------------------------------------
@@ -78,7 +88,7 @@ FIGURE_CONTAINS = {GRAND_CROSS: (T_SQUARE,), KITE: (GRAND_TRINE, SMALL_GRAND_TRI
 
 # --- R2 asteroid contacts --------------------------------------------------------
 
-ASTEROID_CONJUNCTION_ARCMIN = 90
+ASTEROID_CONJUNCTION_ARCMIN = 120
 ASTEROID_ASPECT_ARCMIN = 30        # sextile, square, trine and opposition
 ASTEROID_TARGETS = {
     CONJUNCTION: (ASC, MC, DSC, IC) + PLANETS + (NORTH_NODE, SOUTH_NODE, LILITH, CHIRON,
@@ -140,11 +150,14 @@ HEMISPHERES = (("östra", (10, 11, 12, 1, 2, 3)), ("västra", (4, 5, 6, 7, 8, 9)
 # --- R9 ASC/MC midpoint -----------------------------------------------------------------------
 
 MIDPOINT_ARCMIN = 90
+# The factors except the large asteroids (R16), ASC and MC.
+MIDPOINT_POINTS = PLANETS + (NORTH_NODE, LILITH, CHIRON, FORTUNE, VERTEX)
 
 # --- R10 not in version 1 ---------------------------------------------------------------------
 
-NOT_INCLUDED = ("fixstjärnor", "Sol/Måne-mittpunkten", "kontakter mellan asteroider",
-                "asteroider på huskuspar", "yod")
+NOT_INCLUDED = ("fixstjärnor", "Sol/Måne-mittpunkten",
+                "kontakter mellan asteroider utöver aspekterna mellan Ceres, Pallas, Juno och "
+                "Vesta (R16)", "asteroider på huskuspar", "yod")
 
 # --- R11 sect --------------------------------------------------------------------------------
 
@@ -164,11 +177,26 @@ HOUSE_TYPES = (("hörnhus", (1, 4, 7, 10)), ("följande hus", (2, 5, 8, 11)),
 
 # --- R14 aspect across a sign boundary ----------------------------------------------------
 
-SIGN_DISTANCE = {CONJUNCTION: 0, SEXTILE: 2, SQUARE: 3, TRINE: 4, OPPOSITION: 6}
+# Only aspects of a whole number of signs; the others are never flagged.
+SIGN_DISTANCE = {CONJUNCTION: 0, SEMISEXTILE: 1, SEXTILE: 2, SQUARE: 3, TRINE: 4, QUINCUNX: 5,
+                 OPPOSITION: 6}
 
 # --- R15 south node ------------------------------------------------------------------------------
 
 SOUTH_NODE_OFFSET = 180
+
+# --- R16 the large asteroids in the aspects, R17 minor aspects ---------------------------------
+
+# Every point of the aspects in R16 and R17: the factors with DSC and IC.
+ASPECT_POINTS = FACTORS + (DSC, IC)
+# No two of these aspect each other (as in the aspect computation).
+NO_ASPECT_POINTS = AXES
+LUMINARIES = ("Solen", "Månen")
+# astro-seek's orbs (core.aspects): (limit, limit when the Sun or the Moon takes part).
+MAJOR_ORB_ARCMIN = {CONJUNCTION: (420, 600), SEXTILE: (240, 330), SQUARE: (420, 600),
+                    TRINE: (420, 600), OPPOSITION: (420, 600)}
+# astro-seek's orb for the minor aspects, the same with the Sun or the Moon.
+MINOR_ORB_ARCMIN = 120
 
 # --- asteroid status, as written in the appendix -------------------------------------------------
 

@@ -1,6 +1,7 @@
 """The rule tables of the fact sheet (docs/natal-faktaark.md, R6-R13)."""
 import unittest
 
+from astrocal.core import aspects as core_aspects
 from astrocal.natal import rules
 
 
@@ -60,12 +61,46 @@ class TablesTest(unittest.TestCase):
         self.assertEqual(h["över horisonten"], (7, 8, 9, 10, 11, 12))
 
     def test_sign_distances(self):
-        self.assertEqual(rules.SIGN_DISTANCE, {0: 0, 60: 2, 90: 3, 120: 4, 180: 6})
+        # R14 only for aspects of a whole number of signs (R17: semisextile, quincunx).
+        self.assertEqual(rules.SIGN_DISTANCE, {0: 0, 30: 1, 60: 2, 90: 3, 120: 4, 150: 5, 180: 6})
+        for angle in (45, 72, 135, 144):
+            self.assertNotIn(angle, rules.SIGN_DISTANCE)
+
+    def test_big_asteroids(self):
+        # R16: by MPC number, as in data/asteroids.csv.
+        self.assertEqual(rules.BIG_ASTEROIDS, {"Ceres": 1, "Pallas": 2, "Juno": 3, "Vesta": 4})
+        self.assertTrue(set(rules.BIG_ASTEROIDS).isdisjoint(rules.FIGURE_POINTS))
+        self.assertTrue(set(rules.BIG_ASTEROIDS).isdisjoint(rules.MIDPOINT_POINTS))
+        for targets in rules.ASTEROID_TARGETS.values():
+            self.assertTrue(set(rules.BIG_ASTEROIDS).isdisjoint(targets))
+
+    def test_aspect_orbs_are_astroseeks(self):
+        # R16 uses the orbs of the aspect computation (core.aspects), in arcminutes.
+        self.assertEqual(rules.MAJOR_ORB_ARCMIN, {0: (420, 600), 60: (240, 330), 90: (420, 600),
+                                                  120: (420, 600), 180: (420, 600)})
+        from_core = {a.angle: (round(core_aspects.orb_limit(a, False) * 60),
+                               round(core_aspects.orb_limit(a, True) * 60))
+                     for a in core_aspects.ASPECTS}
+        self.assertEqual(rules.MAJOR_ORB_ARCMIN, from_core)
+        self.assertEqual(rules.LUMINARIES, ("Solen", "Månen"))
+        # R17: 2°00′, also with the Sun or the Moon.
+        self.assertEqual(rules.MINOR_ORB_ARCMIN, 120)
+
+    def test_minor_aspects(self):
+        self.assertEqual({k: rules.ASPECT_NAMES[k] for k in rules.MINOR_ASPECTS},
+                         {30: "halvsextil", 45: "halvkvadrat", 72: "kvintil", 135: "sesquikvadrat",
+                          144: "bikvintil", 150: "kvinkunx"})
+        self.assertNotIn("mindre aspekter", " ".join(rules.NOT_INCLUDED))
+        self.assertIn("yod", rules.NOT_INCLUDED)
+
+    def test_aspect_points(self):
+        self.assertEqual(rules.ASPECT_POINTS, rules.FACTORS + ("DSC", "IC"))
+        self.assertEqual(rules.NO_ASPECT_POINTS, ("ASC", "MC", "DSC", "IC"))
 
     def test_limits(self):
         self.assertEqual(rules.FIGURE_ORB_ARCMIN, 300)
         self.assertEqual(rules.FIGURE_GROUP_ARCMIN, 60)
-        self.assertEqual(rules.ASTEROID_CONJUNCTION_ARCMIN, 90)
+        self.assertEqual(rules.ASTEROID_CONJUNCTION_ARCMIN, 120)
         self.assertEqual(rules.ASTEROID_ASPECT_ARCMIN, 30)
         self.assertEqual(rules.BOUNDARY_ARCMIN, 60)
         self.assertEqual(dict(rules.SUN_PROXIMITY), {"cazimi": 17, "förbränd": 510,
@@ -84,8 +119,12 @@ class TablesTest(unittest.TestCase):
         self.assertTrue(all("Vertex" in targets for targets in t.values()))
 
     def test_names_cover_the_factors(self):
-        self.assertEqual(len(rules.FACTORS), 17)
-        self.assertTrue(set(rules.FACTORS) <= set(rules.CHART_NAMES.values()))
+        self.assertEqual(len(rules.FACTORS), 21)
+        self.assertEqual(rules.FACTORS[10:17], ("Nordnoden", "Lilith", "Chiron", "Ceres", "Pallas",
+                                                "Juno", "Vesta"))
+        self.assertEqual(rules.FACTORS[17:], ("Lyckopunkten", "Vertex", "ASC", "MC"))
+        big = set(rules.BIG_ASTEROIDS)
+        self.assertEqual(set(rules.FACTORS) - big - set(rules.CHART_NAMES.values()), set())
         self.assertTrue(set(rules.POINT_ORDER) >= set(rules.FACTORS))
         self.assertEqual(len(set(rules.POINT_ORDER)), len(rules.POINT_ORDER))
         self.assertNotIn("Node (T)", rules.CHART_NAMES)

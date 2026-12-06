@@ -104,7 +104,10 @@ def orb(lon_a: float, lon_b: float, angle: int) -> float:
 # --- R14 ----------------------------------------------------------------------------
 
 def crosses_sign(lon_a: float, lon_b: float, angle: int) -> bool:
-    """True when the distance in signs does not match the aspect."""
+    """True when the distance in signs does not match the aspect; never for
+    an aspect that is not a whole number of signs."""
+    if angle not in rules.SIGN_DISTANCE:
+        return False
     d = abs(sign_index(lon_a) - sign_index(lon_b)) % 12
     return min(d, 12 - d) != rules.SIGN_DISTANCE[angle]
 
@@ -292,11 +295,13 @@ class Contact:
 
 
 def asteroid_inputs(rows: Iterable[AsteroidRow]) -> List[Tuple[str, int, float]]:
-    """(name, MPC number, longitude) of each asteroid with a position, once."""
+    """(name, MPC number, longitude) of each asteroid with a position, once;
+    not the large asteroids, which are factors (R16)."""
+    big = set(rules.BIG_ASTEROIDS.values())
     seen, out = set(), []
     for r in rows:
         key = r.entry.number if r.entry.number is not None else r.entry.name
-        if r.status == ASTEROID_OK and key not in seen:
+        if r.status == ASTEROID_OK and key not in seen and r.entry.number not in big:
             seen.add(key)
             out.append((r.entry.name, r.entry.number, r.lon))
     return out
@@ -324,6 +329,63 @@ def asteroid_contacts(targets: Dict[str, float],
                     out.append(Contact(name, number, target, angle, o,
                                        crosses_sign(lon, targets[target], angle)))
     return sorted(out, key=_contact_key)
+
+
+# --- R16 the large asteroids, R17 minor aspects ------------------------------------------
+
+@dataclass(frozen=True)
+class AspectHit:
+    """An aspect in the fact sheet's names; label is the source of the line."""
+    a: str
+    b: str
+    angle: int
+    orb: float
+    applying: bool
+    label: str          # "beräknat", "R16" or "R17"
+
+
+def applying(lon_a: float, speed_a: float, lon_b: float, speed_b: float, angle: int) -> bool:
+    """True if the orb decreases with time, from the points' speeds; an orb
+    that does not change counts as separating (as in natal.aspects)."""
+    s = difference(lon_b, lon_a)
+    separation_rate = ((s > 0) - (s < 0)) * (speed_b - speed_a)
+    gap = abs(s) - angle
+    return ((gap > 0) - (gap < 0)) * separation_rate < 0
+
+
+def _aspects(lons: Dict[str, float], speeds: Dict[str, float], label: str,
+             wanted, limits) -> List[AspectHit]:
+    """Every pair of ASPECT_POINTS present that wanted(a, b) accepts, at the
+    first aspect within limits(a, b) (angle -> arcminutes)."""
+    names = [n for n in rules.ASPECT_POINTS if n in lons]
+    out = []
+    for a, b in itertools.combinations(names, 2):
+        if a in rules.NO_ASPECT_POINTS and b in rules.NO_ASPECT_POINTS:
+            continue
+        if not wanted(a, b):
+            continue
+        for angle, minutes in limits(a, b).items():
+            o = orb(lons[a], lons[b], angle)
+            if o <= minutes / 60:
+                out.append(AspectHit(a, b, angle, o,
+                                     applying(lons[a], speeds[a], lons[b], speeds[b], angle), label))
+                break
+    return out
+
+
+def asteroid_aspects(lons: Dict[str, float], speeds: Dict[str, float]) -> List[AspectHit]:
+    """R16: the major aspects of every pair with a large asteroid in it."""
+    def limits(a, b):
+        luminary = a in rules.LUMINARIES or b in rules.LUMINARIES
+        return {k: v[1] if luminary else v[0] for k, v in rules.MAJOR_ORB_ARCMIN.items()}
+    return _aspects(lons, speeds, "R16",
+                    lambda a, b: a in rules.BIG_ASTEROIDS or b in rules.BIG_ASTEROIDS, limits)
+
+
+def minor_aspects(lons: Dict[str, float], speeds: Dict[str, float]) -> List[AspectHit]:
+    """R17: the minor aspects of every pair."""
+    limits = {k: rules.MINOR_ORB_ARCMIN for k in rules.MINOR_ASPECTS}
+    return _aspects(lons, speeds, "R17", lambda a, b: True, lambda a, b: limits)
 
 
 # --- R3 axes and cusps -----------------------------------------------------------------
@@ -519,8 +581,8 @@ def asc_mc_midpoint(asc: float, mc: float) -> float:
 def midpoint_contacts(mid: float, lons: Dict[str, float]):
     """[(factor, orb, R14 flag)] in conjunction with the midpoint."""
     found = []
-    for name in rules.FACTORS:
-        if name in (rules.ASC, rules.MC) or name not in lons:
+    for name in rules.MIDPOINT_POINTS:
+        if name not in lons:
             continue
         o = abs(difference(lons[name], mid))
         if o <= rules.MIDPOINT_ARCMIN / 60:
@@ -625,7 +687,7 @@ def rules_lines() -> List[str]:
           "(planet i eget tecken) eller sluten krets; alla ändpunkter redovisas. Ömsesidig "
           "reception: två planeter i varandras tecken.")
     r9 = (f"R9 ASC/MC-mittpunkten (den kortare bågen): konjunktion högst "
-          f"{arcmin_text(rules.MIDPOINT_ARCMIN)} med faktorerna utom ASC och MC.")
+          f"{arcmin_text(rules.MIDPOINT_ARCMIN)} med {names_text(rules.MIDPOINT_POINTS)}.")
     r10 = f"R10 Inte med i version {rules.RULES_VERSION}: {join(rules.NOT_INCLUDED)}."
     day = rules.DAY_HOUSES
     r11 = (f"R11 Sekt: dagfödd om Solen står i hus {day[0]}–{day[-1]}. Dag: "
@@ -633,12 +695,34 @@ def rules_lines() -> List[str]:
            f"dagen om (Solen − Merkurius) mod 360 < {rules.MERCURY_DAY_BELOW}, annars till natten.")
     r12 = "R12 Glädje: " + ", ".join(f"{p} hus {h}" for p, h in rules.JOYS.items()) + "."
     r13 = "R13 Husens typ: " + "; ".join(f"{n} {', '.join(map(str, hs))}" for n, hs in rules.HOUSE_TYPES) + "."
+    never = [a[k] for k in sorted(rules.MAJOR_ASPECTS + rules.MINOR_ASPECTS)
+             if k not in rules.SIGN_DISTANCE]
     r14 = ("R14 Aspekt över teckengräns flaggas när teckenavståndet inte är "
-           + ", ".join(f"{a[k]} {v}" for k, v in rules.SIGN_DISTANCE.items())
-           + "; gäller alla aspekter och kontakter i faktaarket.")
+           + ", ".join(f"{a[k]} {v}" for k, v in sorted(rules.SIGN_DISTANCE.items()))
+           + f"; {join(never)} flaggas aldrig; gäller alla aspekter och kontakter i faktaarket.")
     r15 = (f"R15 Sydnoden = Nordnoden + {rules.SOUTH_NODE_OFFSET}°; en opposition mot "
            f"Nordnoden skrivs också som konjunktion med Sydnoden.")
-    return [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15]
+    big = join(list(rules.BIG_ASTEROIDS))
+    numbers = join([str(n) for n in rules.BIG_ASTEROIDS.values()])
+    lum = " eller ".join(rules.LUMINARIES)
+    orbs = {}
+    for k, limits in rules.MAJOR_ORB_ARCMIN.items():
+        orbs.setdefault(limits, []).append(a[k])
+    orb_text = ", ".join(f"{join(names)} högst {arcmin_text(plain)} ({arcmin_text(lum_)} om "
+                         f"{lum} ingår)" for (plain, lum_), names in orbs.items())
+    axes = join(rules.NO_ASPECT_POINTS)
+    r16 = (f"R16 Stora asteroider: {big} (MPC {numbers} i asteroidlistan) räknas som faktorer "
+           f"i aspektberäkningen, mot varandra, de andra faktorerna samt DSC och IC. Orb: "
+           f"{orb_text}; gränsen inklusiv. Applicerande eller separerande ur farterna. De ingår inte i "
+           f"figurerna (R1), asteroidkontakterna (R2) eller ASC/MC-mittpunkten (R9); "
+           f"positionen står i asteroidtabellen i bilagan.")
+    minor = join([f"{a[k]} {k}°" for k in rules.MINOR_ASPECTS])
+    r17 = (f"R17 Mindre aspekter: {minor}, högst {arcmin_text(rules.MINOR_ORB_ARCMIN)} "
+           f"(samma om {lum} ingår), gränsen inklusiv. Mellan alla faktorer, {big} inräknade, "
+           f"samt DSC och IC; "
+           f"{axes} aspekterar inte varandra. Applicerande eller separerande ur farterna. "
+           f"De ingår inte i figurerna (R1).")
+    return [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17]
 
 
 # --- the document -------------------------------------------------------------------------------------
@@ -672,9 +756,10 @@ class _Sky:
     houses: Dict[str, int]
     cusps: Tuple[float, ...]
     stations: Dict[str, Station]
+    missing: Dict[str, str]          # a large asteroid without a position: why
 
 
-def _sky(c: Chart) -> _Sky:
+def _sky(c: Chart, asteroid_rows: Sequence[AsteroidRow] = ()) -> _Sky:
     lons, speeds, houses = {}, {}, {}
     for p in list(c.rows) + list(c.angles.values()):
         name = rules.CHART_NAMES.get(p.name)
@@ -685,7 +770,16 @@ def _sky(c: Chart) -> _Sky:
     lons[rules.SOUTH_NODE], speeds[rules.SOUTH_NODE] = south, speeds[rules.NORTH_NODE]
     houses[rules.SOUTH_NODE] = house_of(south, c.cusps)
     stations = {rules.CHART_NAMES[k]: v for k, v in c.stations.items()}
-    return _Sky(lons, speeds, houses, tuple(c.cusps), stations)
+    missing = {}
+    for name, number in rules.BIG_ASTEROIDS.items():
+        row = next((r for r in asteroid_rows if r.entry.number == number), None)
+        if row is None:
+            missing[name] = "asteroidlistan saknas" if not asteroid_rows else "saknas i asteroidlistan"
+        elif row.status != ASTEROID_OK:
+            missing[name] = rules.STATUS_NAMES.get(row.status, row.status)
+        else:
+            lons[name], speeds[name], houses[name] = row.lon, row.speed, row.house
+    return _Sky(lons, speeds, houses, tuple(c.cusps), stations, missing)
 
 
 def _label(text: str, label: str) -> str:
@@ -696,20 +790,26 @@ def _r14(crosses: bool) -> str:
     return "; över teckengräns (R14)" if crosses else ""
 
 
-def _aspect_lines(rows, own_names, sky: _Sky) -> List[str]:
-    """The aspects of a block's points, from the aspect computation."""
+def _computed(rows) -> List[AspectHit]:
+    """The aspect computation's rows, in the fact sheet's names."""
+    return [AspectHit(rules.CHART_NAMES[r.a], rules.CHART_NAMES[r.b], r.aspect.angle, r.orb,
+                      r.applying, "beräknat") for r in rows]
+
+
+def _aspect_lines(hits: Iterable[AspectHit], own_names, sky: _Sky) -> List[str]:
+    """The aspects of a block's points, sorted by written orb."""
     found = []
-    for r in rows:
-        a, b = rules.CHART_NAMES[r.a], rules.CHART_NAMES[r.b]
+    for r in hits:
+        a, b = r.a, r.b
         if a in own_names:
             own, other = a, b
         elif b in own_names:
             own, other = b, a
         else:
             continue
-        angle = r.aspect.angle
+        angle = r.angle
         motion = rules.APPLYING if r.applying else rules.SEPARATING
-        text = (f"{own} {rules.ASPECT_NAMES[angle]} {other}, orb {arc(r.orb)}, {motion} (beräknat)"
+        text = (f"{own} {rules.ASPECT_NAMES[angle]} {other}, orb {arc(r.orb)}, {motion} ({r.label})"
                 + _r14(crosses_sign(sky.lons[own], sky.lons[other], angle)))
         if angle == rules.OPPOSITION and rules.NORTH_NODE in (own, other):
             first = rules.SOUTH_NODE if own == rules.NORTH_NODE else own
@@ -793,11 +893,15 @@ def _structure(sky: _Sky, day: bool) -> List[str]:
     return out
 
 
-def _block(name: str, sky: _Sky, day: bool, aspect_rows, contacts: List[Contact]) -> List[str]:
+def _block(name: str, sky: _Sky, day: bool, majors: List[AspectHit], minors: List[AspectHit],
+           contacts: List[Contact]) -> List[str]:
+    out = [f"### {name}", ""]
+    big = name in rules.BIG_ASTEROIDS
+    if name in sky.missing:
+        return out + [f"- Position: ingen, {sky.missing[name]} (R16)"]
     lon = sky.lons[name]
     planet = name in rules.PLANETS
     axis = name in (rules.ASC, rules.MC)
-    out = [f"### {name}", ""]
     if axis:
         out.append(f"- Position: {position(lon)} (beräknat)")
     else:
@@ -808,7 +912,7 @@ def _block(name: str, sky: _Sky, day: bool, aspect_rows, contacts: List[Contact]
             out.append(f"- {companion}: {where}, hus {sky.houses[companion]} (R15)")
         else:
             out.append(f"- {companion}: {where} (beräknat)")
-    if planet or name in (rules.NORTH_NODE, rules.LILITH, rules.CHIRON):
+    if planet or big or name in (rules.NORTH_NODE, rules.LILITH, rules.CHIRON):
         speed = sky.speeds[name]
         out.append(f"- Rörelse: {'retrograd' if speed < 0 else 'direkt'}, "
                    f"{format_angle(speed, seconds=True)} per dygn (beräknat)")
@@ -857,9 +961,14 @@ def _block(name: str, sky: _Sky, day: bool, aspect_rows, contacts: List[Contact]
     path, end = chain(name, sign, planet_signs)
     out.append(f"- Härskarkedja: {' → '.join(path)}; ändpunkt {endpoint_text(end)} (R8)")
     own = (name,) + rules.COMPANIONS.get(name, ())
-    out += _list("Aspekter", _aspect_lines(aspect_rows, own, sky), "beräknat")
-    mine = [c for c in contacts if c.target in own]
-    out += _list("Asteroidkontakter", [_contact_text(c, True) for c in mine], "R2")
+    out += _list("Aspekter", _aspect_lines(majors, own, sky), "R16" if big else "beräknat")
+    out += _list("Mindre aspekter", _aspect_lines(minors, own, sky), "R17")
+    if not big:
+        mine = [c for c in contacts if c.target in own]
+        out += _list(f"Asteroider kring {name}", [_contact_text(c, True) for c in mine
+                                                   if c.angle == rules.CONJUNCTION], "R2")
+        out += _list("Asteroidaspekter", [_contact_text(c, True) for c in mine
+                                           if c.angle != rules.CONJUNCTION], "R2")
     return out
 
 
@@ -867,6 +976,8 @@ def _appendix(sky: _Sky, asteroid_rows: Sequence[AsteroidRow]) -> List[str]:
     out = ["## 6. Bilaga", "", "### Positioner (beräknat)", "",
            "| Punkt | Position | Longitud | Hus | Fart per dygn |", "|---|---|---|---|---|"]
     for name in rules.POINT_ORDER:
+        if name in rules.BIG_ASTEROIDS:
+            continue          # in the asteroid table below
         house = "–" if name in rules.AXES else str(sky.houses[name])
         speed = ("–" if name in HOUSE_POINTS
                  else format_angle(sky.speeds[name], seconds=True))
@@ -893,7 +1004,7 @@ def _appendix(sky: _Sky, asteroid_rows: Sequence[AsteroidRow]) -> List[str]:
 
 def render(c: Chart, asteroid_rows: Sequence[AsteroidRow], header: Header) -> str:
     """The whole fact sheet as Markdown (UTF-8 text, LF line ends)."""
-    sky = _sky(c)
+    sky = _sky(c, asteroid_rows)
     day = is_day(sky.houses["Solen"])
     system = c.house_system + (f" ({HOUSE_SYSTEM_NOTE}; Porphyry används)"
                                if c.house_system == PORPHYRY else "")
@@ -907,12 +1018,13 @@ def render(c: Chart, asteroid_rows: Sequence[AsteroidRow], header: Header) -> st
     out += ["## 2. Regler", ""] + [f"- {line}" for line in rules_lines()] + [""]
     out += _structure(sky, day) + [""]
     found = natal_aspects.compute(c)
-    aspect_rows = found.planet + found.other
-    targets = {n: sky.lons[n] for n in rules.POINT_ORDER}
+    majors = _computed(found.planet + found.other) + asteroid_aspects(sky.lons, sky.speeds)
+    minors = minor_aspects(sky.lons, sky.speeds)
+    targets = {n: sky.lons[n] for n in rules.POINT_ORDER if n in sky.lons}
     contacts = asteroid_contacts(targets, asteroid_inputs(asteroid_rows))
     out += ["## 4. Faktorer", ""]
     for name in rules.FACTORS:
-        out += _block(name, sky, day, aspect_rows, contacts) + [""]
+        out += _block(name, sky, day, majors, minors, contacts) + [""]
     out += ["## 5. Asteroidkontakter", ""]
     if not asteroid_rows:
         out += ["- Asteroidlistan saknas; inga kontakter prövade (R2)", ""]

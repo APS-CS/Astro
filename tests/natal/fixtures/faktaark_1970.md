@@ -15,20 +15,22 @@
 ## 2. Regler
 
 - R1 Figurer: punkterna Solen–Pluto, Nordnoden, Lilith, Chiron, ASC och MC, samt DSC och IC när de ingår i en grupp med en annan punkt. Vinklar ur longituderna, varje ben högst 5°00′. A: punkter inom 1°00′ bildar en grupp (kedjevis); ett ben mäts från den gruppunkt som ger minst orb. B: DSC och IC tas sedan bort om de inte ingår i en grupp. C: inga par av axlarna (ASC, MC, DSC och IC sinsemellan) räknas när ett bens orb bestäms. Definitioner: stort kors: två oppositioner där alla fyra punkter står i kvadrat mot sina grannar; drake: ett stortrigon plus en fjärde punkt i opposition mot en av dem och i sextil mot de två andra; mystisk rektangel: två oppositioner där ändpunkterna binds samman av två sextiler och två trigoner; T-kvadrat: två punkter i opposition, båda i kvadrat mot en tredje (spets); stortrigon: tre punkter i trigon med varandra; liten stortrigon: två punkter i trigon och en tredje i sextil mot båda. D: av figurer av samma typ som delar alla punkter utom en behålls de med snävast vidaste ben, i tur och ordning. E: en figur inom en större redovisas inte separat (T-kvadrat i stort kors; stortrigon och liten stortrigon i drake). Stellium: minst 3 av Solen–Pluto i samma tecken eller samma hus.
-- R2 Asteroidkontakter: konjunktion högst 1°30′ mot ASC, MC, DSC, IC, Solen–Pluto, Nordnoden, Sydnoden, Lilith, Chiron, Lyckopunkten och Vertex; sextil, kvadrat och trigon högst 0°30′ mot ASC, MC, Solen–Pluto, Nordnoden, Lilith, Chiron, Lyckopunkten och Vertex; opposition högst 0°30′ mot Solen–Pluto, Lilith, Chiron, Lyckopunkten och Vertex. Bara rader med position; en asteroid i flera grupper räknas en gång.
+- R2 Asteroidkontakter: konjunktion högst 2°00′ mot ASC, MC, DSC, IC, Solen–Pluto, Nordnoden, Sydnoden, Lilith, Chiron, Lyckopunkten och Vertex; sextil, kvadrat och trigon högst 0°30′ mot ASC, MC, Solen–Pluto, Nordnoden, Lilith, Chiron, Lyckopunkten och Vertex; opposition högst 0°30′ mot Solen–Pluto, Lilith, Chiron, Lyckopunkten och Vertex. Bara rader med position; en asteroid i flera grupper räknas en gång.
 - R3 Axel- och husgränser: faktor högst 1°00′ från ASC, MC, DSC och IC eller en huskusp, med avstånd och sida. Kusparna 1, 4, 7 och 10 räknas som axlar och redovisas en gång. ASC inte mot ASC och DSC; MC inte mot MC och IC.
 - R4 Solnärhet för Merkurius, Venus, Mars, Jupiter och Saturnus, på longitud: cazimi högst 0°17′, förbränd högst 8°30′, under strålarna högst 17°00′; bara den snävaste.
 - R5 Hastighet: kvoten |fart| / medelvärde, med farten trunkerad till hela bågsekunder; nära station under 0,1×, långsam under 0,5×; bara en klass. Medelvärden i grader per dygn: Merkurius 1,383, Venus 1,198, Mars 0,524, Jupiter 0,0828, Saturnus 0,0335, Uranus 0,0115, Neptunus 0,0064, Pluto 0,0038. Närmaste station för Merkurius, Venus, Mars, Jupiter, Saturnus, Uranus, Neptunus, Pluto och Chiron: sökning inom ±400 dygn med steg på ett dygn, förfinad till 1 timme; antal hela dygn, före eller efter födelsen, och om planeten blir retrograd eller direkt.
 - R6 Värdighet: eget tecken enligt moderna härskare (Väduren Mars, Oxen Venus, Tvillingarna Merkurius, Kräftan Månen, Lejonet Solen, Jungfrun Merkurius, Vågen Venus, Skorpionen Pluto, Skytten Jupiter, Stenbocken Saturnus, Vattumannen Uranus, Fiskarna Neptunus), exil i motsatt tecken; upphöjelse enligt traditionen (Solen Väduren, Månen Oxen, Merkurius Jungfrun, Venus Fiskarna, Mars Stenbocken, Jupiter Kräftan, Saturnus Vågen), fall i motsatt tecken; Uranus, Neptunus och Pluto har ingen upphöjelse.
 - R7 Element, modalitet och polaritet för Solen–Pluto utan viktning; ASC och MC redovisas separat. Element (eld: Väduren, Lejonet och Skytten; jord: Oxen, Jungfrun och Stenbocken; luft: Tvillingarna, Vågen och Vattumannen; vatten: Kräftan, Skorpionen och Fiskarna). Modalitet (kardinal: Väduren, Kräftan, Vågen och Stenbocken; fast: Oxen, Lejonet, Skorpionen och Vattumannen; rörlig: Tvillingarna, Jungfrun, Skytten och Fiskarna). Polaritet: eld och luft maskulin; jord och vatten feminin. Hemisfärer efter hus: östra hus 10, 11, 12, 1, 2, 3; västra hus 4, 5, 6, 7, 8, 9; över horisonten hus 7, 8, 9, 10, 11, 12; under horisonten hus 1, 2, 3, 4, 5, 6.
 - R8 Härskare enligt tabellen i R6: per hus efter kuspens tecken, och för varje inneslutet tecken (ett tecken utan kusp). Härskarkedjor fram till slutdispositor (planet i eget tecken) eller sluten krets; alla ändpunkter redovisas. Ömsesidig reception: två planeter i varandras tecken.
-- R9 ASC/MC-mittpunkten (den kortare bågen): konjunktion högst 1°30′ med faktorerna utom ASC och MC.
-- R10 Inte med i version 1: fixstjärnor, Sol/Måne-mittpunkten, kontakter mellan asteroider, asteroider på huskuspar och yod.
+- R9 ASC/MC-mittpunkten (den kortare bågen): konjunktion högst 1°30′ med Solen–Pluto, Nordnoden, Lilith, Chiron, Lyckopunkten och Vertex.
+- R10 Inte med i version 1: fixstjärnor, Sol/Måne-mittpunkten, kontakter mellan asteroider utöver aspekterna mellan Ceres, Pallas, Juno och Vesta (R16), asteroider på huskuspar och yod.
 - R11 Sekt: dagfödd om Solen står i hus 7–12. Dag: Solen, Jupiter och Saturnus; natt: Månen, Venus och Mars; Merkurius hör till dagen om (Solen − Merkurius) mod 360 < 180, annars till natten.
 - R12 Glädje: Merkurius hus 1, Månen hus 3, Venus hus 5, Mars hus 6, Solen hus 9, Jupiter hus 11, Saturnus hus 12.
 - R13 Husens typ: hörnhus 1, 4, 7, 10; följande hus 2, 5, 8, 11; fallande hus 3, 6, 9, 12.
-- R14 Aspekt över teckengräns flaggas när teckenavståndet inte är konjunktion 0, sextil 2, kvadrat 3, trigon 4, opposition 6; gäller alla aspekter och kontakter i faktaarket.
+- R14 Aspekt över teckengräns flaggas när teckenavståndet inte är konjunktion 0, halvsextil 1, sextil 2, kvadrat 3, trigon 4, kvinkunx 5, opposition 6; halvkvadrat, kvintil, sesquikvadrat och bikvintil flaggas aldrig; gäller alla aspekter och kontakter i faktaarket.
 - R15 Sydnoden = Nordnoden + 180°; en opposition mot Nordnoden skrivs också som konjunktion med Sydnoden.
+- R16 Stora asteroider: Ceres, Pallas, Juno och Vesta (MPC 1, 2, 3 och 4 i asteroidlistan) räknas som faktorer i aspektberäkningen, mot varandra, de andra faktorerna samt DSC och IC. Orb: konjunktion, kvadrat, trigon och opposition högst 7°00′ (10°00′ om Solen eller Månen ingår), sextil högst 4°00′ (5°30′ om Solen eller Månen ingår); gränsen inklusiv. Applicerande eller separerande ur farterna. De ingår inte i figurerna (R1), asteroidkontakterna (R2) eller ASC/MC-mittpunkten (R9); positionen står i asteroidtabellen i bilagan.
+- R17 Mindre aspekter: halvsextil 30°, halvkvadrat 45°, kvintil 72°, sesquikvadrat 135°, bikvintil 144° och kvinkunx 150°, högst 2°00′ (samma om Solen eller Månen ingår), gränsen inklusiv. Mellan alla faktorer, Ceres, Pallas, Juno och Vesta inräknade, samt DSC och IC; ASC, MC, DSC och IC aspekterar inte varandra. Applicerande eller separerande ur farterna. De ingår inte i figurerna (R1).
 
 ## 3. Horoskopets struktur
 
@@ -102,12 +104,15 @@
   - Solen kvadrat Chiron, orb 7°35′, separerande (beräknat)
   - Solen trigon Saturnus, orb 8°03′, separerande (beräknat)
   - Solen kvadrat Vertex, orb 9°07′, separerande (beräknat)
-- Asteroidkontakter (R2):
-  - Solen sextil Flora (MPC 8), orb 0°15′ (R2)
+- Mindre aspekter (R17):
+  - Solen sesquikvadrat Vesta, orb 1°00′, applicerande (R17)
+- Asteroider kring Solen (R2):
   - Solen konjunktion Erato (MPC 62), orb 0°16′ (R2)
   - Solen konjunktion Geraldina (MPC 300), orb 0°17′ (R2)
-  - Solen trigon Haumea (MPC 136108), orb 0°24′ (R2)
   - Solen konjunktion Sisyphus (MPC 1866), orb 0°54′ (R2)
+- Asteroidaspekter (R2):
+  - Solen sextil Flora (MPC 8), orb 0°15′ (R2)
+  - Solen trigon Haumea (MPC 136108), orb 0°24′ (R2)
 
 ### Månen
 
@@ -129,13 +134,19 @@
   - Månen kvadrat Lyckopunkten, orb 1°53′, applicerande (beräknat)
   - Månen kvadrat MC, orb 2°01′, separerande (beräknat)
   - Månen kvadrat IC, orb 2°01′, separerande (beräknat)
+  - Månen trigon Juno, orb 5°31′, separerande (R16)
   - Månen kvadrat Venus, orb 5°46′, separerande (beräknat)
   - Månen opposition Chiron, orb 7°39′, separerande (beräknat)
   - Månen opposition Vertex, orb 9°03′, separerande (beräknat)
-- Asteroidkontakter (R2):
+- Mindre aspekter (R17):
+  - Månen halvkvadrat Vesta, orb 0°56′, applicerande (R17)
+- Asteroider kring Månen (R2):
+  - Månen konjunktion Amalthea (MPC 113), orb 1°23′ (R2)
+  - Månen konjunktion Persephone (MPC 399), orb 1°30′ (R2)
+  - Månen konjunktion Massalia (MPC 20), orb 1°37′ (R2)
+- Asteroidaspekter (R2):
   - Månen kvadrat Erato (MPC 62), orb 0°12′ (R2)
   - Månen kvadrat Geraldina (MPC 300), orb 0°21′ (R2)
-  - Månen konjunktion Amalthea (MPC 113), orb 1°23′ (R2)
 
 ### Merkurius
 
@@ -154,21 +165,30 @@
 - Härskarkedja: Merkurius → Saturnus → Venus → Saturnus; ändpunkt sluten krets Venus–Saturnus (R8)
 - Aspekter (beräknat):
   - Merkurius sextil Neptunus, orb 0°53′, applicerande (beräknat)
+  - Merkurius konjunktion Pallas, orb 0°56′, separerande (R16)
   - Merkurius trigon Pluto, orb 1°36′, separerande (beräknat)
   - Merkurius kvadrat Saturnus, orb 3°03′, applicerande (beräknat); över teckengräns (R14)
   - Merkurius kvadrat Jupiter, orb 3°19′, applicerande (beräknat); över teckengräns (R14)
   - Merkurius sextil Chiron, orb 3°31′, applicerande (beräknat); över teckengräns (R14)
   - Merkurius opposition Lilith, orb 3°45′, applicerande (beräknat); över teckengräns (R14)
-- Asteroidkontakter (R2):
+  - Merkurius konjunktion Juno, orb 5°39′, applicerande (R16); över teckengräns (R14)
+- Mindre aspekter (R17):
+  - Merkurius halvkvadrat Nordnoden, orb 1°17′, applicerande (R17)
+  - Merkurius halvkvadrat Mars, orb 1°47′, applicerande (R17)
+- Asteroider kring Merkurius (R2):
+  - Merkurius konjunktion Harmonia (MPC 40), orb 0°28′ (R2)
+  - Merkurius konjunktion Parvati (MPC 2847), orb 0°39′ (R2)
+  - Merkurius konjunktion Amphitrite (MPC 29), orb 1°15′ (R2); över teckengräns (R14)
+  - Merkurius konjunktion Anubis (MPC 1912), orb 1°33′ (R2); över teckengräns (R14)
+  - Merkurius konjunktion Amor (MPC 1221), orb 1°46′ (R2)
+  - Merkurius konjunktion Dynamene (MPC 200), orb 1°47′ (R2)
+  - Merkurius konjunktion Bacchus (MPC 2063), orb 1°49′ (R2)
+- Asteroidaspekter (R2):
   - Merkurius trigon Varuna (MPC 20000), orb 0°00′ (R2)
   - Merkurius kvadrat Hephaistos (MPC 2212), orb 0°02′ (R2)
   - Merkurius sextil Koronis (MPC 158), orb 0°04′ (R2)
   - Merkurius kvadrat Arachne (MPC 407), orb 0°07′ (R2)
   - Merkurius sextil Metis (MPC 9), orb 0°20′ (R2)
-  - Merkurius konjunktion Harmonia (MPC 40), orb 0°28′ (R2)
-  - Merkurius konjunktion Parvati (MPC 2847), orb 0°39′ (R2)
-  - Merkurius konjunktion Pallas (MPC 2), orb 0°56′ (R2)
-  - Merkurius konjunktion Amphitrite (MPC 29), orb 1°15′ (R2); över teckengräns (R14)
 
 ### Venus
 
@@ -195,16 +215,22 @@
   - Venus kvadrat Uranus, orb 4°19′, applicerande (beräknat)
   - Venus konjunktion Solen, orb 5°42′, applicerande (beräknat)
   - Venus kvadrat Månen, orb 5°46′, separerande (beräknat)
-- Asteroidkontakter (R2):
-  - Venus sextil Toro (MPC 1685), orb 0°11′ (R2)
+- Mindre aspekter (R17):
+  - Venus halvsextil Juno, orb 0°15′, applicerande (R17)
+  - Venus kvintil Nordnoden, orb 1°06′, separerande (R17)
+  - Venus kvinkunx Lilith, orb 1°38′, separerande (R17)
+  - Venus halvkvadrat Ceres, orb 1°42′, applicerande (R17)
+- Asteroider kring Venus (R2):
   - Venus konjunktion Thalia (MPC 23), orb 0°12′ (R2)
+  - Venus konjunktion Kalliope (MPC 22), orb 1°27′ (R2)
+- Asteroidaspekter (R2):
+  - Venus sextil Toro (MPC 1685), orb 0°11′ (R2)
   - Venus kvadrat Tyche (MPC 258), orb 0°13′ (R2)
   - Venus kvadrat Demeter (MPC 1108), orb 0°19′ (R2)
   - Venus kvadrat Moira (MPC 638), orb 0°20′ (R2)
   - Venus sextil Ixion (MPC 28978), orb 0°21′ (R2)
   - Venus opposition Lachesis (MPC 120), orb 0°26′ (R2)
   - Venus kvadrat Siva (MPC 1170), orb 0°26′ (R2)
-  - Venus konjunktion Kalliope (MPC 22), orb 1°27′ (R2)
 
 ### Mars
 
@@ -227,11 +253,15 @@
   - Mars sextil Solen, orb 2°05′, applicerande (beräknat)
   - Mars konjunktion Nordnoden, orb 3°05′, applicerande (beräknat)
   - Mars sextil Lyckopunkten, orb 3°55′, applicerande (beräknat)
-- Asteroidkontakter (R2):
+- Mindre aspekter (R17):
+  - Mars halvkvadrat Pallas, orb 0°50′, applicerande (R17)
+  - Mars halvkvadrat Merkurius, orb 1°47′, applicerande (R17)
+- Asteroider kring Mars (R2):
   - Mars konjunktion Banks (MPC 13956), orb 0°06′ (R2)
+  - Mars konjunktion Astarte (MPC 672), orb 1°23′ (R2)
+- Asteroidaspekter (R2):
   - Mars trigon Hybris (MPC 430), orb 0°25′ (R2)
   - Mars trigon Groom (MPC 5129), orb 0°27′ (R2)
-  - Mars konjunktion Astarte (MPC 672), orb 1°23′ (R2)
 
 ### Jupiter
 
@@ -252,18 +282,26 @@
   - Jupiter opposition Saturnus, orb 0°15′, separerande (beräknat)
   - Jupiter kvadrat Lilith, orb 0°26′, applicerande (beräknat)
   - Jupiter sextil Venus, orb 2°04′, separerande (beräknat)
+  - Jupiter kvadrat Juno, orb 2°20′, separerande (R16)
   - Jupiter kvadrat Merkurius, orb 3°19′, applicerande (beräknat); över teckengräns (R14)
-- Asteroidkontakter (R2):
-  - Jupiter trigon Bella (MPC 695), orb 0°01′ (R2)
-  - Jupiter sextil Cupido (MPC 763), orb 0°02′ (R2)
-  - Jupiter sextil Cerberus (MPC 1865), orb 0°13′ (R2)
+  - Jupiter kvadrat Pallas, orb 4°15′, applicerande (R16); över teckengräns (R14)
+- Mindre aspekter (R17):
+  - Jupiter kvinkunx Chiron, orb 0°12′, applicerande (R17)
+- Asteroider kring Jupiter (R2):
   - Jupiter konjunktion Ishtar (MPC 7088), orb 0°15′ (R2)
   - Jupiter konjunktion Nymphe (MPC 875), orb 0°15′ (R2)
-  - Jupiter kvadrat Hestia (MPC 46), orb 0°17′ (R2)
   - Jupiter konjunktion Euterpe (MPC 27), orb 0°38′ (R2)
   - Jupiter konjunktion Adonis (MPC 2101), orb 1°02′ (R2)
   - Jupiter konjunktion Quaoar (MPC 50000), orb 1°02′ (R2)
   - Jupiter konjunktion Aegle (MPC 96), orb 1°05′ (R2)
+  - Jupiter konjunktion Union (MPC 1585), orb 1°33′ (R2)
+  - Jupiter konjunktion Aphrodite (MPC 1388), orb 1°38′ (R2)
+  - Jupiter konjunktion Toro (MPC 1685), orb 1°53′ (R2)
+- Asteroidaspekter (R2):
+  - Jupiter trigon Bella (MPC 695), orb 0°01′ (R2)
+  - Jupiter sextil Cupido (MPC 763), orb 0°02′ (R2)
+  - Jupiter sextil Cerberus (MPC 1865), orb 0°13′ (R2)
+  - Jupiter kvadrat Hestia (MPC 46), orb 0°17′ (R2)
 
 ### Saturnus
 
@@ -284,17 +322,28 @@
   - Saturnus opposition Jupiter, orb 0°15′, separerande (beräknat)
   - Saturnus kvadrat Lilith, orb 0°41′, separerande (beräknat)
   - Saturnus trigon Venus, orb 2°20′, separerande (beräknat)
+  - Saturnus kvadrat Juno, orb 2°35′, separerande (R16)
   - Saturnus kvadrat Merkurius, orb 3°03′, applicerande (beräknat); över teckengräns (R14)
+  - Saturnus kvadrat Pallas, orb 4°00′, applicerande (R16); över teckengräns (R14)
+  - Saturnus trigon Vesta, orb 5°56′, separerande (R16); över teckengräns (R14)
   - Saturnus trigon Lyckopunkten, orb 6°12′, separerande (beräknat)
   - Saturnus trigon Solen, orb 8°03′, separerande (beräknat)
-- Asteroidkontakter (R2):
+- Mindre aspekter (R17):
+  - Saturnus halvsextil Chiron, orb 0°27′, separerande (R17)
+  - Saturnus kvintil Ceres, orb 1°02′, separerande (R17)
+  - Saturnus bikvintil Pluto, orb 1°19′, separerande (R17)
+  - Saturnus halvkvadrat Nordnoden, orb 1°46′, separerande (R17)
+  - Saturnus kvintil MC, orb 1°51′, applicerande (R17)
+- Asteroider kring Saturnus (R2):
+  - Saturnus konjunktion Sedna (MPC 90377), orb 1°14′ (R2)
+  - Saturnus konjunktion Lucifer (MPC 1930), orb 1°40′ (R2)
+- Asteroidaspekter (R2):
   - Saturnus opposition Ishtar (MPC 7088), orb 0°00′ (R2)
   - Saturnus trigon Cerberus (MPC 1865), orb 0°01′ (R2)
   - Saturnus kvadrat Hestia (MPC 46), orb 0°01′ (R2)
   - Saturnus trigon Cupido (MPC 763), orb 0°12′ (R2)
   - Saturnus sextil Bella (MPC 695), orb 0°14′ (R2)
   - Saturnus opposition Euterpe (MPC 27), orb 0°22′ (R2)
-  - Saturnus konjunktion Sedna (MPC 90377), orb 1°14′ (R2)
 
 ### Uranus
 
@@ -316,9 +365,12 @@
   - Uranus konjunktion Månen, orb 1°27′, separerande (beräknat)
   - Uranus kvadrat MC, orb 3°28′, separerande (beräknat)
   - Uranus kvadrat IC, orb 3°28′, separerande (beräknat)
+  - Uranus trigon Juno, orb 4°03′, applicerande (R16)
   - Uranus kvadrat Venus, orb 4°19′, applicerande (beräknat)
   - Uranus opposition Chiron, orb 6°12′, applicerande (beräknat)
-- Asteroidkontakter (R2):
+- Mindre aspekter: inga (R17)
+- Asteroider kring Uranus: inga (R2)
+- Asteroidaspekter (R2):
   - Uranus trigon Lutetia (MPC 21), orb 0°06′ (R2)
   - Uranus kvadrat Sisyphus (MPC 1866), orb 0°29′ (R2)
 
@@ -336,15 +388,19 @@
 - Härskarkedja: Neptunus → Pluto → Merkurius → Saturnus → Venus → Saturnus; ändpunkt sluten krets Venus–Saturnus (R8)
 - Aspekter (beräknat):
   - Neptunus sextil Merkurius, orb 0°53′, applicerande (beräknat)
+  - Neptunus sextil Pallas, orb 1°49′, applicerande (R16)
   - Neptunus sextil Pluto, orb 2°29′, separerande (beräknat)
   - Neptunus trigon Chiron, orb 2°38′, applicerande (beräknat); över teckengräns (R14)
   - Neptunus trigon Lilith, orb 2°52′, separerande (beräknat); över teckengräns (R14)
-- Asteroidkontakter (R2):
+  - Neptunus kvadrat Vesta, orb 3°45′, separerande (R16)
+- Mindre aspekter: inga (R17)
+- Asteroider kring Neptunus (R2):
+  - Neptunus konjunktion Koronis (MPC 158), orb 0°49′ (R2)
+  - Neptunus konjunktion Metis (MPC 9), orb 1°14′ (R2)
+- Asteroidaspekter (R2):
   - Neptunus kvadrat Karma (MPC 3811), orb 0°02′ (R2)
   - Neptunus kvadrat Victoria (MPC 12), orb 0°19′ (R2); över teckengräns (R14)
   - Neptunus sextil Amphitrite (MPC 29), orb 0°22′ (R2); över teckengräns (R14)
-  - Neptunus konjunktion Koronis (MPC 158), orb 0°49′ (R2)
-  - Neptunus konjunktion Metis (MPC 9), orb 1°14′ (R2)
 
 ### Pluto
 
@@ -359,10 +415,17 @@
 - Härskare: Merkurius, i Stenbocken i hus 4 (R8)
 - Härskarkedja: Pluto → Merkurius → Saturnus → Venus → Saturnus; ändpunkt sluten krets Venus–Saturnus (R8)
 - Aspekter (beräknat):
+  - Pluto trigon Pallas, orb 0°39′, separerande (R16)
   - Pluto trigon Merkurius, orb 1°36′, separerande (beräknat)
   - Pluto sextil Neptunus, orb 2°29′, separerande (beräknat)
   - Pluto opposition Chiron, orb 5°07′, separerande (beräknat); över teckengräns (R14)
-- Asteroidkontakter (R2):
+- Mindre aspekter (R17):
+  - Pluto bikvintil Ceres, orb 0°17′, applicerande (R17)
+  - Pluto halvsextil Vesta, orb 1°16′, separerande (R17)
+  - Pluto bikvintil Saturnus, orb 1°19′, separerande (R17)
+- Asteroider kring Pluto (R2):
+  - Pluto konjunktion Pele (MPC 2202), orb 0°36′ (R2)
+- Asteroidaspekter (R2):
   - Pluto trigon Amor (MPC 1221), orb 0°10′ (R2)
   - Pluto trigon Dynamene (MPC 200), orb 0°11′ (R2)
   - Pluto trigon Bacchus (MPC 2063), orb 0°12′ (R2)
@@ -371,7 +434,6 @@
   - Pluto opposition Phaedra (MPC 174), orb 0°23′ (R2)
   - Pluto opposition Piazzia (MPC 1000), orb 0°25′ (R2)
   - Pluto sextil Urania (MPC 30), orb 0°28′ (R2)
-  - Pluto konjunktion Pele (MPC 2202), orb 0°36′ (R2)
 
 ### Nordnoden
 
@@ -387,14 +449,19 @@
   - Nordnoden trigon MC, orb 3°05′, applicerande (beräknat)
   - Nordnoden sextil IC, orb 3°05′, applicerande (beräknat)
   - Nordnoden sextil Solen, orb 5°10′, applicerande (beräknat)
-- Asteroidkontakter (R2):
+- Mindre aspekter (R17):
+  - Nordnoden kvintil Venus, orb 1°06′, separerande (R17)
+  - Nordnoden halvkvadrat Merkurius, orb 1°17′, applicerande (R17)
+  - Nordnoden halvkvadrat Saturnus, orb 1°46′, separerande (R17)
+- Asteroider kring Nordnoden (R2):
   - Nordnoden konjunktion Ducrosa (MPC 400), orb 0°00′ (R2)
-  - Nordnoden kvadrat Horus (MPC 1924), orb 0°00′ (R2)
   - Nordnoden konjunktion Chariklo (MPC 10199), orb 0°02′ (R2)
-  - Nordnoden trigon Narcissus (MPC 37117), orb 0°09′ (R2)
-  - Nordnoden kvadrat Fortuna (MPC 19), orb 0°10′ (R2)
   - Nordnoden konjunktion Aristoteles (MPC 6123), orb 1°02′ (R2)
   - Nordnoden konjunktion Charybdis (MPC 388), orb 1°04′ (R2)
+- Asteroidaspekter (R2):
+  - Nordnoden kvadrat Horus (MPC 1924), orb 0°00′ (R2)
+  - Nordnoden trigon Narcissus (MPC 37117), orb 0°09′ (R2)
+  - Nordnoden kvadrat Fortuna (MPC 19), orb 0°10′ (R2)
 
 ### Lilith
 
@@ -408,10 +475,16 @@
   - Lilith trigon Chiron, orb 0°14′, separerande (beräknat)
   - Lilith kvadrat Jupiter, orb 0°26′, applicerande (beräknat)
   - Lilith kvadrat Saturnus, orb 0°41′, separerande (beräknat)
+  - Lilith opposition Juno, orb 1°53′, separerande (R16)
   - Lilith trigon Neptunus, orb 2°52′, separerande (beräknat); över teckengräns (R14)
   - Lilith opposition Merkurius, orb 3°45′, applicerande (beräknat); över teckengräns (R14)
+  - Lilith opposition Pallas, orb 4°42′, applicerande (R16); över teckengräns (R14)
   - Lilith trigon DSC, orb 5°34′, separerande (beräknat)
-- Asteroidkontakter (R2):
+- Mindre aspekter (R17):
+  - Lilith kvinkunx Venus, orb 1°38′, separerande (R17)
+- Asteroider kring Lilith (R2):
+  - Lilith konjunktion Gold (MPC 4955), orb 1°45′ (R2)
+- Asteroidaspekter (R2):
   - Lilith kvadrat Nymphe (MPC 875), orb 0°10′ (R2)
   - Lilith sextil Lameia (MPC 248), orb 0°26′ (R2)
   - Lilith trigon Polyhymnia (MPC 33), orb 0°27′ (R2)
@@ -428,6 +501,7 @@
 - Aspekter (beräknat):
   - Chiron trigon Lilith, orb 0°14′, separerande (beräknat)
   - Chiron kvadrat Venus, orb 1°52′, separerande (beräknat)
+  - Chiron sextil Juno, orb 2°08′, separerande (R16)
   - Chiron trigon Neptunus, orb 2°38′, applicerande (beräknat); över teckengräns (R14)
   - Chiron sextil Merkurius, orb 3°31′, applicerande (beräknat); över teckengräns (R14)
   - Chiron opposition Pluto, orb 5°07′, separerande (beräknat); över teckengräns (R14)
@@ -437,12 +511,98 @@
   - Chiron opposition Uranus, orb 6°12′, applicerande (beräknat)
   - Chiron kvadrat Solen, orb 7°35′, separerande (beräknat)
   - Chiron opposition Månen, orb 7°39′, separerande (beräknat)
-- Asteroidkontakter (R2):
+- Mindre aspekter (R17):
+  - Chiron kvinkunx Jupiter, orb 0°12′, applicerande (R17)
+  - Chiron bikvintil Vesta, orb 0°23′, separerande (R17)
+  - Chiron halvsextil Saturnus, orb 0°27′, separerande (R17)
+- Asteroider kring Chiron (R2):
+  - Chiron konjunktion Siva (MPC 1170), orb 1°26′ (R2)
+- Asteroidaspekter (R2):
   - Chiron opposition Lameia (MPC 248), orb 0°12′ (R2)
   - Chiron kvadrat Cupido (MPC 763), orb 0°14′ (R2)
   - Chiron kvadrat Cerberus (MPC 1865), orb 0°25′ (R2)
   - Chiron sextil Hestia (MPC 46), orb 0°29′ (R2)
-  - Chiron konjunktion Siva (MPC 1170), orb 1°26′ (R2)
+
+### Ceres
+
+- Position: 21°06′ Vattumannen, hus 5 (beräknat)
+- Rörelse: direkt, 0°21′26″ per dygn (beräknat)
+- Hus 5: följande hus (R13)
+- Axel- och husgräns: ingen (R3)
+- Härskare: Uranus, i Vågen i hus 1 (R8)
+- Härskarkedja: Ceres → Uranus → Venus → Saturnus → Venus; ändpunkt sluten krets Venus–Saturnus (R8)
+- Aspekter (R16):
+  - Ceres sextil Vertex, orb 1°51′, applicerande (R16)
+  - Ceres opposition Vesta, orb 5°01′, applicerande (R16)
+- Mindre aspekter (R17):
+  - Ceres bikvintil Pluto, orb 0°17′, applicerande (R17)
+  - Ceres kvintil Saturnus, orb 1°02′, separerande (R17)
+  - Ceres halvkvadrat Venus, orb 1°42′, applicerande (R17)
+
+### Pallas
+
+- Position: 28°03′ Stenbocken, hus 4 (beräknat)
+- Rörelse: direkt, 0°21′11″ per dygn (beräknat)
+- Hus 4: hörnhus (R13)
+- Axel- och husgräns: ingen (R3)
+- Härskare: Saturnus, i Oxen i hus 8 (R8)
+- Härskarkedja: Pallas → Saturnus → Venus → Saturnus; ändpunkt sluten krets Venus–Saturnus (R8)
+- Aspekter (R16):
+  - Pallas trigon Pluto, orb 0°39′, separerande (R16)
+  - Pallas konjunktion Merkurius, orb 0°56′, separerande (R16)
+  - Pallas sextil Neptunus, orb 1°49′, applicerande (R16)
+  - Pallas kvadrat Saturnus, orb 4°00′, applicerande (R16); över teckengräns (R14)
+  - Pallas kvadrat Jupiter, orb 4°15′, applicerande (R16); över teckengräns (R14)
+  - Pallas opposition Lilith, orb 4°42′, applicerande (R16); över teckengräns (R14)
+  - Pallas konjunktion Juno, orb 6°36′, separerande (R16); över teckengräns (R14)
+- Mindre aspekter (R17):
+  - Pallas halvkvadrat Mars, orb 0°50′, applicerande (R17)
+  - Pallas kvintil DSC, orb 1°42′, applicerande (R17)
+  - Pallas kvinkunx Vesta, orb 1°55′, separerande (R17)
+
+### Juno
+
+- Position: 4°39′ Vattumannen, hus 4 (beräknat)
+- Rörelse: direkt, 0°24′59″ per dygn (beräknat)
+- Hus 4: hörnhus (R13)
+- Axel- och husgräns: ingen (R3)
+- Härskare: Uranus, i Vågen i hus 1 (R8)
+- Härskarkedja: Juno → Uranus → Venus → Saturnus → Venus; ändpunkt sluten krets Venus–Saturnus (R8)
+- Aspekter (R16):
+  - Juno opposition Lilith, orb 1°53′, separerande (R16)
+  - Juno sextil Chiron, orb 2°08′, separerande (R16)
+  - Juno kvadrat Jupiter, orb 2°20′, separerande (R16)
+  - Juno kvadrat Saturnus, orb 2°35′, separerande (R16)
+  - Juno trigon ASC, orb 3°40′, separerande (R16)
+  - Juno sextil DSC, orb 3°40′, separerande (R16)
+  - Juno trigon Uranus, orb 4°03′, applicerande (R16)
+  - Juno trigon Månen, orb 5°31′, separerande (R16)
+  - Juno konjunktion Merkurius, orb 5°39′, applicerande (R16); över teckengräns (R14)
+  - Juno konjunktion Pallas, orb 6°36′, separerande (R16); över teckengräns (R14)
+- Mindre aspekter (R17):
+  - Juno halvsextil Venus, orb 0°15′, applicerande (R17)
+
+### Vesta
+
+- Position: 26°07′ Lejonet, hus 11 (beräknat)
+- Rörelse: retrograd, −0°03′33″ per dygn (beräknat)
+- Hus 11: följande hus (R13)
+- Axel- och husgräns: ingen (R3)
+- Härskare: Solen, i Stenbocken i hus 3 (R8)
+- Härskarkedja: Vesta → Solen → Saturnus → Venus → Saturnus; ändpunkt sluten krets Venus–Saturnus (R8)
+- Aspekter (R16):
+  - Vesta kvadrat Neptunus, orb 3°45′, separerande (R16)
+  - Vesta opposition Ceres, orb 5°01′, applicerande (R16)
+  - Vesta trigon Saturnus, orb 5°56′, separerande (R16); över teckengräns (R14)
+  - Vesta trigon Vertex, orb 6°53′, applicerande (R16)
+- Mindre aspekter (R17):
+  - Vesta bikvintil Chiron, orb 0°23′, separerande (R17)
+  - Vesta halvkvadrat Månen, orb 0°56′, applicerande (R17)
+  - Vesta sesquikvadrat Solen, orb 1°00′, applicerande (R17)
+  - Vesta halvkvadrat MC, orb 1°04′, separerande (R17)
+  - Vesta sesquikvadrat IC, orb 1°04′, separerande (R17)
+  - Vesta halvsextil Pluto, orb 1°16′, separerande (R17)
+  - Vesta kvinkunx Pallas, orb 1°55′, separerande (R17)
 
 ### Lyckopunkten
 
@@ -463,10 +623,14 @@
   - Lyckopunkten konjunktion IC, orb 3°55′, separerande (beräknat)
   - Lyckopunkten kvadrat Chiron, orb 5°45′, separerande (beräknat)
   - Lyckopunkten trigon Saturnus, orb 6°12′, separerande (beräknat)
-- Asteroidkontakter (R2):
+- Mindre aspekter: inga (R17)
+- Asteroider kring Lyckopunkten (R2):
   - Lyckopunkten konjunktion Lust (MPC 4386), orb 0°16′ (R2)
   - Lyckopunkten konjunktion Hera (MPC 103), orb 0°50′ (R2)
   - Lyckopunkten konjunktion Sisyphus (MPC 1866), orb 0°55′ (R2)
+  - Lyckopunkten konjunktion Geraldina (MPC 300), orb 1°32′ (R2)
+  - Lyckopunkten konjunktion Voskovec-Werich (MPC 2418), orb 1°43′ (R2)
+- Asteroidaspekter: inga (R2)
 
 ### Vertex
 
@@ -476,17 +640,21 @@
 - Härskare: Mars, i Fiskarna i hus 5 (R8)
 - Härskarkedja: Vertex → Mars → Neptunus → Pluto → Merkurius → Saturnus → Venus → Saturnus; ändpunkt sluten krets Venus–Saturnus (R8)
 - Aspekter (beräknat):
+  - Vertex sextil Ceres, orb 1°51′, applicerande (R16)
+  - Vertex trigon Vesta, orb 6°53′, applicerande (R16)
   - Vertex opposition Månen, orb 9°03′, separerande (beräknat)
   - Vertex kvadrat Solen, orb 9°07′, separerande (beräknat)
-- Asteroidkontakter (R2):
+- Mindre aspekter: inga (R17)
+- Asteroider kring Vertex (R2):
+  - Vertex konjunktion Iris (MPC 7), orb 0°38′ (R2)
+  - Vertex konjunktion Sappho (MPC 80), orb 0°54′ (R2)
+- Asteroidaspekter (R2):
   - Vertex kvadrat Orcus (MPC 90482), orb 0°07′ (R2)
   - Vertex kvadrat Heracles (MPC 5143), orb 0°08′ (R2)
   - Vertex sextil Vulcan (MPC 4464), orb 0°14′ (R2)
   - Vertex sextil Egeria (MPC 13), orb 0°18′ (R2)
   - Vertex kvadrat Parthenope (MPC 11), orb 0°18′ (R2)
   - Vertex opposition Themis (MPC 24), orb 0°27′ (R2)
-  - Vertex konjunktion Iris (MPC 7), orb 0°38′ (R2)
-  - Vertex konjunktion Sappho (MPC 80), orb 0°54′ (R2)
 
 ### ASC
 
@@ -504,12 +672,18 @@
   - DSC kvadrat Solen, orb 1°46′, applicerande (beräknat)
   - ASC konjunktion Månen, orb 1°50′, applicerande (beräknat)
   - DSC opposition Månen, orb 1°50′, applicerande (beräknat)
+  - ASC trigon Juno, orb 3°40′, separerande (R16)
+  - DSC sextil Juno, orb 3°40′, separerande (R16)
   - ASC kvadrat Venus, orb 3°56′, separerande (beräknat)
   - DSC kvadrat Venus, orb 3°56′, separerande (beräknat)
   - DSC trigon Lilith, orb 5°34′, separerande (beräknat)
   - ASC opposition Chiron, orb 5°49′, separerande (beräknat)
   - DSC konjunktion Chiron, orb 5°49′, separerande (beräknat)
-- Asteroidkontakter (R2):
+- Mindre aspekter (R17):
+  - DSC kvintil Pallas, orb 1°42′, applicerande (R17)
+- Asteroider kring ASC (R2):
+  - ASC konjunktion Nemesis (MPC 128), orb 1°42′ (R2)
+- Asteroidaspekter (R2):
   - ASC kvadrat Lust (MPC 4386), orb 0°20′ (R2)
   - ASC trigon Lutetia (MPC 21), orb 0°29′ (R2)
 
@@ -533,12 +707,18 @@
   - IC kvadrat Uranus, orb 3°28′, separerande (beräknat)
   - MC opposition Lyckopunkten, orb 3°55′, separerande (beräknat)
   - IC konjunktion Lyckopunkten, orb 3°55′, separerande (beräknat)
-- Asteroidkontakter (R2):
-  - MC trigon Banks (MPC 13956), orb 0°05′ (R2)
-  - MC kvadrat Massalia (MPC 20), orb 0°23′ (R2)
+- Mindre aspekter (R17):
+  - MC halvkvadrat Vesta, orb 1°04′, separerande (R17)
+  - IC sesquikvadrat Vesta, orb 1°04′, separerande (R17)
+  - MC kvintil Saturnus, orb 1°51′, applicerande (R17)
+- Asteroider kring MC (R2):
   - MC konjunktion Hybris (MPC 430), orb 0°24′ (R2)
   - MC konjunktion Groom (MPC 5129), orb 0°28′ (R2)
   - IC konjunktion Apollo (MPC 1862), orb 1°09′ (R2)
+  - IC konjunktion Erato (MPC 62), orb 1°48′ (R2)
+- Asteroidaspekter (R2):
+  - MC trigon Banks (MPC 13956), orb 0°05′ (R2)
+  - MC kvadrat Massalia (MPC 20), orb 0°23′ (R2)
 
 ## 5. Asteroidkontakter
 
@@ -564,7 +744,6 @@
   - Sisyphus (MPC 1866) konjunktion Solen, orb 0°54′ (R2)
   - Sappho (MPC 80) konjunktion Vertex, orb 0°54′ (R2)
   - Sisyphus (MPC 1866) konjunktion Lyckopunkten, orb 0°55′ (R2)
-  - Pallas (MPC 2) konjunktion Merkurius, orb 0°56′ (R2)
   - Adonis (MPC 2101) konjunktion Jupiter, orb 1°02′ (R2)
   - Quaoar (MPC 50000) konjunktion Jupiter, orb 1°02′ (R2)
   - Aristoteles (MPC 6123) konjunktion Nordnoden, orb 1°02′ (R2)
@@ -578,6 +757,21 @@
   - Astarte (MPC 672) konjunktion Mars, orb 1°23′ (R2)
   - Siva (MPC 1170) konjunktion Chiron, orb 1°26′ (R2)
   - Kalliope (MPC 22) konjunktion Venus, orb 1°27′ (R2)
+  - Persephone (MPC 399) konjunktion Månen, orb 1°30′ (R2)
+  - Geraldina (MPC 300) konjunktion Lyckopunkten, orb 1°32′ (R2)
+  - Anubis (MPC 1912) konjunktion Merkurius, orb 1°33′ (R2); över teckengräns (R14)
+  - Union (MPC 1585) konjunktion Jupiter, orb 1°33′ (R2)
+  - Massalia (MPC 20) konjunktion Månen, orb 1°37′ (R2)
+  - Aphrodite (MPC 1388) konjunktion Jupiter, orb 1°38′ (R2)
+  - Lucifer (MPC 1930) konjunktion Saturnus, orb 1°40′ (R2)
+  - Nemesis (MPC 128) konjunktion ASC, orb 1°42′ (R2)
+  - Voskovec-Werich (MPC 2418) konjunktion Lyckopunkten, orb 1°43′ (R2)
+  - Gold (MPC 4955) konjunktion Lilith, orb 1°45′ (R2)
+  - Amor (MPC 1221) konjunktion Merkurius, orb 1°46′ (R2)
+  - Dynamene (MPC 200) konjunktion Merkurius, orb 1°47′ (R2)
+  - Erato (MPC 62) konjunktion IC, orb 1°48′ (R2)
+  - Bacchus (MPC 2063) konjunktion Merkurius, orb 1°49′ (R2)
+  - Toro (MPC 1685) konjunktion Jupiter, orb 1°53′ (R2)
 
 - Övriga aspekter (R2):
   - Varuna (MPC 20000) trigon Merkurius, orb 0°00′ (R2)

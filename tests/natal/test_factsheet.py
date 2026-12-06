@@ -125,7 +125,7 @@ class ReferenceFileTest(unittest.TestCase):
 class RulesSectionTest(unittest.TestCase):
     def test_one_line_per_rule(self):
         lines = fs.rules_lines()
-        self.assertEqual([l.split(" ")[0] for l in lines], [f"R{n}" for n in range(1, 16)])
+        self.assertEqual([l.split(" ")[0] for l in lines], [f"R{n}" for n in range(1, 18)])
 
     def test_values_come_from_the_constants(self):
         def arcmin(m):
@@ -137,7 +137,13 @@ class RulesSectionTest(unittest.TestCase):
             f"konjunktion högst {arcmin(rules.ASTEROID_CONJUNCTION_ARCMIN)}",
             f"opposition högst {arcmin(rules.ASTEROID_ASPECT_ARCMIN)}",
             f"högst {arcmin(rules.BOUNDARY_ARCMIN)} från",
-            f"konjunktion högst {arcmin(rules.MIDPOINT_ARCMIN)} med faktorerna",
+            f"konjunktion högst {arcmin(rules.MIDPOINT_ARCMIN)} med Solen–Pluto, Nordnoden, "
+            f"Lilith, Chiron, Lyckopunkten och Vertex.",
+            f"halvsextil 30°, halvkvadrat 45°, kvintil 72°, sesquikvadrat 135°, bikvintil 144° "
+            f"och kvinkunx 150°, högst {arcmin(rules.MINOR_ORB_ARCMIN)}",
+            "konjunktion, kvadrat, trigon och opposition högst 7°00′ (10°00′ om Solen eller "
+            "Månen ingår), sextil högst 4°00′ (5°30′ om Solen eller Månen ingår)",
+            "halvkvadrat, kvintil, sesquikvadrat och bikvintil flaggas aldrig",
             f"minst {rules.STELLIUM_MIN} av",
             f"±{rules.STATION_SEARCH_DAYS} dygn",
             f"Inte med i version {rules.RULES_VERSION}",
@@ -162,6 +168,10 @@ class RulesSectionTest(unittest.TestCase):
             self.assertIn("cazimi högst 0°16′; bara", fs.rules_lines()[3])
         with mock.patch.object(rules, "JOYS", {"Solen": 5}):
             self.assertEqual(fs.rules_lines()[11], "R12 Glädje: Solen hus 5.")
+        with mock.patch.object(rules, "MINOR_ORB_ARCMIN", 90):
+            self.assertIn("kvinkunx 150°, högst 1°30′ (samma", fs.rules_lines()[16])
+        with mock.patch.object(rules, "ASTEROID_CONJUNCTION_ARCMIN", 90):
+            self.assertIn("konjunktion högst 1°30′ mot ASC", fs.rules_lines()[1])
 
     @unittest.skipUnless(HAVE_EPHE, "data/ephe/seas_18.se1 not present")
     def test_the_sheet_prints_the_rules_used(self):
@@ -194,6 +204,20 @@ def normal(x):
     return x % 360.0
 
 
+def asteroid_row(order, name, number, lon, speed=0.0, c=None):
+    entry = asteroids.Entry(1, "G", order, name, number, "seas_18", "")
+    if lon is None:
+        return asteroids.Row(entry, asteroids.MISSING)
+    return asteroids.Row(entry, asteroids.OK, lon, speed, chart.house_of(lon, c.cusps))
+
+
+def block(text, name):
+    start = text.index(f"\n### {name}\n") + 1
+    end = text.find("\n\n###", start)
+    end2 = text.find("\n\n## ", start)
+    return text[start:min(e for e in (end, end2) if e >= 0) + 1]
+
+
 class RenderTest(unittest.TestCase):
     def render(self, c, alias=""):
         h = fs.Header(alias, "l", "u", "p", "c", "z", "AstroNatal 0")
@@ -210,6 +234,42 @@ class RenderTest(unittest.TestCase):
         text = self.render(synthetic_chart())
         self.assertIn("- Asteroidlistan saknas; inga kontakter prövade (R2)", text)
         self.assertIn("### Asteroider, 0 rader (beräknat)", text)
+        for name in rules.BIG_ASTEROIDS:
+            self.assertIn(f"### {name}\n\n- Position: ingen, asteroidlistan saknas (R16)\n\n", text)
+
+    def render_with(self, c, rows):
+        return fs.render(c, rows, fs.Header("", "l", "u", "p", "c", "z", "AstroNatal 0"))
+
+    def test_large_asteroids_and_minor_aspects(self):
+        # Solen 10°, Jupiter 41°30′ (halvsextil, orb 1°30′, both 1°/day: separating).
+        # Ceres 12°30′ at 0°15′/day: conjunction with Solen, orb 2°30′, closing (applying).
+        # Psyche 11°30′: R2 conjunction with Solen 1°30′; Eros 70°15′: R2 sextile 0°15′.
+        c = synthetic_chart(Jupiter=41.5)
+        rows = [asteroid_row(1, "Ceres", 1, 12.5, 0.25, c), asteroid_row(2, "Pallas", 2, None),
+                asteroid_row(5, "Psyche", 16, 11.5, 0.2, c), asteroid_row(6, "Eros", 433, 70.25, 0.5, c)]
+        text = self.render_with(c, rows)
+        sun = block(text, "Solen")
+        self.assertIn("  - Solen konjunktion Ceres, orb 2°30′, applicerande (R16)", sun)
+        # Venus at 340° is an exact halvsextil too (0°00′), so it comes first.
+        self.assertIn("- Mindre aspekter (R17):\n  - Solen halvsextil Venus, orb 0°00′, separerande (R17)\n"
+                      "  - Solen halvsextil Jupiter, orb 1°30′, separerande (R17)\n", sun)
+        self.assertIn("- Asteroider kring Solen (R2):\n  - Solen konjunktion Psyche (MPC 16), "
+                      "orb 1°30′ (R2)\n- Asteroidaspekter (R2):\n  - Solen sextil Eros (MPC 433), "
+                      "orb 0°15′ (R2)", sun)
+        ceres = block(text, "Ceres")
+        self.assertTrue(ceres.startswith("### Ceres\n\n- Position: 12°30′ Väduren, hus 1 (beräknat)\n"
+                                         "- Rörelse: direkt, 0°15′00″ per dygn (beräknat)\n"))
+        self.assertIn("- Aspekter (R16):", ceres)
+        self.assertIn("  - Ceres konjunktion Solen, orb 2°30′, applicerande (R16)", ceres)
+        self.assertNotIn("Asteroider kring", ceres)            # no R2 for Ceres-Vesta
+        self.assertEqual(block(text, "Pallas"), "### Pallas\n\n- Position: ingen, fil saknas (R16)\n")
+        self.assertEqual(block(text, "Juno"),
+                         "### Juno\n\n- Position: ingen, saknas i asteroidlistan (R16)\n")
+        # Ceres stays in the asteroid table and stays out of the positions table and R2.
+        positions = text[text.index("### Positioner"):text.index("### Huskuspar")]
+        self.assertNotIn("Ceres", positions)
+        self.assertIn("| 1 | G | Ceres | 1 | 12°30′ Väduren |", text)
+        self.assertNotIn("Ceres (MPC 1)", text)
 
     def test_porphyry_is_named(self):
         c = synthetic_chart()

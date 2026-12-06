@@ -4,7 +4,7 @@ Status: **frågorna G1 och G2 är besvarade (avsnitt 8), och faktaarket är
 byggt.** Facitfilen `tests/natal/fixtures/faktaark_1970.md` väntar på
 granskning.
 
-Faktaarket är ett Markdown-dokument som tillämpar fasta regler (R1–R15) på
+Faktaarket är ett Markdown-dokument som tillämpar fasta regler (R1–R17) på
 en beräkning och skriver ut varje slutsats färdig, faktor för faktor. Den
 som läser det ska aldrig behöva räkna själv eller koppla ihop värden från
 olika tabeller.
@@ -41,13 +41,15 @@ Markdown-läsare. Aliaset kan inte innehålla radbrytningar (`api._alias`).
 
 **Faktorer**, i faktorordningen: Solen, Månen, Merkurius, Venus, Mars,
 Jupiter, Saturnus, Uranus, Neptunus, Pluto, Nordnoden (medel), Lilith
-(medel), Chiron, Lyckopunkten, Vertex, ASC och MC. DSC och IC redovisas i
-ASC- och MC-blocken. Sann nod och sann Lilith används inte.
+(medel), Chiron, Ceres, Pallas, Juno, Vesta, Lyckopunkten, Vertex, ASC och
+MC. DSC och IC redovisas i ASC- och MC-blocken. Sann nod och sann Lilith
+används inte. Ceres–Vesta är faktorer i aspekterna (R16), men inte i
+figurerna, asteroidkontakterna eller mittpunkten.
 
 **Punktordning** (för sortering vid lika orb och för gruppnamn i R1): namnlistan
 i uppdragets ordning, alltså Solen, Månen, Merkurius, Venus, Mars, Jupiter,
 Saturnus, Uranus, Neptunus, Pluto, Nordnoden, Sydnoden, Lilith, Chiron,
-Lyckopunkten, Vertex, ASC, MC, DSC, IC.
+Ceres, Pallas, Juno, Vesta, Lyckopunkten, Vertex, ASC, MC, DSC, IC.
 
 **Före och efter**: `d = difference(faktor, mål)` i (−180°, 180°]. Är d < 0
 står faktorn före, är d > 0 står den efter. **Beslut:** är d exakt 0 skrivs
@@ -116,11 +118,12 @@ T-kvadrat, stortrigon, liten stortrigon. Inom en typ gäller ordningen från D.
 
 Bara rader med status ok. En asteroid som står i flera grupper räknas en
 gång, och identiteten är MPC-numret (tio namn förekommer två gånger i
-listan).
+listan). Ceres, Pallas, Juno och Vesta (MPC 1–4) är faktorer enligt R16 och
+ingår inte här, varken som asteroid eller som mål.
 
 | Aspekt | Gräns | Mot |
 |---|---|---|
-| konjunktion | 1°30′ | ASC, MC, DSC, IC, Solen–Pluto, Nordnoden, Sydnoden, Lilith, Chiron, Lyckopunkten, Vertex |
+| konjunktion | 2°00′ | ASC, MC, DSC, IC, Solen–Pluto, Nordnoden, Sydnoden, Lilith, Chiron, Lyckopunkten, Vertex |
 | sextil, kvadrat, trigon | 0°30′ | samma utom DSC, IC och Sydnoden |
 | opposition | 0°30′ | Solen–Pluto, Lilith, Chiron, Lyckopunkten, Vertex |
 
@@ -130,6 +133,11 @@ dessutom i opposition, eftersom antivertex inte är något mål (tillagt efter
 granskningen av facitfilen; RULES_VERSION förblir 1, eftersom ingen
 rapport har tagits fram med regelverket). Applicerande eller separerande anges inte, eftersom
 kontakterna inte kommer från aspektberäkningen.
+
+Konjunktionsgränsen höjdes från 1°30′ till 2°00′ efter granskningen av
+facitfilen (RULES_VERSION förblir 1). I faktorblocket delas kontakterna i
+två listor: "Asteroider kring [faktorn]" (konjunktionerna) och
+"Asteroidaspekter" (övriga), båda sorterade efter orb.
 
 ### R3 Axel- och husgränser
 
@@ -204,13 +212,18 @@ västra 4–9, över horisonten 7–12, under 1–6.
 ### R9 ASC/MC-mittpunkten
 
 `mid = ASC + difference(MC, ASC) / 2` (den kortare bågen). Konjunktioner på
-högst 1°30′ med faktorerna. **Beslut:** ASC och MC prövas inte, eftersom
-mittpunkten är bildad av dem.
+högst 1°30′ med Solen–Pluto, Nordnoden, Lilith, Chiron, Lyckopunkten och
+Vertex. **Beslut:** ASC och MC prövas inte, eftersom mittpunkten är bildad
+av dem. Ceres–Vesta prövas inte heller: R16 gör dem till faktorer bara i
+aspekterna, och regeltexten räknar därför upp punkterna i stället för att
+säga "faktorerna".
 
 ### R10 Inte med i version 1
 
-Fixstjärnor, Sol/Måne-mittpunkten, kontakter mellan asteroider, asteroider
-på huskuspar och yod.
+Fixstjärnor, Sol/Måne-mittpunkten, kontakter mellan asteroider utöver
+aspekterna mellan Ceres, Pallas, Juno och Vesta (R16), asteroider på
+huskuspar och yod. De mindre aspekterna fanns inte i listan; de är nu med
+genom R17.
 
 ### R11 Sekt
 
@@ -232,16 +245,54 @@ ingen hustyp.
 ### R14 Aspekt över teckengräns
 
 Teckenavståndet är `min(d, 12 − d)` för tecknens index. Det ska vara 0 för
-konjunktion, 2 för sextil, 3 för kvadrat, 4 för trigon och 6 för
-opposition. Avviker det flaggas aspekten. Regeln gäller aspekterna,
-figurernas ben (för det par som ger benets orb), asteroidkontakterna och
-R9.
+konjunktion, 1 för halvsextil, 2 för sextil, 3 för kvadrat, 4 för trigon, 5
+för kvinkunx och 6 för opposition. Avviker det flaggas aspekten. Halvkvadrat,
+kvintil, sesquikvadrat och bikvintil är inte ett helt antal tecken och
+flaggas aldrig. Regeln gäller aspekterna (R16 och R17 inräknade), figurernas
+ben (för det par som ger benets orb), asteroidkontakterna och R9.
 
 ### R15 Sydnoden
 
 Sydnoden = Nordnoden + 180°. En aspekt i opposition mot Nordnoden skrivs
 också som konjunktion med Sydnoden, med samma orb. Det gäller både i
 Nordnodens block och i den andra faktorns block.
+
+### R16 Stora asteroider
+
+Ceres, Pallas, Juno och Vesta, med positionen och farten från
+asteroidraderna (MPC 1–4 i `asteroids.csv`, från `seas_18.se1`), räknas som
+faktorer i aspektberäkningen. De bildar de stora aspekterna med varandra, med
+de andra faktorerna och med DSC och IC, med Astro-Seeks orbar:
+
+| Aspekt | Gräns | Med Solen eller Månen |
+|---|---|---|
+| konjunktion, kvadrat, trigon, opposition | 7°00′ | 10°00′ |
+| sextil | 4°00′ | 5°30′ |
+
+Gränsen är inklusiv. Applicerande eller separerande räknas ur farterna på
+samma sätt som i aspektberäkningen (en orb som inte ändras räknas som
+separerande). Aspekterna mellan de övriga faktorerna kommer som förut från
+aspektberäkningen (`natal/aspects.py`), som inte ändras. Raderna märks
+"(R16)" och står i samma lista som de beräknade, sorterade efter orb.
+
+Ceres–Vesta ingår inte i figurerna (R1), asteroidkontakterna (R2) eller
+ASC/MC-mittpunkten (R9). I bilagan står de kvar i asteroidtabellen, inte i
+positionstabellen. Saknar en av dem position (filen saknas, eller
+asteroidlistan saknas) består blocket bara av raden "Position: ingen, …
+(R16)".
+
+### R17 Mindre aspekter
+
+Halvsextil 30°, halvkvadrat 45°, kvintil 72°, sesquikvadrat 135°, bikvintil
+144° och kvinkunx 150°, med Astro-Seeks fasta orb 2°00′ (ingen utökning för
+Solen eller Månen). Gränsen är inklusiv. De räknas mellan alla faktorer,
+Ceres–Vesta inräknade, och DSC och IC. Axlarna aspekterar inte varandra.
+Applicerande eller separerande som i R16. I varje block står de i en egen
+lista, "Mindre aspekter", sorterade efter orb. De ingår inte i figurerna.
+
+**Beslut (R16 och R17):** DSC och IC ingår i båda, som i aspektberäkningen,
+och redovisas i ASC- respektive MC-blocket. "Samma undantag för axlarna
+som i dag" betyder att inget par av ASC, MC, DSC och IC sinsemellan räknas.
 
 ## 4. Faktaarkets form
 
@@ -254,7 +305,7 @@ prövad.
 1. **Huvud:** alias, lokal tid med förkortning och UTC-offset, UTC, ort,
    koordinater, tidszon, hussystem, regelversion och appversion. Huvudet
    innehåller inget dagens datum, så samma indata ger samma fil.
-2. **Regler:** en rad per regel R1–R15. Varje värde, till exempel gränser,
+2. **Regler:** en rad per regel R1–R17. Varje värde, till exempel gränser,
    medelvärden och tabeller, genereras ur `rules.py`.
 3. **Horoskopets struktur:**
    - figurer;
@@ -270,10 +321,10 @@ prövad.
 
    | Rad | Gäller |
    |---|---|
-   | position (tecken, grad), hus | alla; ASC och MC utan hus |
+   | position (tecken, grad), hus | alla; ASC och MC utan hus; Ceres–Vesta utan position: bara den raden (R16) |
    | DSC respektive IC | ASC, MC |
    | Sydnoden (R15) | Nordnoden |
-   | rörelse: direkt eller retrograd, fart per dygn | Solen–Pluto, Nordnoden, Lilith, Chiron |
+   | rörelse: direkt eller retrograd, fart per dygn | Solen–Pluto, Nordnoden, Lilith, Chiron, Ceres–Vesta |
    | hastighetsklass och kvot (R5) | Merkurius–Pluto |
    | närmaste station (R5) | Merkurius–Pluto, Chiron |
    | värdighet (R6) | Solen–Pluto |
@@ -284,14 +335,16 @@ prövad.
    | solnärhet (R4) | Merkurius–Saturnus |
    | härskar över (R8) | Solen–Pluto |
    | härskare och kedja (R8) | alla |
-   | aspekter, sorterade efter orb (beräknat, R14, R15) | alla; ASC-blocket även DSC:s, MC-blocket även IC:s |
-   | asteroidkontakter (R2) | alla; ASC även DSC, MC även IC, Nordnoden även Sydnoden |
+   | aspekter, sorterade efter orb (beräknat, R14, R15, R16) | alla; ASC-blocket även DSC:s, MC-blocket även IC:s |
+   | mindre aspekter, sorterade efter orb (R14, R17) | alla; ASC-blocket även DSC:s, MC-blocket även IC:s |
+   | asteroider kring faktorn: konjunktioner (R2) | alla utom Ceres–Vesta; ASC även DSC, MC även IC, Nordnoden även Sydnoden |
+   | asteroidaspekter: övriga (R2) | som ovan |
 
 5. **Asteroidkontakter samlade:** först konjunktionerna, sedan övriga
    aspekter, båda sorterade efter orb (lika orb: punktordning, sedan
    asteroidens namn).
 6. **Bilaga:**
-   - alla positioner: faktorerna, Sydnoden, DSC, IC och de tolv kusparna,
+   - alla positioner: faktorerna utom Ceres–Vesta, Sydnoden, DSC, IC och de tolv kusparna,
      med longitud, tecken, grad, hus och fart. Lyckopunkten, Vertex och
      axlarna följer husen och vrider sig ett varv per dygn, så deras fart
      skrivs "–";
@@ -312,7 +365,10 @@ räknas aldrig genom att köra `factsheet.py` för att få fram facit.
 - `test_factsheet_rules.py`: varje regel prövas med påhittade positioner,
   med gränsfall exakt på gränsen och strax över, och över 0°/360°. R1 har
   ett test per figurtyp, ett för var och en av A–E, och ett som visar att
-  benet mäts från den gruppunkt som ger minst orb.
+  benet mäts från den gruppunkt som ger minst orb. R16 och R17 prövas för
+  varje aspekt på gränsen och strax över, åt båda hållen, med och utan
+  Solen och Månen, med axlarna och med R14 för halvsextil och kvinkunx.
+  Applicerande eller separerande jämförs dessutom med `natal/aspects.py`.
 - `test_stations.py`:
   - sökningen mot en påhittad hastighetsfunktion (teckenbyte på känd tid,
     båda sidor, lika avstånd);
@@ -350,6 +406,10 @@ repot, bara referensdiagrammet och påhittade positioner.
 - Värden trunkeras och avrundas aldrig.
 
 ## 8. Frågor och beslut
+
+**Acceptanstest som återstår.** När en referensfil från Astro-Seek för
+referensdiagrammet med mindre aspekter och asteroider påslagna finns i
+repot, ska ett acceptanstest jämföra R16 och R17 med den.
 
 **G1. R5-medelvärdena återger inte Astro-Seeks kvoter från de exakta
 hastigheterna.**
