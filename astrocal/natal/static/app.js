@@ -153,10 +153,15 @@ function fillSummary(dl, rows) {
   }
 }
 
+// A numeric cell or heading: right-aligned (td.num and th.num in app.css).
+function num(text) { return { text, className: "num" }; }
+
+// Headings and cells are strings or { text, className }; give a column's
+// heading the class "num" when its values have it.
 function fillTable(table, head, rows, rowClass) {
   const thead = el("thead");
   const tr = el("tr");
-  for (const h of head) tr.append(el("th", h));
+  for (const h of head) tr.append(el("th", h.text !== undefined ? h.text : h, h.className));
   thead.append(tr);
   const tbody = el("tbody");
   rows.forEach((cells, i) => {
@@ -379,16 +384,17 @@ function renderResult(r) {
   show("result-note", Boolean(polar));
 
   fillTable($("positions-table"),
-    [t("colBody"), t("colSign"), t("colDegree"), t("colLongitude"), t("colHouse"), t("colR"), t("colSpeed")],
-    r.positions.map((p) => [p.body, p.sign, p.degree, { text: p.longitude, className: "num" },
-      { text: p.house, className: "num" }, p.retrograde ? "R" : "", { text: p.speed, className: "num" }]));
+    [t("colBody"), t("colSign"), t("colDegree"), num(t("colLongitude")), num(t("colHouse")), t("colR"),
+      num(t("colSpeed"))],
+    r.positions.map((p) => [p.body, p.sign, p.degree, num(p.longitude), num(p.house),
+      p.retrograde ? "R" : "", num(p.speed)]));
   $("moon-phase").textContent = t("moonPhase", { angle: r.moon_phase.angle, name: r.moon_phase.name });
 
   for (const section of ["planet", "other"]) {
     const rows = r.aspects[section];
     fillTable($(section + "-aspects-table"),
-      [t("colPoint"), t("colAspect"), t("colPoint"), t("colOrb"), t("colMotion")],
-      rows.map((a) => [a.a, a.aspect, a.b, { text: a.orb, className: "num" },
+      [t("colPoint"), t("colAspect"), t("colPoint"), num(t("colOrb")), t("colMotion")],
+      rows.map((a) => [a.a, a.aspect, a.b, num(a.orb),
         a.applying ? t("applying") : t("separating")]));
     show(section + "-aspects-table", rows.length > 0);
     show(section + "-aspects-none", rows.length === 0);
@@ -397,8 +403,8 @@ function renderResult(r) {
   $("factsheet-text").textContent = r.export.markdown;
   $("factsheet-status").textContent = "";
 
-  fillTable($("houses-table"), [t("colHouse"), t("colSign"), t("colDegree"), t("colAngle")],
-    r.houses.map((h) => [{ text: h.house, className: "num" }, h.sign, h.degree, h.angle]),
+  fillTable($("houses-table"), [num(t("colHouse")), t("colSign"), t("colDegree"), t("colAngle")],
+    r.houses.map((h) => [num(h.house), h.sign, h.degree, h.angle]),
     (i) => (r.houses[i].angle ? "angle" : ""));
 
   const notes = $("notes");
@@ -418,10 +424,9 @@ function renderAsteroids(groups) {
   box.replaceChildren();
   for (const g of groups) {
     const table = el("table");
-    fillTable(table, [t("colName"), t("colSign"), t("colDegree"), t("colR"), t("colHouse")],
+    fillTable(table, [t("colName"), t("colSign"), num(t("colDegree")), t("colR"), num(t("colHouse"))],
       g.rows.map((a) => (a.status === "ok"
-        ? [a.name, a.sign, { text: a.degree, className: "num" }, a.retrograde ? "R" : "",
-          { text: a.house, className: "num" }]
+        ? [a.name, a.sign, num(a.degree), a.retrograde ? "R" : "", num(a.house)]
         : [a.name, { text: a.status_text, className: "status" }, "", "", ""])));
     const wrap = el("div", null, "table-wrap");
     wrap.append(table);

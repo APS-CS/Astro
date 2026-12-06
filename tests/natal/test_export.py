@@ -144,10 +144,12 @@ class HtmlTest(unittest.TestCase):
     def test_provenance(self):
         page = export.render_html(self.RESULT, self.PROVENANCE)
         self.assertIn("pyswisseph 2.10.3.2", page)
-        self.assertIn("a" * 64, page)          # data file checksum
-        self.assertIn("c" * 64, page)          # checksum list
-        self.assertNotIn("b" * 64, page)       # zone files are summarised, not listed
+        self.assertIn("<td>Checksum list</td><td>SHA-256 " + "c" * 64 + "</td>", page)
         self.assertIn("1 files", page)
+        # The data files are not listed one by one: the checksum list covers them.
+        self.assertNotIn("Data files", page)
+        self.assertNotIn("a" * 64, page)
+        self.assertNotIn("b" * 64, page)
 
 
 if __name__ == "__main__":

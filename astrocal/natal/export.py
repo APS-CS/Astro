@@ -110,7 +110,6 @@ th, td { text-align: left; padding: .25rem .6rem .25rem 0; border-bottom: 1px so
 th { font-weight: 600; }
 td.num { font-variant-numeric: tabular-nums; }
 .muted { color: #666; font-size: .9rem; }
-code { font-size: .8rem; word-break: break-all; }
 """
 
 
@@ -173,8 +172,6 @@ def render_html(result: Dict[str, object], provenance) -> str:
     houses = [(r["house"], r["sign"], r["degree"], r["angle"]) for r in result["houses"]]
     found = result.get("aspects", {"planet": [], "other": []})
     phase = result["moon_phase"]
-    sums = [(rel, digest) for rel, digest in sorted(provenance.checksums.items())
-            if not rel.startswith("zoneinfo/")]
     zones = sum(rel.startswith("zoneinfo/") for rel in provenance.checksums)
     parts = [
         "<!DOCTYPE html>", '<html lang="en">', "<head>", '<meta charset="utf-8">',
@@ -204,8 +201,6 @@ def render_html(result: Dict[str, object], provenance) -> str:
             ("Time zones", f"own catalogue with pre-1970 history, {zones} files"),
             ("Checksum list", f"SHA-256 {provenance.checksum_list_sha256}"),
         ]),
-        '<p class="muted">Data files (SHA-256):</p>',
-        "<ul>" + "".join(f"<li>{_e(rel)}: <code>{_e(d)}</code></li>" for rel, d in sums) + "</ul>",
         "</body>", "</html>", "",
     ]
     return "\n".join(parts)
