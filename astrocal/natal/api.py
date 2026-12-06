@@ -116,10 +116,18 @@ def _check_fields(body: dict, allowed) -> None:
         raise InputError("The request could not be read.")
 
 
+COORDINATE_MARGIN = 1e-9  # degrees
+
+
 def coordinates(lat: float, lon: float) -> str:
-    """'59°19′46″ N, 18°04′07″ E' (truncated)."""
+    """'59°19′46″ N, 18°04′07″ E' (truncated).
+
+    COORDINATE_MARGIN is added before truncating, so that an exact input
+    such as 18 + 4/60, stored as 18.0666…66 in binary, shows as 18°04′00″
+    rather than 18°03′59″. It is far below an arcsecond (2.8e-4°), so it
+    never rounds a real value."""
     def part(value, positive, negative):
-        d, m, s = truncate_dms(abs(value))
+        d, m, s = truncate_dms(abs(value) + COORDINATE_MARGIN)
         return f"{d}°{m:02d}′{s:02d}″ {positive if value >= 0 else negative}"
     return f"{part(lat, 'N', 'S')}, {part(lon, 'E', 'W')}"
 

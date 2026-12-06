@@ -213,6 +213,14 @@ class ResultTest(unittest.TestCase):
     def test_coordinates_format(self):
         self.assertEqual(api.coordinates(-33.86785, -151.20732), "33°52′04″ S, 151°12′26″ W")
 
+    def test_exact_coordinates_show_exactly(self):
+        # 18 + 4/60 is 18.0666…66 in binary; without the margin it showed 18°03′59″.
+        self.assertEqual(api.coordinates(59 + 20 / 60, 18 + 4 / 60), "59°20′00″ N, 18°04′00″ E")
+        self.assertEqual(api.coordinates(-(10 + 30 / 60 + 15 / 3600), 0.0), "10°30′15″ S, 0°00′00″ E")
+        # The margin is far below an arcsecond: a real value just under a
+        # second boundary is still truncated.
+        self.assertEqual(api.coordinates(10 + 59.9 / 3600, 0.0), "10°00′59″ N, 0°00′00″ E")
+
 
 if __name__ == "__main__":
     unittest.main()

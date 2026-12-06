@@ -54,7 +54,9 @@ FIGURE_POINTS = PLANETS + (NORTH_NODE, LILITH, CHIRON, ASC, MC, DSC, IC)
 FIGURE_ORB_ARCMIN = 300            # each leg at most 5°00′
 FIGURE_GROUP_ARCMIN = 60           # A: points within 1°00′ form a group
 FIGURE_GROUPED_ONLY = (DSC, IC)    # B: kept only in a group with another point
-FIGURE_NO_LEG = ((ASC, MC),)       # C: never a leg
+# C: no pair of these points (the axes among themselves) counts when a
+# leg's orb is measured (decision G2, revised).
+FIGURE_NO_LEG_POINTS = (ASC, MC, DSC, IC)
 STELLIUM_MIN = 3                   # of PLANETS, in one sign or one house
 
 GRAND_CROSS, KITE, MYSTIC_RECTANGLE = "stort kors", "drake", "mystisk rektangel"

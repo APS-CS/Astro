@@ -170,7 +170,7 @@ def figure_groups(lons: Dict[str, float]) -> List[Group]:
 
 
 def _no_leg(p: str, q: str) -> bool:
-    return any({p, q} == set(pair) for pair in rules.FIGURE_NO_LEG)
+    return p in rules.FIGURE_NO_LEG_POINTS and q in rules.FIGURE_NO_LEG_POINTS
 
 
 def leg(a: Group, b: Group, angle: int, lons: Dict[str, float]) -> Optional[Leg]:
@@ -562,7 +562,6 @@ def rules_lines() -> List[str]:
     planets = f"{rules.PLANETS[0]}–{rules.PLANETS[-1]}"
     a = rules.ASPECT_NAMES
     figure_points = [p for p in rules.FIGURE_POINTS if p not in rules.FIGURE_GROUPED_ONLY]
-    no_leg = join(["–".join(pair) for pair in rules.FIGURE_NO_LEG])
     definitions = "; ".join(f"{k}: {rules.FIGURE_DEFINITIONS[k]}" for k in rules.FIGURE_TYPES)
     contains = "; ".join(f"{join(small)} i {big}" for big, small in rules.FIGURE_CONTAINS.items())
     r1 = (f"R1 Figurer: punkterna {names_text(figure_points)}, samt "
@@ -571,7 +570,8 @@ def rules_lines() -> List[str]:
           f"A: punkter inom {arcmin_text(rules.FIGURE_GROUP_ARCMIN)} bildar en grupp (kedjevis); "
           f"ett ben mäts från den gruppunkt som ger minst orb. "
           f"B: {join(rules.FIGURE_GROUPED_ONLY)} tas sedan bort om de inte ingår i en grupp. "
-          f"C: {no_leg} räknas aldrig som ben. "
+          f"C: inga par av axlarna ({join(rules.FIGURE_NO_LEG_POINTS)} sinsemellan) räknas "
+          f"när ett bens orb bestäms. "
           f"Definitioner: {definitions}. "
           f"D: av figurer av samma typ som delar alla punkter utom en behålls de med "
           f"snävast vidaste ben, i tur och ordning. "

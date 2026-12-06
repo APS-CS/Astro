@@ -81,12 +81,31 @@ class LegTest(unittest.TestCase):
         self.assertEqual(leg.pair, ("Venus", "MC"))
         self.assertAlmostEqual(leg.orb, 0.9)
 
-    def test_other_axis_pairs_count(self):
-        # Decision G2: only ASC–MC is excluded. Chiron/DSC against ASC: DSC–ASC exact.
+    def test_no_pair_of_axes_counts(self):
+        # Decision G2 (revised): Chiron/DSC against ASC. DSC–ASC would be
+        # exact; Chiron–ASC is 179.5 apart, orb 0°30′.
         lons = {"ASC": 0.0, "DSC": 180.0, "Chiron": 180.5}
         groups = fs.figure_groups(lons)
         leg = fs.leg(groups[0], groups[1], 180, lons)
-        self.assertEqual((leg.pair, leg.orb), (("DSC", "ASC"), 0.0))
+        self.assertEqual((leg.pair, leg.orb), (("Chiron", "ASC"), 0.5))
+
+    def test_moon_near_ic_is_measured_from_the_moon(self):
+        # Månen 0°43′ before IC: the group Månen/IC against MC. IC–MC would
+        # give 0°00′; the real opposition Månen–MC has orb 0°43′.
+        lons = {"MC": 100.0, "IC": 280.0, "Månen": 280.0 - 43 / 60}
+        groups = fs.figure_groups(lons)
+        self.assertEqual([g.name for g in groups], ["Månen/IC", "MC"])
+        leg = fs.leg(groups[0], groups[1], 180, lons)
+        self.assertEqual(leg.pair, ("Månen", "MC"))
+        self.assertAlmostEqual(leg.orb, 43 / 60)
+
+    def test_every_pair_of_axes_is_excluded(self):
+        for a, b, angle in (("ASC", "MC", 90), ("ASC", "DSC", 180), ("MC", "IC", 180),
+                            ("ASC", "IC", 90), ("MC", "DSC", 90), ("DSC", "IC", 90)):
+            with self.subTest(pair=(a, b)):
+                lons = {a: 0.0, b: float(angle)}
+                ga, gb = fs.Group((a,)), fs.Group((b,))
+                self.assertIsNone(fs.leg(ga, gb, angle, lons))
 
 
 class FigureTypeTest(unittest.TestCase):

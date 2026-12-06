@@ -6,7 +6,7 @@
 - Lokal tid: 1970-01-01 00:00 CET (UTC+1)
 - UTC: 1969-12-31 23:00 UTC
 - Ort: Stockholm, Sweden
-- Koordinater: 59°20′00″ N, 18°03′59″ E
+- Koordinater: 59°20′00″ N, 18°04′00″ E
 - Tidszon: Europe/Stockholm
 - Hussystem: Placidus
 - Regelversion: 1
@@ -14,7 +14,7 @@
 
 ## 2. Regler
 
-- R1 Figurer: punkterna Solen–Pluto, Nordnoden, Lilith, Chiron, ASC och MC, samt DSC och IC när de ingår i en grupp med en annan punkt. Vinklar ur longituderna, varje ben högst 5°00′. A: punkter inom 1°00′ bildar en grupp (kedjevis); ett ben mäts från den gruppunkt som ger minst orb. B: DSC och IC tas sedan bort om de inte ingår i en grupp. C: ASC–MC räknas aldrig som ben. Definitioner: stort kors: två oppositioner där alla fyra punkter står i kvadrat mot sina grannar; drake: ett stortrigon plus en fjärde punkt i opposition mot en av dem och i sextil mot de två andra; mystisk rektangel: två oppositioner där ändpunkterna binds samman av två sextiler och två trigoner; T-kvadrat: två punkter i opposition, båda i kvadrat mot en tredje (spets); stortrigon: tre punkter i trigon med varandra; liten stortrigon: två punkter i trigon och en tredje i sextil mot båda. D: av figurer av samma typ som delar alla punkter utom en behålls de med snävast vidaste ben, i tur och ordning. E: en figur inom en större redovisas inte separat (T-kvadrat i stort kors; stortrigon och liten stortrigon i drake). Stellium: minst 3 av Solen–Pluto i samma tecken eller samma hus.
+- R1 Figurer: punkterna Solen–Pluto, Nordnoden, Lilith, Chiron, ASC och MC, samt DSC och IC när de ingår i en grupp med en annan punkt. Vinklar ur longituderna, varje ben högst 5°00′. A: punkter inom 1°00′ bildar en grupp (kedjevis); ett ben mäts från den gruppunkt som ger minst orb. B: DSC och IC tas sedan bort om de inte ingår i en grupp. C: inga par av axlarna (ASC, MC, DSC och IC sinsemellan) räknas när ett bens orb bestäms. Definitioner: stort kors: två oppositioner där alla fyra punkter står i kvadrat mot sina grannar; drake: ett stortrigon plus en fjärde punkt i opposition mot en av dem och i sextil mot de två andra; mystisk rektangel: två oppositioner där ändpunkterna binds samman av två sextiler och två trigoner; T-kvadrat: två punkter i opposition, båda i kvadrat mot en tredje (spets); stortrigon: tre punkter i trigon med varandra; liten stortrigon: två punkter i trigon och en tredje i sextil mot båda. D: av figurer av samma typ som delar alla punkter utom en behålls de med snävast vidaste ben, i tur och ordning. E: en figur inom en större redovisas inte separat (T-kvadrat i stort kors; stortrigon och liten stortrigon i drake). Stellium: minst 3 av Solen–Pluto i samma tecken eller samma hus.
 - R2 Asteroidkontakter: konjunktion högst 1°30′ mot ASC, MC, DSC, IC, Solen–Pluto, Nordnoden, Sydnoden, Lilith, Chiron och Lyckopunkten; sextil, kvadrat och trigon högst 0°30′ mot ASC, MC, Solen–Pluto, Nordnoden, Lilith, Chiron och Lyckopunkten; opposition högst 0°30′ mot Solen–Pluto, Lilith, Chiron och Lyckopunkten. Bara rader med position; en asteroid i flera grupper räknas en gång.
 - R3 Axel- och husgränser: faktor högst 1°00′ från ASC, MC, DSC och IC eller en huskusp, med avstånd och sida. Kusparna 1, 4, 7 och 10 räknas som axlar och redovisas en gång. ASC inte mot ASC och DSC; MC inte mot MC och IC.
 - R4 Solnärhet för Merkurius, Venus, Mars, Jupiter och Saturnus, på longitud: cazimi högst 0°17′, förbränd högst 8°30′, under strålarna högst 17°00′; bara den snävaste.

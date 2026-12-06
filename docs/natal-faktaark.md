@@ -87,8 +87,8 @@ Ordningen är A, B och C, sedan sökning, D och E:
   gruppen och någon punkt i den andra.
 - **B:** därefter tas DSC och IC bort, utom när de ingår i en grupp med en
   annan punkt.
-- **C:** paret ASC–MC räknas aldrig när benets orb bestäms. Andra par av
-  axlar räknas (beslut G2).
+- **C:** inga par av axlar (ASC, MC, DSC och IC sinsemellan) räknas när
+  ett bens orb bestäms (beslut G2, ändrat).
 - **Sökning:** alla kombinationer av olika grupper prövas mot definitionerna:
   - T-kvadrat: en opposition och två kvadrater.
   - Stort kors: två oppositioner och fyra kvadrater.
@@ -378,5 +378,10 @@ eller MC–IC, eller en exakt kvadrat från ASC–IC eller MC–DSC. Axlarna
 aspekterar inte varandra i appens aspektberäkning. Referensdiagrammet påverkas
 inte: där bildar bara Uranus och ASC en grupp, och DSC och IC tas bort.
 
-**Beslut G2:** bara paret ASC–MC undantas, som uppdraget säger. Par som
-ASC–DSC och MC–IC kan bilda ben när DSC eller IC ingår i en grupp.
+**Beslut G2 (ändrat efter granskningen av facitfilen):** inga par av axlar
+räknas, alltså varken ASC–MC, ASC–DSC, MC–IC, ASC–IC, MC–DSC eller DSC–IC.
+Annars får en punkt nära IC ett skenbart exakt ben mot MC, till exempel
+"Månen/IC opposition MC 0°00′ (mätt IC–MC)", när den verkliga oppositionen
+Månen–MC är 0°43′. Ändringen påverkar inga figurer i referensdiagrammet.
+RULES_VERSION förblir 1, eftersom ingen rapport har tagits fram med det
+tidigare regelverket.
