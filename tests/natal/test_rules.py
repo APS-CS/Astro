@@ -78,8 +78,10 @@ class TablesTest(unittest.TestCase):
         self.assertEqual(set(t[0]) - set(t[60]), {"DSC", "IC", "Sydnoden"})
         self.assertEqual(t[60], t[90])
         self.assertEqual(t[60], t[120])
-        self.assertEqual(set(t[180]), set(rules.PLANETS) | {"Lilith", "Chiron", "Lyckopunkten"})
-        self.assertNotIn("Vertex", set().union(*map(set, t.values())))
+        self.assertEqual(set(t[180]),
+                         set(rules.PLANETS) | {"Lilith", "Chiron", "Lyckopunkten", "Vertex"})
+        # Vertex is a target in all five aspects.
+        self.assertTrue(all("Vertex" in targets for targets in t.values()))
 
     def test_names_cover_the_factors(self):
         self.assertEqual(len(rules.FACTORS), 17)

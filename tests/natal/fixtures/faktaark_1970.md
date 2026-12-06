@@ -15,7 +15,7 @@
 ## 2. Regler
 
 - R1 Figurer: punkterna Solen–Pluto, Nordnoden, Lilith, Chiron, ASC och MC, samt DSC och IC när de ingår i en grupp med en annan punkt. Vinklar ur longituderna, varje ben högst 5°00′. A: punkter inom 1°00′ bildar en grupp (kedjevis); ett ben mäts från den gruppunkt som ger minst orb. B: DSC och IC tas sedan bort om de inte ingår i en grupp. C: inga par av axlarna (ASC, MC, DSC och IC sinsemellan) räknas när ett bens orb bestäms. Definitioner: stort kors: två oppositioner där alla fyra punkter står i kvadrat mot sina grannar; drake: ett stortrigon plus en fjärde punkt i opposition mot en av dem och i sextil mot de två andra; mystisk rektangel: två oppositioner där ändpunkterna binds samman av två sextiler och två trigoner; T-kvadrat: två punkter i opposition, båda i kvadrat mot en tredje (spets); stortrigon: tre punkter i trigon med varandra; liten stortrigon: två punkter i trigon och en tredje i sextil mot båda. D: av figurer av samma typ som delar alla punkter utom en behålls de med snävast vidaste ben, i tur och ordning. E: en figur inom en större redovisas inte separat (T-kvadrat i stort kors; stortrigon och liten stortrigon i drake). Stellium: minst 3 av Solen–Pluto i samma tecken eller samma hus.
-- R2 Asteroidkontakter: konjunktion högst 1°30′ mot ASC, MC, DSC, IC, Solen–Pluto, Nordnoden, Sydnoden, Lilith, Chiron och Lyckopunkten; sextil, kvadrat och trigon högst 0°30′ mot ASC, MC, Solen–Pluto, Nordnoden, Lilith, Chiron och Lyckopunkten; opposition högst 0°30′ mot Solen–Pluto, Lilith, Chiron och Lyckopunkten. Bara rader med position; en asteroid i flera grupper räknas en gång.
+- R2 Asteroidkontakter: konjunktion högst 1°30′ mot ASC, MC, DSC, IC, Solen–Pluto, Nordnoden, Sydnoden, Lilith, Chiron, Lyckopunkten och Vertex; sextil, kvadrat och trigon högst 0°30′ mot ASC, MC, Solen–Pluto, Nordnoden, Lilith, Chiron, Lyckopunkten och Vertex; opposition högst 0°30′ mot Solen–Pluto, Lilith, Chiron, Lyckopunkten och Vertex. Bara rader med position; en asteroid i flera grupper räknas en gång.
 - R3 Axel- och husgränser: faktor högst 1°00′ från ASC, MC, DSC och IC eller en huskusp, med avstånd och sida. Kusparna 1, 4, 7 och 10 räknas som axlar och redovisas en gång. ASC inte mot ASC och DSC; MC inte mot MC och IC.
 - R4 Solnärhet för Merkurius, Venus, Mars, Jupiter och Saturnus, på longitud: cazimi högst 0°17′, förbränd högst 8°30′, under strålarna högst 17°00′; bara den snävaste.
 - R5 Hastighet: kvoten |fart| / medelvärde, med farten trunkerad till hela bågsekunder; nära station under 0,1×, långsam under 0,5×; bara en klass. Medelvärden i grader per dygn: Merkurius 1,383, Venus 1,198, Mars 0,524, Jupiter 0,0828, Saturnus 0,0335, Uranus 0,0115, Neptunus 0,0064, Pluto 0,0038. Närmaste station för Merkurius, Venus, Mars, Jupiter, Saturnus, Uranus, Neptunus, Pluto och Chiron: sökning inom ±400 dygn med steg på ett dygn, förfinad till 1 timme; antal hela dygn, före eller efter födelsen, och om planeten blir retrograd eller direkt.
@@ -478,6 +478,15 @@
 - Aspekter (beräknat):
   - Vertex opposition Månen, orb 9°03′, separerande (beräknat)
   - Vertex kvadrat Solen, orb 9°07′, separerande (beräknat)
+- Asteroidkontakter (R2):
+  - Vertex kvadrat Orcus (MPC 90482), orb 0°07′ (R2)
+  - Vertex kvadrat Heracles (MPC 5143), orb 0°08′ (R2)
+  - Vertex sextil Vulcan (MPC 4464), orb 0°14′ (R2)
+  - Vertex sextil Egeria (MPC 13), orb 0°18′ (R2)
+  - Vertex kvadrat Parthenope (MPC 11), orb 0°18′ (R2)
+  - Vertex opposition Themis (MPC 24), orb 0°27′ (R2)
+  - Vertex konjunktion Iris (MPC 7), orb 0°38′ (R2)
+  - Vertex konjunktion Sappho (MPC 80), orb 0°54′ (R2)
 
 ### ASC
 
@@ -548,10 +557,12 @@
   - Groom (MPC 5129) konjunktion MC, orb 0°28′ (R2)
   - Pele (MPC 2202) konjunktion Pluto, orb 0°36′ (R2)
   - Euterpe (MPC 27) konjunktion Jupiter, orb 0°38′ (R2)
+  - Iris (MPC 7) konjunktion Vertex, orb 0°38′ (R2)
   - Parvati (MPC 2847) konjunktion Merkurius, orb 0°39′ (R2)
   - Koronis (MPC 158) konjunktion Neptunus, orb 0°49′ (R2)
   - Hera (MPC 103) konjunktion Lyckopunkten, orb 0°50′ (R2)
   - Sisyphus (MPC 1866) konjunktion Solen, orb 0°54′ (R2)
+  - Sappho (MPC 80) konjunktion Vertex, orb 0°54′ (R2)
   - Sisyphus (MPC 1866) konjunktion Lyckopunkten, orb 0°55′ (R2)
   - Pallas (MPC 2) konjunktion Merkurius, orb 0°56′ (R2)
   - Adonis (MPC 2101) konjunktion Jupiter, orb 1°02′ (R2)
@@ -582,6 +593,8 @@
   - Banks (MPC 13956) trigon MC, orb 0°05′ (R2)
   - Lutetia (MPC 21) trigon Uranus, orb 0°06′ (R2)
   - Arachne (MPC 407) kvadrat Merkurius, orb 0°07′ (R2)
+  - Orcus (MPC 90482) kvadrat Vertex, orb 0°07′ (R2)
+  - Heracles (MPC 5143) kvadrat Vertex, orb 0°08′ (R2)
   - Narcissus (MPC 37117) trigon Nordnoden, orb 0°09′ (R2)
   - Amor (MPC 1221) trigon Pluto, orb 0°10′ (R2)
   - Fortuna (MPC 19) kvadrat Nordnoden, orb 0°10′ (R2)
@@ -596,9 +609,12 @@
   - Cerberus (MPC 1865) sextil Jupiter, orb 0°13′ (R2)
   - Bella (MPC 695) sextil Saturnus, orb 0°14′ (R2)
   - Cupido (MPC 763) kvadrat Chiron, orb 0°14′ (R2)
+  - Vulcan (MPC 4464) sextil Vertex, orb 0°14′ (R2)
   - Flora (MPC 8) sextil Solen, orb 0°15′ (R2)
   - Circe (MPC 34) sextil Pluto, orb 0°16′ (R2)
   - Hestia (MPC 46) kvadrat Jupiter, orb 0°17′ (R2)
+  - Egeria (MPC 13) sextil Vertex, orb 0°18′ (R2)
+  - Parthenope (MPC 11) kvadrat Vertex, orb 0°18′ (R2)
   - Demeter (MPC 1108) kvadrat Venus, orb 0°19′ (R2)
   - Victoria (MPC 12) kvadrat Neptunus, orb 0°19′ (R2); över teckengräns (R14)
   - Midas (MPC 1981) kvadrat Pluto, orb 0°19′ (R2)
@@ -620,6 +636,7 @@
   - Lameia (MPC 248) sextil Lilith, orb 0°26′ (R2)
   - Groom (MPC 5129) trigon Mars, orb 0°27′ (R2)
   - Polyhymnia (MPC 33) trigon Lilith, orb 0°27′ (R2)
+  - Themis (MPC 24) opposition Vertex, orb 0°27′ (R2)
   - Urania (MPC 30) sextil Pluto, orb 0°28′ (R2)
   - Sisyphus (MPC 1866) kvadrat Uranus, orb 0°29′ (R2)
   - Hestia (MPC 46) sextil Chiron, orb 0°29′ (R2)

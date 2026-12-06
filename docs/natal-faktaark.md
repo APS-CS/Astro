@@ -120,12 +120,15 @@ listan).
 
 | Aspekt | Gräns | Mot |
 |---|---|---|
-| konjunktion | 1°30′ | ASC, MC, DSC, IC, Solen–Pluto, Nordnoden, Sydnoden, Lilith, Chiron, Lyckopunkten |
+| konjunktion | 1°30′ | ASC, MC, DSC, IC, Solen–Pluto, Nordnoden, Sydnoden, Lilith, Chiron, Lyckopunkten, Vertex |
 | sextil, kvadrat, trigon | 0°30′ | samma utom DSC, IC och Sydnoden |
-| opposition | 0°30′ | Solen–Pluto, Lilith, Chiron, Lyckopunkten |
+| opposition | 0°30′ | Solen–Pluto, Lilith, Chiron, Lyckopunkten, Vertex |
 
 En opposition mot ASC, MC eller Nordnoden fångas som konjunktion med DSC,
-IC eller Sydnoden. Applicerande eller separerande anges inte, eftersom
+IC eller Sydnoden. Vertex har samma gränser som ASC och MC och prövas
+dessutom i opposition, eftersom antivertex inte är något mål (tillagt efter
+granskningen av facitfilen; RULES_VERSION förblir 1, eftersom ingen
+rapport har tagits fram med regelverket). Applicerande eller separerande anges inte, eftersom
 kontakterna inte kommer från aspektberäkningen.
 
 ### R3 Axel- och husgränser
@@ -282,7 +285,7 @@ prövad.
    | härskar över (R8) | Solen–Pluto |
    | härskare och kedja (R8) | alla |
    | aspekter, sorterade efter orb (beräknat, R14, R15) | alla; ASC-blocket även DSC:s, MC-blocket även IC:s |
-   | asteroidkontakter (R2) | alla utom Vertex; ASC även DSC, MC även IC, Nordnoden även Sydnoden |
+   | asteroidkontakter (R2) | alla; ASC även DSC, MC även IC, Nordnoden även Sydnoden |
 
 5. **Asteroidkontakter samlade:** först konjunktionerna, sedan övriga
    aspekter, båda sorterade efter orb (lika orb: punktordning, sedan

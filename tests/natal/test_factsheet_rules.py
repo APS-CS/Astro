@@ -260,11 +260,29 @@ class AsteroidContactTest(unittest.TestCase):
             self.assertEqual(contacts({target: 0.0}, 180.0), [])
         self.assertEqual(contacts({"Nordnoden": 0.0, "Sydnoden": 180.0}, 180.3),
                          [("Sydnoden", 0, "A0")])
-        # Vertex is no target.
-        self.assertEqual(contacts({"Vertex": 0.0}, 0.0), [])
+
+    def test_vertex_at_the_limits(self):
+        # Conjunction 1°30′, the other four aspects 0°30′, opposition included.
+        self.assertEqual(contacts({"Vertex": 10.0}, 11.5), [("Vertex", 0, "A0")])
+        self.assertEqual(contacts({"Vertex": 10.0}, 8.5), [("Vertex", 0, "A0")])
+        self.assertEqual(contacts({"Vertex": 10.0}, 11.5 + EPS), [])
+        self.assertEqual(contacts({"Vertex": 10.0}, 8.5 - EPS), [])
+        for angle in (60, 90, 120, 180):
+            with self.subTest(angle=angle):
+                self.assertEqual(contacts({"Vertex": 10.0}, 10.0 + angle + 0.5),
+                                 [("Vertex", angle, "A0")])
+                self.assertEqual(contacts({"Vertex": 10.0}, 10.0 - angle - 0.5),
+                                 [("Vertex", angle, "A0")])
+                self.assertEqual(contacts({"Vertex": 10.0}, 10.0 + angle + 0.5 + EPS), [])
+                self.assertEqual(contacts({"Vertex": 10.0}, 10.0 - angle - 0.5 - EPS), [])
+
+    def test_vertex_across_zero(self):
+        found = fs.asteroid_contacts({"Vertex": 359.75}, [("A", 1, 0.5), ("B", 2, 90.25)])
+        self.assertEqual([(c.asteroid, c.angle, c.orb) for c in found],
+                         [("B", 90, 0.5), ("A", 0, 0.75)])
 
     def test_opposition_targets(self):
-        for target in rules.PLANETS + ("Lilith", "Chiron", "Lyckopunkten"):
+        for target in rules.PLANETS + ("Lilith", "Chiron", "Lyckopunkten", "Vertex"):
             self.assertEqual(contacts({target: 10.0}, 190.0), [(target, 180, "A0")])
 
     def test_sorted_by_written_orb_then_point_then_name(self):

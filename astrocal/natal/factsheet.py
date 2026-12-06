@@ -858,9 +858,8 @@ def _block(name: str, sky: _Sky, day: bool, aspect_rows, contacts: List[Contact]
     out.append(f"- Härskarkedja: {' → '.join(path)}; ändpunkt {endpoint_text(end)} (R8)")
     own = (name,) + rules.COMPANIONS.get(name, ())
     out += _list("Aspekter", _aspect_lines(aspect_rows, own, sky), "beräknat")
-    if name != rules.VERTEX:
-        mine = [c for c in contacts if c.target in own]
-        out += _list("Asteroidkontakter", [_contact_text(c, True) for c in mine], "R2")
+    mine = [c for c in contacts if c.target in own]
+    out += _list("Asteroidkontakter", [_contact_text(c, True) for c in mine], "R2")
     return out
 
 
