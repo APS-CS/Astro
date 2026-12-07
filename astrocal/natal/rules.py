@@ -216,15 +216,6 @@ FOCUS_HOUSE_TYPE = "hörnhus"           # planets in these houses (R13)
 # addition to the X–ASC line, by the mirror table of R15.
 FOCUS_MERGED_AXES = {DSC: ASC, IC: MC}
 
-# --- R19 time sensitivity ---------------------------------------------------------------------
-
-TIME_SHIFT_MINUTES = 15                                # the chart again at UTC − and + this
-TIME_POINTS = PLANETS + (NORTH_NODE, LILITH, CHIRON)   # sign and house
-TIME_SIGN_AXES = (ASC, MC)                             # sign only (and so the rulers)
-# Major aspects (the aspect computation) between these; DSC and IC mirror ASC and MC.
-TIME_ASPECT_POINTS = TIME_POINTS + TIME_SIGN_AXES
-TIME_NOT_INCLUDED = ("Lyckopunkten", "Vertex", "Ceres–Vesta", "R16", "R17", "R2", "R9")
-
 # --- asteroid status, as written in the appendix -------------------------------------------------
 
 STATUS_NAMES = {
