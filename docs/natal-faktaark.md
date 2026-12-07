@@ -4,7 +4,7 @@ Status: **frågorna G1 och G2 är besvarade (avsnitt 8), och faktaarket är
 byggt.** Facitfilen `tests/natal/fixtures/faktaark_1970.md` väntar på
 granskning.
 
-Faktaarket är ett Markdown-dokument som tillämpar fasta regler (R1–R17) på
+Faktaarket är ett Markdown-dokument som tillämpar fasta regler (R1–R18) på
 en beräkning och skriver ut varje slutsats färdig, faktor för faktor. Den
 som läser det ska aldrig behöva räkna själv eller koppla ihop värden från
 olika tabeller.
@@ -305,6 +305,53 @@ Axlarna aspekterar inte varandra. Applicerande eller separerande som i R16.
 I varje block står de i en egen lista, "Mindre aspekter", sorterade efter
 orb. De ingår inte i figurerna.
 
+### R18 Tyngdpunkter
+
+Ett eget underavsnitt, "Tyngdpunkter", först i avsnitt 3. Det sammanställer
+bara det som redan beräknas: inga nya beräkningar, inga vikter och inga
+poäng. Alla rader märks "(R18)". I denna ordning:
+
+1. **Solen, Månen och ASC:** position och hus för Solen och Månen,
+   position för ASC.
+2. **Horoskopets härskare** (ASC-tecknets härskare) och **MC:s härskare**
+   (MC-tecknets härskare), med moderna härskare enligt tabellen i R6, samma
+   som i resten av faktaarket. Position, hus, rörelse (direkt eller
+   retrograd) och värdighet (R6), samt solnärhet (R4) och ömsesidig
+   reception (R8) när de finns.
+3. **Snäva aspekter, högst 1°00′:** aspekter mellan faktorerna med exakt
+   orb högst 1°00′, inklusivt och jämfört med det exakta värdet (orben
+   skrivs trunkerad som vanligt, så 1°00′32″ står som 1°00′ i blocken men
+   är inte med här). Två listor:
+   - "Snäva stora aspekter": källan (beräknat) eller (R16). R16 hör hit
+     eftersom det är samma stora aspekter, bara med Ceres–Vesta.
+   - "Snäva mindre aspekter": källan (R17), för sig, eftersom de mindre
+     aspekterna har en annan och härledd orb.
+
+   R2-kontakterna tas inte med. Varje par står en gång, med den första
+   punkten i punktordningen, inte i båda blocken. Sortering och lika orb
+   som i övriga listor. Radtexten är densamma som i faktorblocken, med R14
+   och R15. DSC och IC slås ihop med ASC och MC: finns paret X–ASC skrivs
+   X–DSC inte som egen rad utan som tillägget "; alltså X <spegelaspekt>
+   DSC (R18)", med spegeltabellen i R15; likadant X–MC och X–IC. Skälet är
+   att DSC och IC alltid ligger mitt emot ASC och MC, så raden mot DSC
+   eller IC säger inget nytt. Kvintil och bikvintil speglas inte, så en
+   kvintil mot ASC får inget tillägg, och en kvintil mot DSC står som egen
+   rad.
+4. **Stora aspekter mellan planeterna:** för var och en av Solen–Pluto
+   antalet aspekter med källan (beräknat) mot någon annan av Solen–Pluto,
+   sorterat efter antal (fallande) och vid lika antal i punktordning.
+   "Utan stora aspekter mot andra planeter" är de med antal 0. Definitionen
+   avser planeterna sinsemellan, så att aspekter mot axlar, noder,
+   punkter och asteroider inte räknas.
+5. **Planeter i hörnhus:** Solen–Pluto i hus 1, 4, 7 och 10 (R13), per hus
+   i husordning, bara hus med planeter.
+6. **Element, modalitet och polaritet:** de element, modaliteter och
+   polariteter som har 0 planeter (saknas) eller exakt 1 planet (ensam, med
+   planetens namn), räknat som i R7 (Solen–Pluto).
+
+En del som inte gav något skrivs "inga". Gränsen 1°00′ står i `rules.py`
+(`FOCUS_ORB_ARCMIN`), liksom hustypen och sammanslagningen av axlarna.
+
 **Beslut (R16 och R17):** DSC och IC ingår i båda, som i aspektberäkningen,
 och redovisas i ASC- respektive MC-blocket. "Samma undantag för axlarna
 som i dag" betyder att inget par av ASC, MC, DSC och IC sinsemellan räknas.
@@ -320,9 +367,10 @@ prövad.
 1. **Huvud:** alias, lokal tid med förkortning och UTC-offset, UTC, ort,
    koordinater, tidszon, hussystem, regelversion och appversion. Huvudet
    innehåller inget dagens datum, så samma indata ger samma fil.
-2. **Regler:** en rad per regel R1–R17. Varje värde, till exempel gränser,
+2. **Regler:** en rad per regel R1–R18. Varje värde, till exempel gränser,
    medelvärden och tabeller, genereras ur `rules.py`.
 3. **Horoskopets struktur:**
+   - tyngdpunkter (R18);
    - figurer;
    - stellium;
    - härskarkedjornas ändpunkter och ömsesidig reception;
@@ -384,6 +432,11 @@ räknas aldrig genom att köra `factsheet.py` för att få fram facit.
   varje aspekt på gränsen och strax över, åt båda hållen, med och utan
   Solen och Månen, med axlarna och med R14 för halvsextil och kvinkunx.
   Applicerande eller separerande jämförs dessutom med `natal/aspects.py`.
+  R18 prövas för gränsen exakt 1°00′ och 1e-9° utanför åt båda hållen,
+  sammanslagningen ASC/DSC och MC/IC (även att kvintil och bikvintil mot en
+  axel inte får tillägg), ett par en gång, lika orb, saknas och ensam, en
+  planet utan stora aspekter och härskare med och utan solnärhet och
+  reception.
 - `test_factsheet_astroseek.py`: acceptanstest för R16 och R17 mot två
   listor från Astro-Seek för referensdiagrammet, med standardinställningar
   och alla mindre aspekter påslagna, enligt jämförelseregeln 1.8:

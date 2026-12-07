@@ -207,6 +207,15 @@ MINOR_ORB_ARCMIN = 150
 MINOR_ORB_SOURCE = ("härlett ur Astro-Seeks listor för referensdiagrammet: 2°28′ med, "
                     "2°34′ inte med")
 
+# --- R18 focal points --------------------------------------------------------------------------
+
+# A summary of what is already computed: no weights, no scores.
+FOCUS_ORB_ARCMIN = 60                  # tight aspects: exact orb at most 1°00′
+FOCUS_HOUSE_TYPE = "hörnhus"           # planets in these houses (R13)
+# DSC and IC are written with ASC and MC: an aspect X–DSC beside X–ASC is an
+# addition to the X–ASC line, by the mirror table of R15.
+FOCUS_MERGED_AXES = {DSC: ASC, IC: MC}
+
 # --- asteroid status, as written in the appendix -------------------------------------------------
 
 STATUS_NAMES = {

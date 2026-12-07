@@ -31,8 +31,40 @@
 - R15 Sydnoden = Nordnoden + 180°; en aspekt med vinkeln v mot Nordnoden gäller också Sydnoden med vinkeln 180° − v, med samma orb och riktning, och skrivs med den: konjunktion ↔ opposition, sextil ↔ trigon, kvadrat ↔ kvadrat, halvsextil ↔ kvinkunx, halvkvadrat ↔ sesquikvadrat. Kvintil och bikvintil speglas inte. Gäller alla aspektlistor, i båda blocken; R14 prövas för det speglade paret.
 - R16 Stora asteroider: Ceres, Pallas, Juno och Vesta (MPC 1, 2, 3 och 4 i asteroidlistan) räknas som faktorer i aspektberäkningen, mot varandra, de andra faktorerna samt DSC och IC. Orb: konjunktion, kvadrat, trigon och opposition högst 7°00′ (10°00′ om Solen eller Månen ingår), sextil högst 4°00′ (5°30′ om Solen eller Månen ingår); gränsen inklusiv. Applicerande eller separerande ur farterna. De ingår inte i figurerna (R1), asteroidkontakterna (R2) eller ASC/MC-mittpunkten (R9); positionen står i asteroidtabellen i bilagan.
 - R17 Mindre aspekter: halvsextil 30°, halvkvadrat 45°, kvintil 72°, sesquikvadrat 135°, bikvintil 144° och kvinkunx 150°, högst 2°30′ (härlett ur Astro-Seeks listor för referensdiagrammet: 2°28′ med, 2°34′ inte med; samma om Solen eller Månen ingår), gränsen inklusiv. Mellan alla faktorer, Ceres, Pallas, Juno och Vesta inräknade, samt DSC och IC; ASC, MC, DSC och IC aspekterar inte varandra. Applicerande eller separerande ur farterna. De ingår inte i figurerna (R1).
+- R18 Tyngdpunkter: en sammanställning av det som redan beräknats, utan vikter eller poäng. Solen, Månen och ASC. Horoskopets härskare (ASC-tecknets härskare enligt R6) och MC:s härskare, med position, hus, rörelse, värdighet (R6), solnärhet (R4) och ömsesidig reception (R8) om någon. Snäva aspekter mellan faktorerna med exakt orb högst 1°00′, stora (beräknat och R16) och mindre (R17) var för sig, utan asteroidkontakterna (R2); varje par en gång, med den första punkten i punktordningen; DSC med ASC och IC med MC skrivna som tillägg med speglingen i R15. Antalet stora aspekter (beräknat) för var och en av Solen–Pluto mot de andra; 0 betyder utan stora aspekter mot andra planeter. Planeter i hörnhus (1, 4, 7, 10). Element, modaliteter och polariteter som saknas eller har en enda planet, räknat som i R7.
 
 ## 3. Horoskopets struktur
+
+### Tyngdpunkter
+
+- Solen, Månen och ASC: Solen 10°06′ Stenbocken, hus 3; Månen 10°10′ Vågen, hus 1; ASC 8°20′ Vågen (R18)
+- Horoskopets härskare: Venus (ASC i Vågen), 4°24′ Stenbocken, hus 3, direkt; värdighet ingen; förbränd; ömsesidig reception med Saturnus (R18)
+- MC:s härskare: Månen (MC i Kräftan), 10°10′ Vågen, hus 1, direkt; värdighet ingen (R18)
+- Snäva stora aspekter, högst 1°00′ (R18):
+  - Mars trigon MC, orb 0°00′, applicerande (beräknat); alltså Mars sextil IC (R18)
+  - Solen kvadrat Månen, orb 0°03′, separerande (beräknat)
+  - Lyckopunkten kvadrat ASC, orb 0°03′, separerande (beräknat); alltså Lyckopunkten kvadrat DSC (R18)
+  - Lilith trigon Chiron, orb 0°14′, separerande (beräknat)
+  - Jupiter opposition Saturnus, orb 0°15′, separerande (beräknat)
+  - Uranus konjunktion ASC, orb 0°22′, applicerande (beräknat); alltså Uranus opposition DSC (R18)
+  - Jupiter kvadrat Lilith, orb 0°26′, applicerande (beräknat)
+  - Uranus kvadrat Lyckopunkten, orb 0°26′, applicerande (beräknat)
+  - Pluto trigon Pallas, orb 0°39′, separerande (R16)
+  - Saturnus kvadrat Lilith, orb 0°41′, separerande (beräknat)
+  - Merkurius sextil Neptunus, orb 0°53′, applicerande (beräknat)
+  - Merkurius konjunktion Pallas, orb 0°56′, separerande (R16)
+- Snäva mindre aspekter, högst 1°00′ (R18):
+  - Jupiter kvinkunx Chiron, orb 0°12′, applicerande (R17)
+  - Venus halvsextil Juno, orb 0°15′, applicerande (R17)
+  - Pluto bikvintil Ceres, orb 0°17′, applicerande (R17)
+  - Chiron bikvintil Vesta, orb 0°23′, separerande (R17)
+  - Saturnus halvsextil Chiron, orb 0°27′, separerande (R17)
+  - Mars halvkvadrat Pallas, orb 0°50′, applicerande (R17)
+  - Månen halvkvadrat Vesta, orb 0°56′, applicerande (R17)
+- Stora aspekter mellan planeterna: Solen 5, Venus 5, Merkurius 4, Saturnus 4, Månen 3, Jupiter 3, Uranus 3, Neptunus 2, Pluto 2, Mars 1 (R18)
+- Utan stora aspekter mot andra planeter: inga (R18)
+- Planeter i hörnhus: hus 1: Månen och Uranus; hus 4: Merkurius (R18)
+- Element, modalitet och polaritet: saknas: eld; ensam: inga (R18)
 
 ### Figurer
 

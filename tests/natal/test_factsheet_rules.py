@@ -1,4 +1,4 @@
-"""Each rule of the fact sheet (R1-R17), with made-up positions.
+"""Each rule of the fact sheet (R1-R18), with made-up positions.
 
 Every expected value is worked out by hand in the comments; none comes from
 running the fact sheet itself.
@@ -477,6 +477,98 @@ class ApplyingTest(unittest.TestCase):
                     pa, pb = chart.Point("A", la, sa, 1), chart.Point("B", lb, sb, 1)
                     expected = natal_aspects.applying(pa, pb, core_aspects.Aspect(angle, "", "", True))
                     self.assertEqual(fs.applying(la, sa, lb, sb, angle), expected)
+
+
+# --- R18 focal points ---------------------------------------------------------------------
+
+def tight(found):
+    return [(t.hit.a, t.hit.b, t.hit.angle, t.merged) for t in fs.tight_aspects(found)]
+
+
+def hit(a, b, angle, orb, label="beräknat"):
+    return fs.AspectHit(a, b, angle, orb, False, label)
+
+
+class TightAspectTest(unittest.TestCase):
+    """At most 1°00′ of exact orb, inclusive; worked out by hand."""
+
+    def test_limit_both_ways(self):
+        # Saturnus 200°, Mars 200° + 30° ± 1°: a halvsextil with orb exactly 1°00′.
+        for side in (1, -1):
+            with self.subTest(side=side):
+                at = r17(Saturnus=200.0, Mars=200.0 + 30.0 + side * 1.0)
+                beyond = r17(Saturnus=200.0, Mars=200.0 + 30.0 + side * (1.0 + EPS))
+                self.assertEqual(tight(at), [("Mars", "Saturnus", 30, None)])
+                self.assertEqual(len(beyond), 1)                 # still an R17 aspect,
+                self.assertEqual(tight(beyond), [])              # but not a tight one
+
+    def test_written_one_degree_beyond_the_limit_is_left_out(self):
+        # 1°00′32″ is written 1°00′ but lies beyond 1°00′00″ (Solen sesquikvadrat Vesta in 1970).
+        self.assertEqual(tight([hit("Solen", "Vesta", 135, 1.0 + 32 / 3600, "R17")]), [])
+
+    def test_each_pair_once_first_in_point_order(self):
+        found = [hit("Saturnus", "Solen", 90, 0.5), hit("Solen", "Saturnus", 90, 0.5)]
+        self.assertEqual(tight(found), [("Solen", "Saturnus", 90, None)])
+
+    def test_ties_by_point_order(self):
+        # All written 0°03′: Solen–Månen, then Lyckopunkten–ASC, then Vertex–Mars by its first point.
+        found = [hit("ASC", "Lyckopunkten", 90, 0.055), hit("Mars", "Vertex", 0, 0.06),
+                 hit("Månen", "Solen", 90, 0.051)]
+        self.assertEqual(tight(found), [("Solen", "Månen", 90, None), ("Mars", "Vertex", 0, None),
+                                        ("Lyckopunkten", "ASC", 90, None)])
+
+    def test_dsc_with_asc_and_ic_with_mc(self):
+        # Jupiter 150°30′: kvinkunx ASC (0°), halvsextil DSC (180°), both 0°30′.
+        self.assertEqual(tight(r17(ASC=0.0, DSC=180.0, Jupiter=150.5)),
+                         [("Jupiter", "ASC", 150, ("DSC", 30))])
+        # Uranus 0°22′: konjunktion ASC and opposition DSC; Mars 30°00′ from MC 270°,
+        # IC 90°: trigon MC and sextil IC, exact.
+        found = [hit("Uranus", "ASC", 0, 0.37), hit("Uranus", "DSC", 180, 0.37),
+                 hit("Mars", "MC", 120, 0.0), hit("Mars", "IC", 60, 0.0)]
+        self.assertEqual(tight(found), [("Mars", "MC", 120, ("IC", 60)),
+                                        ("Uranus", "ASC", 0, ("DSC", 180))])
+
+    def test_quintile_with_an_axis_gets_no_addition(self):
+        # Mars 72°30′: kvintil ASC (0°), 107°30′ from DSC (no aspect). Venus 252°:
+        # kvintil DSC (180°), 108° from ASC: its own line, as nothing is mirrored.
+        found = r17(ASC=0.0, DSC=180.0, Mars=72.5, Venus=252.0)
+        self.assertEqual(tight(found), [("Venus", "DSC", 72, None), ("Mars", "ASC", 72, None)])
+        # Bikvintil likewise: Neptunus 144°30′ from ASC, 35°30′ from DSC.
+        self.assertEqual(tight(r17(ASC=0.0, DSC=180.0, Neptunus=144.5)),
+                         [("Neptunus", "ASC", 144, None)])
+
+    def test_dsc_alone_stands_as_its_own_line(self):
+        self.assertEqual(tight([hit("Pluto", "DSC", 180, 0.2)]), [("Pluto", "DSC", 180, None)])
+
+
+class PlanetAspectCountTest(unittest.TestCase):
+    def test_counts_only_computed_aspects_between_planets(self):
+        found = [hit("Solen", "Månen", 90, 1.0), hit("Solen", "Mars", 0, 3.0),
+                 hit("Månen", "Mars", 90, 2.0), hit("Solen", "ASC", 90, 1.0),
+                 hit("Venus", "Ceres", 0, 1.0, "R16"), hit("Venus", "Lilith", 0, 1.0)]
+        counts = dict(fs.planet_aspect_counts(found))
+        self.assertEqual(counts["Solen"], 2)       # Månen, Mars; not ASC
+        self.assertEqual(counts["Venus"], 0)       # Ceres (R16) and Lilith are no planets
+        self.assertEqual([p for p, n in fs.planet_aspect_counts(found)][:3],
+                         ["Solen", "Månen", "Mars"])
+        self.assertEqual([p for p, n in fs.planet_aspect_counts(found) if n == 0],
+                         ["Merkurius", "Venus", "Jupiter", "Saturnus", "Uranus", "Neptunus", "Pluto"])
+
+
+class MissingAndAloneTest(unittest.TestCase):
+    def test_one_planet_in_fire(self):
+        # Solen in Väduren (eld, kardinal, maskulin), the other nine in Oxen (jord, fast, feminin).
+        signs = {p: 1 for p in rules.PLANETS}
+        signs["Solen"] = 0
+        self.assertEqual(fs.missing_and_alone(signs),
+                         (["luft", "vatten", "rörlig"],
+                          [("eld", "Solen"), ("kardinal", "Solen"), ("maskulin", "Solen")]))
+
+    def test_nothing_missing_or_alone(self):
+        # eld 3, jord 3, luft 2, vatten 2; kardinal 4, fast 3, rörlig 3; maskulin 5, feminin 5.
+        signs = dict(zip(rules.PLANETS, (0, 4, 1, 5, 2, 6, 3, 7, 8, 9)))
+        missing, alone = fs.missing_and_alone(signs)
+        self.assertEqual((missing, alone), ([], []))
 
 
 # --- R3 axes and cusps -----------------------------------------------------------------

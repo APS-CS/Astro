@@ -125,7 +125,7 @@ class ReferenceFileTest(unittest.TestCase):
 class RulesSectionTest(unittest.TestCase):
     def test_one_line_per_rule(self):
         lines = fs.rules_lines()
-        self.assertEqual([l.split(" ")[0] for l in lines], [f"R{n}" for n in range(1, 18)])
+        self.assertEqual([l.split(" ")[0] for l in lines], [f"R{n}" for n in range(1, 19)])
 
     def test_values_come_from_the_constants(self):
         def arcmin(m):
@@ -170,6 +170,8 @@ class RulesSectionTest(unittest.TestCase):
             self.assertEqual(fs.rules_lines()[11], "R12 Glädje: Solen hus 5.")
         with mock.patch.object(rules, "MINOR_ORB_ARCMIN", 90):
             self.assertIn("kvinkunx 150°, högst 1°30′ (härlett", fs.rules_lines()[16])
+        with mock.patch.object(rules, "FOCUS_ORB_ARCMIN", 30):
+            self.assertIn("exakt orb högst 0°30′", fs.rules_lines()[17])
         with mock.patch.object(rules, "ASTEROID_CONJUNCTION_ARCMIN", 90):
             self.assertIn("konjunktion högst 1°30′ mot ASC", fs.rules_lines()[1])
 
@@ -265,6 +267,27 @@ class RenderTest(unittest.TestCase):
         self.assertRegex(text, r"  - Nordnoden trigon Mars, orb 1°00′, \w+ \(beräknat\); "
                                r"över teckengräns \(R14\); alltså Sydnoden sextil Mars \(R15\); "
                                r"över teckengräns \(R14\)\n")
+
+    def test_focus_comes_first_in_section_3(self):
+        text = self.render(synthetic_chart())
+        self.assertIn("## 3. Horoskopets struktur\n\n### Tyngdpunkter\n\n- Solen, Månen och ASC: ", text)
+        self.assertLess(text.index("### Tyngdpunkter"), text.index("### Figurer"))
+
+    def test_rulers_without_sun_or_reception(self):
+        # ASC 0° Väduren: Mars rules it; Mars 10° Kräftan (fall), hus 4, 90° from Solen.
+        # Månen in Oxen is ruled by Venus, so no reception.
+        text = self.render(synthetic_chart())
+        self.assertIn("- Horoskopets härskare: Mars (ASC i Väduren), 10°00′ Kräftan, hus 4, direkt; "
+                      "värdighet fall (R18)\n", text)
+
+    def test_rulers_with_sun_and_reception(self):
+        # Mars 15° Stenbocken (upphöjelse), Saturnus 5° Väduren (fall), 5° from Solen at 10°:
+        # förbränd; each in the other's sign: reception. MC 270° Stenbocken: Saturnus rules it.
+        text = self.render(synthetic_chart(Mars=285.0, Saturn=5.0))
+        self.assertIn("- Horoskopets härskare: Mars (ASC i Väduren), 15°00′ Stenbocken, hus 10, direkt; "
+                      "värdighet upphöjelse; ömsesidig reception med Saturnus (R18)\n", text)
+        self.assertIn("- MC:s härskare: Saturnus (MC i Stenbocken), 5°00′ Väduren, hus 1, direkt; "
+                      "värdighet fall; förbränd; ömsesidig reception med Mars (R18)\n", text)
 
     def test_without_asteroids(self):
         text = self.render(synthetic_chart())

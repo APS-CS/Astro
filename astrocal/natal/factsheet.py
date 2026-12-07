@@ -617,6 +617,73 @@ def house_type(house: int) -> str:
     raise ValueError(house)
 
 
+# --- R18 focal points ---------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Tight:
+    hit: AspectHit                       # a before b in point order
+    merged: Optional[Tuple[str, int]]    # (DSC or IC, the mirrored angle) written with it
+
+
+def tight_aspects(hits: Iterable[AspectHit]) -> List[Tight]:
+    """R18: the aspects with an exact orb of at most FOCUS_ORB_ARCMIN, each
+    pair once, the first point in point order; X–DSC beside X–ASC (and X–IC
+    beside X–MC) as an addition to that line. Sorted by written orb, then
+    by the points in point order."""
+    limit = rules.FOCUS_ORB_ARCMIN / 60
+    pairs: Dict[frozenset, AspectHit] = {}
+    for h in hits:
+        if h.orb > limit:
+            continue
+        if order(h.a) > order(h.b):
+            h = AspectHit(h.b, h.a, h.angle, h.orb, h.applying, h.label)
+        pairs.setdefault(frozenset((h.a, h.b)), h)
+
+    def merged_into(h: AspectHit) -> Optional[AspectHit]:
+        """The X–ASC (X–MC) line that an X–DSC (X–IC) hit is written with."""
+        for axis, main in rules.FOCUS_MERGED_AXES.items():
+            if axis in (h.a, h.b):
+                x = h.b if h.a == axis else h.a
+                other = pairs.get(frozenset((x, main)))
+                if other is not None and rules.SOUTH_NODE_MIRROR.get(other.angle) == h.angle:
+                    return other
+        return None
+
+    additions = {}
+    for h in pairs.values():
+        main = merged_into(h)
+        if main is not None:
+            axis = h.a if h.a in rules.FOCUS_MERGED_AXES else h.b
+            additions[frozenset((main.a, main.b))] = (axis, h.angle)
+    out = [Tight(h, additions.get(k)) for k, h in pairs.items() if merged_into(h) is None]
+    return sorted(out, key=lambda t: (written_minutes(t.hit.orb), order(t.hit.a), order(t.hit.b)))
+
+
+def planet_aspect_counts(hits: Iterable[AspectHit]) -> List[Tuple[str, int]]:
+    """R18: for each of PLANETS, its aspects from the aspect computation with
+    another of PLANETS; by count (descending), then in point order."""
+    counts = {p: 0 for p in rules.PLANETS}
+    for h in hits:
+        if h.label == "beräknat" and h.a in counts and h.b in counts:
+            counts[h.a] += 1
+            counts[h.b] += 1
+    return sorted(counts.items(), key=lambda c: (-c[1], order(c[0])))
+
+
+def missing_and_alone(signs: Dict[str, int]):
+    """R18: ([elements, modalities, polarities without a planet],
+    [(the one with a single planet, that planet)]), counted as in R7."""
+    b = balance(signs)
+    missing, alone = [], []
+    for groups in (b.elements, b.modalities, b.polarities):
+        for name, planets in groups.items():
+            if not planets:
+                missing.append(name)
+            elif len(planets) == 1:
+                alone.append((name, planets[0]))
+    return missing, alone
+
+
 # --- the "Regler" section -----------------------------------------------------------------------------
 
 def rules_lines() -> List[str]:
@@ -732,7 +799,20 @@ def rules_lines() -> List[str]:
            f"samt DSC och IC; "
            f"{axes} aspekterar inte varandra. Applicerande eller separerande ur farterna. "
            f"De ingår inte i figurerna (R1).")
-    return [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17]
+    houses = dict(rules.HOUSE_TYPES)[rules.FOCUS_HOUSE_TYPE]
+    merged = join([f"{axis} med {main}" for axis, main in rules.FOCUS_MERGED_AXES.items()])
+    r18 = (f"R18 Tyngdpunkter: en sammanställning av det som redan beräknats, utan vikter eller "
+           f"poäng. Solen, Månen och ASC. Horoskopets härskare (ASC-tecknets härskare enligt "
+           f"R6) och MC:s härskare, med position, hus, rörelse, värdighet (R6), solnärhet (R4) "
+           f"och ömsesidig reception (R8) om någon. Snäva aspekter mellan faktorerna med exakt "
+           f"orb högst {arcmin_text(rules.FOCUS_ORB_ARCMIN)}, stora (beräknat och R16) och "
+           f"mindre (R17) var för sig, utan asteroidkontakterna (R2); varje par en gång, med "
+           f"den första punkten i punktordningen; {merged} skrivna som tillägg med speglingen "
+           f"i R15. Antalet stora aspekter (beräknat) för var och en av {planets} mot de andra; "
+           f"0 betyder utan stora aspekter mot andra planeter. Planeter i {rules.FOCUS_HOUSE_TYPE} "
+           f"({', '.join(map(str, houses))}). Element, modaliteter och polariteter som saknas "
+           f"eller har en enda planet, räknat som i R7.")
+    return [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18]
 
 
 # --- the document -------------------------------------------------------------------------------------
@@ -806,6 +886,21 @@ def _computed(rows) -> List[AspectHit]:
                       r.applying, "beräknat") for r in rows]
 
 
+def _aspect_text(own: str, other: str, r: AspectHit, sky: _Sky) -> str:
+    """'Solen sextil Nordnoden, orb …, applicerande (beräknat)', with R14 and R15."""
+    angle = r.angle
+    motion = rules.APPLYING if r.applying else rules.SEPARATING
+    text = (f"{own} {rules.ASPECT_NAMES[angle]} {other}, orb {arc(r.orb)}, {motion} ({r.label})"
+            + _r14(crosses_sign(sky.lons[own], sky.lons[other], angle)))
+    if angle in rules.SOUTH_NODE_MIRROR and rules.NORTH_NODE in (own, other):
+        first = rules.SOUTH_NODE if own == rules.NORTH_NODE else own
+        second = rules.SOUTH_NODE if other == rules.NORTH_NODE else other
+        mirror = rules.SOUTH_NODE_MIRROR[angle]
+        text += (f"; alltså {first} {rules.ASPECT_NAMES[mirror]} {second} (R15)"
+                 + _r14(crosses_sign(sky.lons[first], sky.lons[second], mirror)))
+    return text
+
+
 def _aspect_lines(hits: Iterable[AspectHit], own_names, sky: _Sky) -> List[str]:
     """The aspects of a block's points, sorted by written orb."""
     found = []
@@ -817,17 +912,8 @@ def _aspect_lines(hits: Iterable[AspectHit], own_names, sky: _Sky) -> List[str]:
             own, other = b, a
         else:
             continue
-        angle = r.angle
-        motion = rules.APPLYING if r.applying else rules.SEPARATING
-        text = (f"{own} {rules.ASPECT_NAMES[angle]} {other}, orb {arc(r.orb)}, {motion} ({r.label})"
-                + _r14(crosses_sign(sky.lons[own], sky.lons[other], angle)))
-        if angle in rules.SOUTH_NODE_MIRROR and rules.NORTH_NODE in (own, other):
-            first = rules.SOUTH_NODE if own == rules.NORTH_NODE else own
-            second = rules.SOUTH_NODE if other == rules.NORTH_NODE else other
-            mirror = rules.SOUTH_NODE_MIRROR[angle]
-            text += (f"; alltså {first} {rules.ASPECT_NAMES[mirror]} {second} (R15)"
-                     + _r14(crosses_sign(sky.lons[first], sky.lons[second], mirror)))
-        found.append(((written_minutes(r.orb), order(other), order(own)), text))
+        found.append(((written_minutes(r.orb), order(other), order(own)),
+                      _aspect_text(own, other, r, sky)))
     return [t for _, t in sorted(found, key=lambda f: f[0])]
 
 
@@ -844,10 +930,67 @@ def _list(title: str, items: List[str], label: str, none: str = "inga") -> List[
     return [f"- {title} ({label}):"] + [f"  - {item}" for item in items]
 
 
-def _structure(sky: _Sky, day: bool) -> List[str]:
+def _tight_text(t: Tight, sky: _Sky) -> str:
+    h = t.hit
+    text = _aspect_text(h.a, h.b, h, sky)
+    if t.merged is not None:
+        axis, angle = t.merged
+        x = h.b if h.a in rules.FOCUS_MERGED_AXES.values() else h.a
+        text += (f"; alltså {x} {rules.ASPECT_NAMES[angle]} {axis} (R18)"
+                 + _r14(crosses_sign(sky.lons[x], sky.lons[axis], angle)))
+    return text
+
+
+def _ruler_line(title: str, axis: str, sky: _Sky) -> str:
+    sign = sign_index(sky.lons[axis])
+    ruler = rules.RULERS[sign]
+    lon = sky.lons[ruler]
+    parts = [f"{ruler} ({axis} i {rules.SIGNS[sign]}), {position(lon)}, hus {sky.houses[ruler]}, "
+             f"{'retrograd' if sky.speeds[ruler] < 0 else 'direkt'}",
+             f"värdighet {join(dignities(ruler, sign_index(lon))) or 'ingen'}"]
+    near = sun_proximity(ruler, lon, sky.lons["Solen"])
+    if near:
+        parts.append(near)
+    planet_signs = {p: sign_index(sky.lons[p]) for p in rules.PLANETS}
+    for a, b in mutual_receptions(planet_signs):
+        if ruler in (a, b):
+            parts.append(f"ömsesidig reception med {b if a == ruler else a}")
+    return f"- {title}: {'; '.join(parts)} (R18)"
+
+
+def _focus(sky: _Sky, majors: List[AspectHit], minors: List[AspectHit]) -> List[str]:
+    out = ["### Tyngdpunkter", ""]
+    sun, moon, asc = (sky.lons[n] for n in ("Solen", "Månen", rules.ASC))
+    out.append(f"- Solen, Månen och ASC: Solen {position(sun)}, hus {sky.houses['Solen']}; "
+               f"Månen {position(moon)}, hus {sky.houses['Månen']}; ASC {position(asc)} (R18)")
+    out.append(_ruler_line("Horoskopets härskare", rules.ASC, sky))
+    out.append(_ruler_line("MC:s härskare", rules.MC, sky))
+    limit = arcmin_text(rules.FOCUS_ORB_ARCMIN)
+    out += _list(f"Snäva stora aspekter, högst {limit}",
+                 [_tight_text(t, sky) for t in tight_aspects(majors)], "R18")
+    out += _list(f"Snäva mindre aspekter, högst {limit}",
+                 [_tight_text(t, sky) for t in tight_aspects(minors)], "R18")
+    counts = planet_aspect_counts(majors)
+    out.append("- Stora aspekter mellan planeterna: "
+               + ", ".join(f"{p} {n}" for p, n in counts) + " (R18)")
+    out.append("- Utan stora aspekter mot andra planeter: "
+               + (join([p for p, n in counts if n == 0]) or "inga") + " (R18)")
+    houses = dict(rules.HOUSE_TYPES)[rules.FOCUS_HOUSE_TYPE]
+    angular = [(h, [p for p in rules.PLANETS if sky.houses[p] == h]) for h in houses]
+    out.append("- Planeter i hörnhus: "
+               + ("; ".join(f"hus {h}: {join(ps)}" for h, ps in angular if ps) or "inga") + " (R18)")
+    missing, alone = missing_and_alone({p: sign_index(sky.lons[p]) for p in rules.PLANETS})
+    out.append(f"- Element, modalitet och polaritet: saknas: {join(missing) or 'inga'}; ensam: "
+               + (join([f"{n} ({p})" for n, p in alone]) or "inga") + " (R18)")
+    return out + [""]
+
+
+def _structure(sky: _Sky, day: bool, majors: List[AspectHit] = (),
+               minors: List[AspectHit] = ()) -> List[str]:
     planet_signs = {p: sign_index(sky.lons[p]) for p in rules.PLANETS}
     planet_houses = {p: sky.houses[p] for p in rules.PLANETS}
-    out = ["## 3. Horoskopets struktur", "", "### Figurer", ""]
+    out = ["## 3. Horoskopets struktur", ""] + _focus(sky, list(majors), list(minors))
+    out += ["### Figurer", ""]
     found = figures(sky.lons)
     if not found:
         out.append("- Figurer: inga (R1)")
@@ -1028,10 +1171,10 @@ def render(c: Chart, asteroid_rows: Sequence[AsteroidRow], header: Header) -> st
             f"- Hussystem: {system}", f"- Regelversion: {rules.RULES_VERSION}",
             f"- App: {md(header.app)}", ""]
     out += ["## 2. Regler", ""] + [f"- {line}" for line in rules_lines()] + [""]
-    out += _structure(sky, day) + [""]
     found = natal_aspects.compute(c)
     majors = _computed(found.planet + found.other) + asteroid_aspects(sky.lons, sky.speeds)
     minors = minor_aspects(sky.lons, sky.speeds)
+    out += _structure(sky, day, majors, minors) + [""]
     targets = {n: sky.lons[n] for n in rules.POINT_ORDER if n in sky.lons}
     contacts = asteroid_contacts(targets, asteroid_inputs(asteroid_rows))
     out += ["## 4. Faktorer", ""]
