@@ -14,7 +14,7 @@ from typing import Dict, List, Optional, Sequence
 
 from ..core import timezones
 from ..core.angles import format_angle, sign_and_degree, truncate_dms
-from . import APP_NAME, aspects, asteroids, chart, export, factsheet
+from . import APP_NAME, aspects, asteroids, chart, export, factsheet, rules
 from .places import Places
 
 FIRST_DATE, LAST_DATE = _dt.date(1900, 1, 1), _dt.date(2099, 12, 31)
@@ -174,6 +174,25 @@ def summary(place, reading: timezones.Resolution, system: str) -> Dict[str, obje
     }
 
 
+def local_label(utc: _dt.datetime, zone: _dt.tzinfo) -> str:
+    """'23.45 CET': a moment as local time in a zone, with that moment's own
+    abbreviation (so a change to or from summer time is written right)."""
+    local = utc.astimezone(zone)
+    return f"{local:%H.%M} {local.tzname() or ''}".rstrip()
+
+
+def shifted_charts(utc: _dt.datetime, lat: float, lon: float,
+                   zone: _dt.tzinfo) -> List[factsheet.Shifted]:
+    """The fact sheet's R19: the chart for the same place at UTC − and + the
+    shift, computed as the chart itself."""
+    out = []
+    for minutes in (-rules.TIME_SHIFT_MINUTES, rules.TIME_SHIFT_MINUTES):
+        moment = utc + _dt.timedelta(minutes=minutes)
+        out.append(factsheet.Shifted(minutes, local_label(moment, zone),
+                                     chart.compute(moment, lat, lon)))
+    return out
+
+
 def resolve(body: dict, places: Places) -> Dict[str, object]:
     """POST api/resolve: the summary to confirm, or the two readings to choose from."""
     _check_fields(body, RESOLVE_FIELDS)
@@ -220,7 +239,9 @@ def compute(body: dict, places: Places, provenance: Provenance,
         "html_name": export.filename(alias, today, "html"),
         "text_name": export.filename(alias, today, "txt"),
         # The fact sheet (docs/natal-faktaark.md): shown in its tab and downloaded as is.
-        "markdown": factsheet.render(c, asteroid_rows, header),
+        "markdown": factsheet.render(c, asteroid_rows, header,
+                                     shifted_charts(reading.utc, place.lat, place.lon,
+                                                    reading.local.tzinfo)),
         "markdown_name": export.filename(alias, today, "md"),
     }
     return result

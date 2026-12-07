@@ -32,6 +32,7 @@
 - R16 Stora asteroider: Ceres, Pallas, Juno och Vesta (MPC 1, 2, 3 och 4 i asteroidlistan) räknas som faktorer i aspektberäkningen, mot varandra, de andra faktorerna samt DSC och IC. Orb: konjunktion, kvadrat, trigon och opposition högst 7°00′ (10°00′ om Solen eller Månen ingår), sextil högst 4°00′ (5°30′ om Solen eller Månen ingår); gränsen inklusiv. Applicerande eller separerande ur farterna. De ingår inte i figurerna (R1), asteroidkontakterna (R2) eller ASC/MC-mittpunkten (R9); positionen står i asteroidtabellen i bilagan.
 - R17 Mindre aspekter: halvsextil 30°, halvkvadrat 45°, kvintil 72°, sesquikvadrat 135°, bikvintil 144° och kvinkunx 150°, högst 2°30′ (härlett ur Astro-Seeks listor för referensdiagrammet: 2°28′ med, 2°34′ inte med; samma om Solen eller Månen ingår), gränsen inklusiv. Mellan alla faktorer, Ceres, Pallas, Juno och Vesta inräknade, samt DSC och IC; ASC, MC, DSC och IC aspekterar inte varandra. Applicerande eller separerande ur farterna. De ingår inte i figurerna (R1).
 - R18 Tyngdpunkter: en sammanställning av det som redan beräknats, utan vikter eller poäng. Solen, Månen och ASC. Horoskopets härskare (ASC-tecknets härskare enligt R6) och MC:s härskare, med position, hus, rörelse, värdighet (R6), solnärhet (R4) och ömsesidig reception (R8) om någon. Snäva aspekter mellan faktorerna med exakt orb högst 1°00′, stora (beräknat och R16) och mindre (R17) var för sig, utan asteroidkontakterna (R2); varje par en gång, med den första punkten i punktordningen; DSC med ASC och IC med MC skrivna som tillägg med speglingen i R15. Antalet stora aspekter (beräknat) för var och en av Solen–Pluto mot de andra; 0 betyder utan stora aspekter mot andra planeter. Planeter i hörnhus (1, 4, 7, 10). Element, modaliteter och polariteter som saknas eller har en enda planet, räknat som i R7.
+- R19 Tidskänslighet: horoskopet räknas också för 15 minuter före och 15 minuter efter det angivna klockslaget (samma ort, samma beräkning), och klockslaget skrivs i lokal tid. Bara skillnaderna mot det angivna klockslaget redovisas: hus och tecken för Solen–Pluto, Nordnoden, Lilith och Chiron; tecknet för ASC och MC och därmed horoskopets och MC:s härskare; stora aspekter (beräknat) mellan Solen–Pluto, Nordnoden, Lilith, Chiron, ASC och MC som tillkommer eller faller bort (DSC och IC jämförs inte separat, ändrad orb redovisas inte); figurer (R1) som tillkommer eller faller bort. Inte med: Lyckopunkten, Vertex, Ceres–Vesta, R16, R17, R2 och R9.
 
 ## 3. Horoskopets struktur
 
@@ -65,6 +66,23 @@
 - Utan stora aspekter mot andra planeter: inga (R18)
 - Planeter i hörnhus: hus 1: Månen och Uranus; hus 4: Merkurius (R18)
 - Element, modalitet och polaritet: saknas: eld; ensam: inga (R18)
+
+### Tidskänslighet
+
+- Vid −15 min (23.45 CET) (R19):
+  - Hus: Solen hus 4 (i stället för 3); Neptunus hus 3 (i stället för 2); Nordnoden hus 6 (i stället för 5) (R19)
+  - Tecken: inga ändringar (R19)
+  - Aspekter som tillkommer: Merkurius trigon ASC; Venus kvadrat Pluto; Venus opposition MC; Jupiter trigon MC; Lilith sextil ASC; Chiron kvadrat MC (R19)
+  - Aspekter som faller bort: inga (R19)
+  - Figurer som tillkommer: T-kvadrat: Venus, Chiron, ASC; T-kvadrat: Venus, Uranus, MC (R19)
+  - Figurer som faller bort: inga (R19)
+- Vid +15 min (00.15 CET) (R19):
+  - Hus: Månen hus 12 (i stället för 1); Jupiter hus 1 (i stället för 2); Saturnus hus 7 (i stället för 8); Uranus hus 12 (i stället för 1) (R19)
+  - Tecken: inga ändringar (R19)
+  - Aspekter som tillkommer: inga (R19)
+  - Aspekter som faller bort: Chiron opposition ASC (R19)
+  - Figurer som tillkommer: inga (R19)
+  - Figurer som faller bort: T-kvadrat: Solen, Månen, MC (R19)
 
 ### Figurer
 

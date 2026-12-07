@@ -4,7 +4,7 @@ Status: **frågorna G1 och G2 är besvarade (avsnitt 8), och faktaarket är
 byggt.** Facitfilen `tests/natal/fixtures/faktaark_1970.md` väntar på
 granskning.
 
-Faktaarket är ett Markdown-dokument som tillämpar fasta regler (R1–R18) på
+Faktaarket är ett Markdown-dokument som tillämpar fasta regler (R1–R19) på
 en beräkning och skriver ut varje slutsats färdig, faktor för faktor. Den
 som läser det ska aldrig behöva räkna själv eller koppla ihop värden från
 olika tabeller.
@@ -23,7 +23,7 @@ uppdraget lämnar ett val öppet står beslutet här, märkt **Beslut**.
 | `astrocal/natal/rules.py` | `RULES_VERSION = 1`, alla regeltabeller, namnlistor och gränsvärden som namngivna konstanter. Det enda stället där reglerna finns. |
 | `astrocal/natal/stations.py` | Stationssökningen (R5). Anropar efemeriden bara via `core/ephemeris.py`, under `LOCK`. |
 | `astrocal/natal/chart.py` | `compute` anropar stationssökningen i samma `LOCK` som resten av beräkningen och lägger resultatet i `Chart.stations`. Fältet har ett tomt standardvärde, så att befintliga `Chart(...)`-anrop fungerar. |
-| `astrocal/natal/factsheet.py` | `render(chart, asteroid_rows, header) -> str`. En ren funktion utan fil-, nät- eller efemeridåtkomst. `header` innehåller alias, sammanfattningen från `api.summary` och appversionen: det är indata som inte finns i `Chart`. |
+| `astrocal/natal/factsheet.py` | `render(chart, asteroid_rows, header, shifted) -> str`; `shifted` är horoskopen för ±15 minuter (R19), räknade i `api.shifted_charts`. En ren funktion utan fil-, nät- eller efemeridåtkomst. `header` innehåller alias, sammanfattningen från `api.summary` och appversionen: det är indata som inte finns i `Chart`. |
 | `astrocal/natal/api.py` | `result["export"]["markdown"]` (texten, som både fliken och nedladdningen använder) och `["markdown_name"]` (`natal_<alias>_<YYYYMMDD>.md`, via `export.filename`). |
 | `static/` | Fliken "Faktaark" visar texten i ett `<pre>` (med `textContent`, aldrig `innerHTML`) och har en kopieringsknapp. Exportknappen heter "Faktaark (Markdown)". |
 
@@ -352,6 +352,42 @@ poäng. Alla rader märks "(R18)". I denna ordning:
 En del som inte gav något skrivs "inga". Gränsen 1°00′ står i `rules.py`
 (`FOCUS_ORB_ARCMIN`), liksom hustypen och sammanslagningen av axlarna.
 
+### R19 Tidskänslighet
+
+Ett eget underavsnitt, "Tidskänslighet", i avsnitt 3 direkt efter
+Tyngdpunkter. Kunder avrundar ofta födelsetiden till närmaste kvart, så
+faktaarket visar vad som skulle ändras om tiden är fel med en kvart åt
+något håll. Osäkerheten är fast, ±15 minuter (`TIME_SHIFT_MINUTES`): inget
+nytt fält i appen eller API:t.
+
+- **Metod:** horoskopet räknas för UTC − 15 minuter och UTC + 15 minuter,
+  samma ort, med samma kod som faktaarket (`chart.compute`). `api.py`
+  räknar de två horoskopen och skickar dem till `factsheet.render`, som
+  förblir en ren funktion utan efemeridåtkomst. Varje tidpunkt jämförs med
+  det angivna klockslaget, och bara skillnaderna redovisas.
+- **Klockslaget** skrivs i lokal tid med förkortning, omräknat via
+  tidszonen för just den tidpunkten. Ett byte till eller från sommartid
+  inom kvarten skrivs därför rätt, till exempel 01.55 CET och 03.25 CEST.
+- **Med:**
+  - hus och tecken för Solen–Pluto, Nordnoden, Lilith och Chiron;
+  - tecknet för ASC och MC, och därmed horoskopets och MC:s härskare (R6);
+  - stora aspekter från aspektberäkningen (källan "beräknat") mellan
+    Solen–Pluto, Nordnoden, Lilith, Chiron, ASC och MC: vilka par och
+    aspekttyper som tillkommer eller faller bort. DSC och IC jämförs inte
+    separat, eftersom de speglar ASC och MC. Ändrad orb redovisas inte.
+  - figurer (R1), typ och punkter, som tillkommer eller faller bort.
+- **Inte med:** Lyckopunkten och Vertex, som ändras hela tiden med
+  klockslaget och väger lätt; Ceres–Vesta, R16, R17, R2 och R9.
+- **Form:** en punkt per tidpunkt, −15 före +15, med kategorierna hus,
+  tecken, aspekter som tillkommer, aspekter som faller bort, figurer som
+  tillkommer och figurer som faller bort. En kategori utan skillnad skrivs
+  "inga ändringar" (hus, tecken) eller "inga", så att läsaren ser att den
+  är prövad. Faktorer i punktordning; aspektpar med den första punkten i
+  punktordningen, sorterade i punktordning; figurer som under "Figurer",
+  utan benlista.
+- Utan de två horoskopen (till exempel i tester som anropar `render`
+  direkt) står "Tidskänslighet: inte prövad (R19)".
+
 **Beslut (R16 och R17):** DSC och IC ingår i båda, som i aspektberäkningen,
 och redovisas i ASC- respektive MC-blocket. "Samma undantag för axlarna
 som i dag" betyder att inget par av ASC, MC, DSC och IC sinsemellan räknas.
@@ -367,10 +403,11 @@ prövad.
 1. **Huvud:** alias, lokal tid med förkortning och UTC-offset, UTC, ort,
    koordinater, tidszon, hussystem, regelversion och appversion. Huvudet
    innehåller inget dagens datum, så samma indata ger samma fil.
-2. **Regler:** en rad per regel R1–R18. Varje värde, till exempel gränser,
+2. **Regler:** en rad per regel R1–R19. Varje värde, till exempel gränser,
    medelvärden och tabeller, genereras ur `rules.py`.
 3. **Horoskopets struktur:**
    - tyngdpunkter (R18);
+   - tidskänslighet (R19);
    - figurer;
    - stellium;
    - härskarkedjornas ändpunkter och ömsesidig reception;
@@ -436,7 +473,10 @@ räknas aldrig genom att köra `factsheet.py` för att få fram facit.
   sammanslagningen ASC/DSC och MC/IC (även att kvintil och bikvintil mot en
   axel inte får tillägg), ett par en gång, lika orb, saknas och ensam, en
   planet utan stora aspekter och härskare med och utan solnärhet och
-  reception.
+  reception. R19 prövas med konstruerade horoskop (hus, tecken, aspekter och
+  figurer som tillkommer, faller bort eller inte ändras; att Lyckopunkten,
+  Vertex, DSC och IC inte jämförs) och med klockslaget över bytet till
+  sommartid 28 mars 2021 i Stockholm.
 - `test_factsheet_astroseek.py`: acceptanstest för R16 och R17 mot två
   listor från Astro-Seek för referensdiagrammet, med standardinställningar
   och alla mindre aspekter påslagna, enligt jämförelseregeln 1.8:

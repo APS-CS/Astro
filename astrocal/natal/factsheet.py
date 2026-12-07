@@ -684,6 +684,97 @@ def missing_and_alone(signs: Dict[str, int]):
     return missing, alone
 
 
+# --- R19 time sensitivity -------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Shifted:
+    """The chart for the same place at UTC + minutes, and that moment's local
+    time as written ('23.45 CET'). Computed by the caller (natal.api)."""
+    minutes: int
+    local: str
+    chart: Chart
+
+
+@dataclass(frozen=True)
+class TimeChanges:
+    houses: Tuple[Tuple[str, int, int], ...]          # (point, house then, house given)
+    signs: Tuple[Tuple[str, int, int], ...]           # (point, sign then, sign given)
+    added: Tuple[Tuple[str, str, int], ...]           # aspects (first, second, angle)
+    removed: Tuple[Tuple[str, str, int], ...]
+    figures_added: Tuple[Tuple[str, Tuple[str, ...]], ...]    # (kind, group names)
+    figures_removed: Tuple[Tuple[str, Tuple[str, ...]], ...]
+
+
+def _time_aspects(c: Chart) -> List[Tuple[str, str, int]]:
+    """The computed major aspects between TIME_ASPECT_POINTS, each pair with
+    its first point in point order."""
+    found = natal_aspects.compute(c)
+    out = []
+    for h in _computed(found.planet + found.other):
+        if h.a in rules.TIME_ASPECT_POINTS and h.b in rules.TIME_ASPECT_POINTS:
+            a, b = sorted((h.a, h.b), key=order)
+            out.append((a, b, h.angle))
+    return sorted(out, key=lambda k: (order(k[0]), order(k[1]), k[2]))
+
+
+def _figure_keys(lons: Dict[str, float]) -> List[Tuple[str, Tuple[str, ...]]]:
+    return [(f.kind, tuple(g.name for g in f.groups)) for f in figures(lons)]
+
+
+def time_changes(given: Chart, other: Chart) -> TimeChanges:
+    """R19: what differs in other from the chart for the given time."""
+    a, b = _sky(given), _sky(other)
+    houses = tuple((p, b.houses[p], a.houses[p]) for p in rules.TIME_POINTS
+                   if b.houses[p] != a.houses[p])
+    signs = tuple((p, sign_index(b.lons[p]), sign_index(a.lons[p]))
+                  for p in rules.TIME_POINTS + rules.TIME_SIGN_AXES
+                  if sign_index(b.lons[p]) != sign_index(a.lons[p]))
+    before, after = _time_aspects(given), _time_aspects(other)
+    figs_before, figs_after = _figure_keys(a.lons), _figure_keys(b.lons)
+    return TimeChanges(houses, signs,
+                       tuple(k for k in after if k not in before),
+                       tuple(k for k in before if k not in after),
+                       tuple(f for f in figs_after if f not in figs_before),
+                       tuple(f for f in figs_before if f not in figs_after))
+
+
+RULER_TITLES = {rules.ASC: "horoskopets härskare", rules.MC: "MC:s härskare"}
+
+
+def time_lines(s: Shifted, given: Chart) -> List[str]:
+    """The lines for one moment: every category, 'inga ändringar' or 'inga'
+    when nothing differs, so that each is seen to be tried."""
+    ch = time_changes(given, s.chart)
+    sign = "−" if s.minutes < 0 else "+"
+
+    def item(title: str, parts: List[str], none: str = "inga") -> str:
+        return f"  - {title}: {'; '.join(parts) or none} (R19)"
+
+    signs = []
+    for p, new, old in ch.signs:
+        text = f"{p} i {rules.SIGNS[new]} (i stället för {rules.SIGNS[old]})"
+        if p in RULER_TITLES:
+            text += (f", {RULER_TITLES[p]} {rules.RULERS[new]} "
+                     f"(i stället för {rules.RULERS[old]})")
+        signs.append(text)
+
+    def aspects(keys):
+        return [f"{x} {rules.ASPECT_NAMES[angle]} {y}" for x, y, angle in keys]
+
+    def figs(keys):
+        return [f"{kind[0].upper() + kind[1:]}: {', '.join(names)}" for kind, names in keys]
+    return [
+        f"- Vid {sign}{abs(s.minutes)} min ({s.local}) (R19):",
+        item("Hus", [f"{p} hus {new} (i stället för {old})" for p, new, old in ch.houses],
+             "inga ändringar"),
+        item("Tecken", signs, "inga ändringar"),
+        item("Aspekter som tillkommer", aspects(ch.added)),
+        item("Aspekter som faller bort", aspects(ch.removed)),
+        item("Figurer som tillkommer", figs(ch.figures_added)),
+        item("Figurer som faller bort", figs(ch.figures_removed)),
+    ]
+
+
 # --- the "Regler" section -----------------------------------------------------------------------------
 
 def rules_lines() -> List[str]:
@@ -812,7 +903,16 @@ def rules_lines() -> List[str]:
            f"0 betyder utan stora aspekter mot andra planeter. Planeter i {rules.FOCUS_HOUSE_TYPE} "
            f"({', '.join(map(str, houses))}). Element, modaliteter och polariteter som saknas "
            f"eller har en enda planet, räknat som i R7.")
-    return [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18]
+    shift = rules.TIME_SHIFT_MINUTES
+    r19 = (f"R19 Tidskänslighet: horoskopet räknas också för {shift} minuter före och {shift} "
+           f"minuter efter det angivna klockslaget (samma ort, samma beräkning), och klockslaget "
+           f"skrivs i lokal tid. Bara skillnaderna mot det angivna klockslaget redovisas: hus och "
+           f"tecken för {names_text(rules.TIME_POINTS)}; tecknet för {join(rules.TIME_SIGN_AXES)} "
+           f"och därmed horoskopets och MC:s härskare; stora aspekter (beräknat) mellan "
+           f"{names_text(rules.TIME_ASPECT_POINTS)} som tillkommer eller faller bort (DSC och IC "
+           f"jämförs inte separat, ändrad orb redovisas inte); figurer (R1) som tillkommer eller "
+           f"faller bort. Inte med: {join(rules.TIME_NOT_INCLUDED)}.")
+    return [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19]
 
 
 # --- the document -------------------------------------------------------------------------------------
@@ -985,11 +1085,23 @@ def _focus(sky: _Sky, majors: List[AspectHit], minors: List[AspectHit]) -> List[
     return out + [""]
 
 
+def _time(given: Chart, shifted: Sequence[Shifted]) -> List[str]:
+    out = ["### Tidskänslighet", ""]
+    if not shifted:
+        out.append("- Tidskänslighet: inte prövad (R19)")
+    for s in sorted(shifted, key=lambda s: s.minutes):
+        out += time_lines(s, given)
+    return out + [""]
+
+
 def _structure(sky: _Sky, day: bool, majors: List[AspectHit] = (),
-               minors: List[AspectHit] = ()) -> List[str]:
+               minors: List[AspectHit] = (), given: Optional[Chart] = None,
+               shifted: Sequence[Shifted] = ()) -> List[str]:
     planet_signs = {p: sign_index(sky.lons[p]) for p in rules.PLANETS}
     planet_houses = {p: sky.houses[p] for p in rules.PLANETS}
     out = ["## 3. Horoskopets struktur", ""] + _focus(sky, list(majors), list(minors))
+    if given is not None:
+        out += _time(given, shifted)
     out += ["### Figurer", ""]
     found = figures(sky.lons)
     if not found:
@@ -1157,8 +1269,11 @@ def _appendix(sky: _Sky, asteroid_rows: Sequence[AsteroidRow]) -> List[str]:
     return out
 
 
-def render(c: Chart, asteroid_rows: Sequence[AsteroidRow], header: Header) -> str:
-    """The whole fact sheet as Markdown (UTF-8 text, LF line ends)."""
+def render(c: Chart, asteroid_rows: Sequence[AsteroidRow], header: Header,
+           shifted: Sequence[Shifted] = ()) -> str:
+    """The whole fact sheet as Markdown (UTF-8 text, LF line ends). shifted
+    holds the charts of R19, computed by the caller; without them R19 says
+    that it was not tried."""
     sky = _sky(c, asteroid_rows)
     day = is_day(sky.houses["Solen"])
     system = c.house_system + (f" ({HOUSE_SYSTEM_NOTE}; Porphyry används)"
@@ -1174,7 +1289,7 @@ def render(c: Chart, asteroid_rows: Sequence[AsteroidRow], header: Header) -> st
     found = natal_aspects.compute(c)
     majors = _computed(found.planet + found.other) + asteroid_aspects(sky.lons, sky.speeds)
     minors = minor_aspects(sky.lons, sky.speeds)
-    out += _structure(sky, day, majors, minors) + [""]
+    out += _structure(sky, day, majors, minors, c, shifted) + [""]
     targets = {n: sky.lons[n] for n in rules.POINT_ORDER if n in sky.lons}
     contacts = asteroid_contacts(targets, asteroid_inputs(asteroid_rows))
     out += ["## 4. Faktorer", ""]

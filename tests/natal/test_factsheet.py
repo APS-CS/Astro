@@ -11,7 +11,9 @@ After an intended change, write it again with
 import os
 import re
 import sys
+import datetime as _dt
 import unittest
+import zoneinfo
 from fractions import Fraction
 from unittest import mock
 
@@ -48,9 +50,26 @@ def reference_parts():
     return c, rows
 
 
+def reference_zone():
+    """Stockholm around the reference time: CET, UTC+1 (Sweden had no summer
+    time 1950-1979), so the locked file does not depend on installed zone data.
+    The change to summer time is tested with a real zone in TimeLabelTest."""
+    return _dt.timezone(_dt.timedelta(hours=1), "CET")
+
+
+def reference_shifted():
+    """R19: the reference chart at UTC − and + 15 minutes, as the app computes them."""
+    eph.set_ephemeris_dir(EPHE)
+    try:
+        return api.shifted_charts(selftest.REFERENCE_UTC, selftest.REFERENCE_LAT,
+                                  selftest.REFERENCE_LON, reference_zone())
+    finally:
+        eph.set_ephemeris_dir(PACKAGE_DIR)
+
+
 def reference_sheet() -> str:
     c, rows = reference_parts()
-    return fs.render(c, rows, REFERENCE_HEADER)
+    return fs.render(c, rows, REFERENCE_HEADER, reference_shifted())
 
 
 def section(text, number):
@@ -64,7 +83,8 @@ class ReferenceFileTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.chart, cls.rows = reference_parts()
-        cls.text = fs.render(cls.chart, cls.rows, REFERENCE_HEADER)
+        cls.shifted = reference_shifted()
+        cls.text = fs.render(cls.chart, cls.rows, REFERENCE_HEADER, cls.shifted)
 
     def test_matches_the_locked_file_byte_for_byte(self):
         with open(SHEET, "rb") as fh:
@@ -72,7 +92,7 @@ class ReferenceFileTest(unittest.TestCase):
         self.assertEqual(self.text.encode("utf-8"), locked)
 
     def test_same_input_same_text(self):
-        self.assertEqual(fs.render(self.chart, self.rows, REFERENCE_HEADER), self.text)
+        self.assertEqual(fs.render(self.chart, self.rows, REFERENCE_HEADER, self.shifted), self.text)
 
     def test_sections_in_order(self):
         headings = re.findall(r"^## (.+)$", self.text, re.M)
@@ -125,7 +145,7 @@ class ReferenceFileTest(unittest.TestCase):
 class RulesSectionTest(unittest.TestCase):
     def test_one_line_per_rule(self):
         lines = fs.rules_lines()
-        self.assertEqual([l.split(" ")[0] for l in lines], [f"R{n}" for n in range(1, 19)])
+        self.assertEqual([l.split(" ")[0] for l in lines], [f"R{n}" for n in range(1, 20)])
 
     def test_values_come_from_the_constants(self):
         def arcmin(m):
@@ -351,6 +371,109 @@ class RenderTest(unittest.TestCase):
     def test_md_escapes_only_markup(self):
         self.assertEqual(fs.md("Anna-Lisa Örjansdotter, Malmö"), "Anna-Lisa Örjansdotter, Malmö")
         self.assertEqual(fs.md("a\\b&c!d~e_f"), "a\\\\b\\&c\\!d\\~e\\_f")
+
+
+class TimeChangesTest(unittest.TestCase):
+    """R19 with made-up charts (synthetic_chart: ASC 0°, MC 270°, houses of 30°)."""
+
+    def test_no_change(self):
+        c = synthetic_chart()
+        self.assertEqual(fs.time_changes(c, c), fs.TimeChanges((), (), (), (), (), ()))
+
+    def test_house_and_sign(self):
+        # Mars 100° (Kräftan, hus 4) to 89°30′ (Tvillingarna, hus 3).
+        ch = fs.time_changes(synthetic_chart(), synthetic_chart(Mars=89.5))
+        self.assertEqual(ch.houses, (("Mars", 3, 4),))
+        self.assertEqual(ch.signs, (("Mars", 2, 3),))
+
+    def test_asc_sign_names_the_new_ruler(self):
+        # ASC 0° Väduren to 359°30′ Fiskarna: Neptunus rules it instead of Mars.
+        given, other = synthetic_chart(), synthetic_chart(ASC=359.5)
+        self.assertIn(("ASC", 11, 0), fs.time_changes(given, other).signs)
+        lines = fs.time_lines(fs.Shifted(-15, "23.45 CET", other), given)
+        self.assertIn("ASC i Fiskarna (i stället för Väduren), horoskopets härskare Neptunus "
+                      "(i stället för Mars)", lines[2])
+
+    def test_aspect_added_and_removed(self):
+        # Solen 10°, Mars 100°: an exact square. Mars 117° is 107° from Solen: no aspect
+        # (17° from the square, 13° from the trine), so the square falls away.
+        given, other = synthetic_chart(), synthetic_chart(Mars=117.0)
+        ch = fs.time_changes(given, other)
+        self.assertIn(("Solen", "Mars", 90), ch.removed)
+        self.assertNotIn(("Solen", "Mars", 90), ch.added)
+        ch = fs.time_changes(other, given)
+        self.assertIn(("Solen", "Mars", 90), ch.added)
+        self.assertNotIn(("Solen", "Mars", 90), ch.removed)
+
+    def test_figure_added_and_removed(self):
+        # Saturnus 190°: opposition Solen 10°, square Mars 100°: a T-square with apex Mars.
+        given, other = synthetic_chart(), synthetic_chart(Saturn=190.0)
+        t_square = ("T-kvadrat", ("Solen", "Mars", "Saturnus"))
+        self.assertIn(t_square, fs.time_changes(given, other).figures_added)
+        self.assertIn(t_square, fs.time_changes(other, given).figures_removed)
+        lines = fs.time_lines(fs.Shifted(15, "00.15 CET", other), given)
+        self.assertIn("T-kvadrat: Solen, Mars, Saturnus", lines[5])
+
+    def test_fortune_vertex_dsc_and_ic_are_not_compared(self):
+        # Lyckopunkten 125° to 245° and Vertex 185° to 95°: other signs, houses and aspects.
+        given, other = synthetic_chart(), synthetic_chart(Fortune=245.0, Vertex=95.0)
+        self.assertEqual(fs.time_changes(given, other), fs.TimeChanges((), (), (), (), (), ()))
+        # Pluto 180° is on DSC: only the opposition with ASC is an R19 aspect.
+        keys = fs._time_aspects(synthetic_chart(Pluto=180.0))
+        self.assertIn(("Pluto", "ASC", 180), keys)
+        self.assertFalse([k for k in keys if {"DSC", "IC"} & set(k[:2])])
+
+    def test_every_category_is_written(self):
+        c = synthetic_chart()
+        self.assertEqual(fs.time_lines(fs.Shifted(-15, "23.45 CET", c), c), [
+            "- Vid −15 min (23.45 CET) (R19):",
+            "  - Hus: inga ändringar (R19)",
+            "  - Tecken: inga ändringar (R19)",
+            "  - Aspekter som tillkommer: inga (R19)",
+            "  - Aspekter som faller bort: inga (R19)",
+            "  - Figurer som tillkommer: inga (R19)",
+            "  - Figurer som faller bort: inga (R19)",
+        ])
+
+    def test_not_tried_without_the_shifted_charts(self):
+        h = fs.Header("", "l", "u", "p", "c", "z", "AstroNatal 0")
+        text = fs.render(synthetic_chart(), [], h)
+        self.assertIn("### Tidskänslighet\n\n- Tidskänslighet: inte prövad (R19)\n\n### Figurer", text)
+        c = synthetic_chart()
+        text = fs.render(c, [], h, [fs.Shifted(15, "00.15 CET", c), fs.Shifted(-15, "23.45 CET", c)])
+        self.assertLess(text.index("- Vid −15 min"), text.index("- Vid +15 min"))
+        self.assertLess(text.index("### Tyngdpunkter"), text.index("### Tidskänslighet"))
+
+
+def _stockholm():
+    try:
+        return zoneinfo.ZoneInfo("Europe/Stockholm")
+    except zoneinfo.ZoneInfoNotFoundError:
+        return None
+
+
+@unittest.skipIf(_stockholm() is None, "no zone data for Europe/Stockholm")
+class TimeLabelTest(unittest.TestCase):
+    """Each moment is written with its own abbreviation, across a change of clocks.
+    Made-up dates: Stockholm went to summer time on 28 March 2021 at 01:00 UTC
+    (02.00 CET became 03.00 CEST; 02.10 local did not exist)."""
+
+    def test_across_the_change_to_summer_time(self):
+        zone = _stockholm()
+        given = _dt.datetime(2021, 3, 28, 1, 10, tzinfo=_dt.timezone.utc)          # 03.10 CEST
+        with mock.patch.object(chart, "compute", return_value=None) as compute:
+            shifted = api.shifted_charts(given, 59.33, 18.07, zone)
+        self.assertEqual([(s.minutes, s.local) for s in shifted],
+                         [(-15, "01.55 CET"), (15, "03.25 CEST")])
+        self.assertEqual([call.args[0] for call in compute.call_args_list],
+                         [given - _dt.timedelta(minutes=15), given + _dt.timedelta(minutes=15)])
+        before = _dt.datetime(2021, 3, 28, 0, 50, tzinfo=_dt.timezone.utc)          # 01.50 CET
+        self.assertEqual(api.local_label(before, zone), "01.50 CET")
+        self.assertEqual(api.local_label(before + _dt.timedelta(minutes=15), zone), "03.05 CEST")
+
+    def test_fixed_zone_of_the_reference(self):
+        self.assertEqual(api.local_label(selftest.REFERENCE_UTC, _stockholm()), "00.00 CET")
+        self.assertEqual(api.local_label(selftest.REFERENCE_UTC, reference_zone()), "00.00 CET")
 
 
 def write():
