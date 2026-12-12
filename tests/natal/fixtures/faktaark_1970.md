@@ -14,7 +14,7 @@
 
 ## 2. Regler
 
-- R1 Figurer: punkterna Solen–Pluto, Nordnoden, Lilith, Chiron, ASC och MC, samt DSC och IC när de ingår i en grupp med en annan punkt. Vinklar ur longituderna, varje ben högst 5°00′. A: punkter inom 1°00′ bildar en grupp (kedjevis); ett ben mäts från den gruppunkt som ger minst orb. B: DSC och IC tas sedan bort om de inte ingår i en grupp. C: inga par av axlarna (ASC, MC, DSC och IC sinsemellan) räknas när ett bens orb bestäms. Definitioner: stort kors: två oppositioner där alla fyra punkter står i kvadrat mot sina grannar; drake: ett stortrigon plus en fjärde punkt i opposition mot en av dem och i sextil mot de två andra; mystisk rektangel: två oppositioner där ändpunkterna binds samman av två sextiler och två trigoner; T-kvadrat: två punkter i opposition, båda i kvadrat mot en tredje (spets); stortrigon: tre punkter i trigon med varandra; liten stortrigon: två punkter i trigon och en tredje i sextil mot båda. D: av figurer av samma typ som delar alla punkter utom en behålls de med snävast vidaste ben, i tur och ordning. E: en figur inom en större redovisas inte separat (T-kvadrat i stort kors; stortrigon och liten stortrigon i drake). Stellium: minst 3 av Solen–Pluto i samma tecken eller samma hus.
+- R1 Figurer: punkterna Solen–Pluto, Nordnoden, Lilith, Chiron, ASC och MC, samt DSC och IC när de ingår i en grupp med en annan punkt. Vinklar ur longituderna, varje ben högst 5°00′, kvinkunxerna i en yod högst 2°30′. A: punkter inom 1°00′ bildar en grupp (kedjevis); ett ben mäts från den gruppunkt som ger minst orb. B: DSC och IC tas sedan bort om de inte ingår i en grupp. C: inga par av axlarna (ASC, MC, DSC och IC sinsemellan) räknas när ett bens orb bestäms. Definitioner: stort kors: två oppositioner där alla fyra punkter står i kvadrat mot sina grannar; drake: ett stortrigon plus en fjärde punkt i opposition mot en av dem och i sextil mot de två andra; mystisk rektangel: två oppositioner där ändpunkterna binds samman av två sextiler och två trigoner; T-kvadrat: två punkter i opposition, båda i kvadrat mot en tredje (spets); stortrigon: tre punkter i trigon med varandra; liten stortrigon: två punkter i trigon och en tredje i sextil mot båda; yod: två punkter i sextil, båda i kvinkunx mot en tredje (spets). D: av figurer av samma typ som delar alla punkter utom en behålls de med snävast vidaste ben, i tur och ordning. E: en figur inom en större redovisas inte separat (T-kvadrat i stort kors; stortrigon och liten stortrigon i drake). Stellium: minst 3 av Solen–Pluto i samma tecken eller samma hus.
 - R2 Asteroidkontakter: konjunktion högst 2°00′ mot ASC, MC, DSC, IC, Solen–Pluto, Nordnoden, Sydnoden, Lilith, Chiron, Lyckopunkten och Vertex; sextil, kvadrat och trigon högst 0°30′ mot ASC, MC, Solen–Pluto, Nordnoden, Lilith, Chiron, Lyckopunkten och Vertex; opposition högst 0°30′ mot Solen–Pluto, Lilith, Chiron, Lyckopunkten och Vertex. Bara rader med position; en asteroid i flera grupper räknas en gång.
 - R3 Axel- och husgränser: faktor högst 1°00′ från ASC, MC, DSC och IC eller en huskusp, med avstånd och sida. Kusparna 1, 4, 7 och 10 räknas som axlar och redovisas en gång. ASC inte mot ASC och DSC; MC inte mot MC och IC.
 - R4 Solnärhet för Merkurius, Venus, Mars, Jupiter och Saturnus, på longitud: cazimi högst 0°17′, förbränd högst 8°30′, under strålarna högst 17°00′; bara den snävaste.
@@ -23,7 +23,7 @@
 - R7 Element, modalitet och polaritet för Solen–Pluto utan viktning; ASC och MC redovisas separat. Element (eld: Väduren, Lejonet och Skytten; jord: Oxen, Jungfrun och Stenbocken; luft: Tvillingarna, Vågen och Vattumannen; vatten: Kräftan, Skorpionen och Fiskarna). Modalitet (kardinal: Väduren, Kräftan, Vågen och Stenbocken; fast: Oxen, Lejonet, Skorpionen och Vattumannen; rörlig: Tvillingarna, Jungfrun, Skytten och Fiskarna). Polaritet: eld och luft maskulin; jord och vatten feminin. Hemisfärer efter hus: östra hus 10, 11, 12, 1, 2, 3; västra hus 4, 5, 6, 7, 8, 9; över horisonten hus 7, 8, 9, 10, 11, 12; under horisonten hus 1, 2, 3, 4, 5, 6.
 - R8 Härskare enligt tabellen i R6: per hus efter kuspens tecken, och för varje inneslutet tecken (ett tecken utan kusp). Härskarkedjor fram till slutdispositor (planet i eget tecken) eller sluten krets; alla ändpunkter redovisas. Ömsesidig reception: två planeter i varandras tecken.
 - R9 ASC/MC-mittpunkten (den kortare bågen): konjunktion högst 1°30′ med Solen–Pluto, Nordnoden, Lilith, Chiron, Lyckopunkten och Vertex.
-- R10 Inte med i version 1: fixstjärnor, Sol/Måne-mittpunkten, kontakter mellan asteroider utöver aspekterna mellan Ceres, Pallas, Juno och Vesta (R16), asteroider på huskuspar och yod.
+- R10 Inte med i version 1: fixstjärnor, Sol/Måne-mittpunkten, kontakter mellan asteroider utöver aspekterna mellan Ceres, Pallas, Juno och Vesta (R16) och asteroider på huskuspar.
 - R11 Sekt: dagfödd om Solen står i hus 7–12. Dag: Solen, Jupiter och Saturnus; natt: Månen, Venus och Mars; Merkurius hör till dagen om (Solen − Merkurius) mod 360 < 180, annars till natten.
 - R12 Glädje: Merkurius hus 1, Månen hus 3, Venus hus 5, Mars hus 6, Solen hus 9, Jupiter hus 11, Saturnus hus 12.
 - R13 Husens typ: hörnhus 1, 4, 7, 10; följande hus 2, 5, 8, 11; fallande hus 3, 6, 9, 12.
@@ -32,6 +32,10 @@
 - R16 Stora asteroider: Ceres, Pallas, Juno och Vesta (MPC 1, 2, 3 och 4 i asteroidlistan) räknas som faktorer i aspektberäkningen, mot varandra, de andra faktorerna samt DSC och IC. Orb: konjunktion, kvadrat, trigon och opposition högst 7°00′ (10°00′ om Solen eller Månen ingår), sextil högst 4°00′ (5°30′ om Solen eller Månen ingår); gränsen inklusiv. Applicerande eller separerande ur farterna. De ingår inte i figurerna (R1), asteroidkontakterna (R2) eller ASC/MC-mittpunkten (R9); positionen står i asteroidtabellen i bilagan.
 - R17 Mindre aspekter: halvsextil 30°, halvkvadrat 45°, kvintil 72°, sesquikvadrat 135°, bikvintil 144° och kvinkunx 150°, högst 2°30′ (härlett ur Astro-Seeks listor för referensdiagrammet: 2°28′ med, 2°34′ inte med; samma om Solen eller Månen ingår), gränsen inklusiv. Mellan alla faktorer, Ceres, Pallas, Juno och Vesta inräknade, samt DSC och IC; ASC, MC, DSC och IC aspekterar inte varandra. Applicerande eller separerande ur farterna. De ingår inte i figurerna (R1).
 - R18 Tyngdpunkter: en sammanställning av det som redan beräknats, utan vikter eller poäng. Solen, Månen och ASC. Horoskopets härskare (ASC-tecknets härskare enligt R6) och MC:s härskare, med position, hus, rörelse, värdighet (R6), solnärhet (R4) och ömsesidig reception (R8) om någon. Snäva aspekter mellan faktorerna med exakt orb högst 1°00′, stora (beräknat och R16) och mindre (R17) var för sig, utan asteroidkontakterna (R2); varje par en gång, med den första punkten i punktordningen; DSC med ASC och IC med MC skrivna som tillägg med speglingen i R15. Antalet stora aspekter (beräknat) för var och en av Solen–Pluto mot de andra; 0 betyder utan stora aspekter mot andra planeter. Planeter i hörnhus (1, 4, 7, 10). Element, modaliteter och polariteter som saknas eller har en enda planet, räknat som i R7.
+- R19 Hus, för varje hus i det hussystem horoskopet använder: kuspens position och husets storlek (nästa kusp − kuspen, trunkerad); kuspens härskare enligt R6 med tecken och hus, retrograd om den är det och dess värdighet (R6) om den har någon; planeterna (Solen–Pluto) och övriga punkter (Nordnoden, Sydnoden, Lilith, Chiron, Ceres, Pallas, Juno, Vesta, Lyckopunkten och Vertex) i huset, i punktordning, Ceres, Pallas, Juno och Vesta bara med position; inneslutna tecken (R8) med härskare och dess hus, i den ordning zodiaken passerar dem från kuspen. Dessutom tecken på mer än en kusp, härskare i eget hus (kuspens härskare står i huset), ömsesidigt husutbyte (två hus vars kusphärskare står i varandras hus; varje par en gång, lägsta husnummer först) och hus utan planeter.
+- R20 Månfas: vinkeln (Månen − Solen) mod 360, skriven trunkerad; åtta faser om 45°: nymåne från 0°, tilltagande skära från 45°, första kvarteret från 90°, tilltagande gibbös måne från 135°, fullmåne från 180°, spridande fas från 225°, sista kvarteret från 270°, balsamisk fas från 315°. En gräns hör till fasen som börjar där. Redovisas i blocken för Solen och Månen.
+- R21 Morgon- eller aftonstjärna för Merkurius och Venus: elongationen planeten − Solen på longitud, i −180…+180°. Negativ: morgonstjärna (står väster om Solen och går upp före den); positiv: aftonstjärna (står öster om Solen och går ner efter den); exakt 0: i konjunktion med Solen. Avståndet skrivs trunkerat. R21 säger ingenting om huruvida planeten syns.
+- R22 Grad 0° eller 29°: när den trunkerade graden i tecknet är 0 eller 29, för Solen–Pluto, Nordnoden, Sydnoden, Lilith, Chiron, ASC och MC; Sydnoden i Nordnodens block. Inte för Ceres, Pallas, Juno, Vesta, Lyckopunkten och Vertex.
 
 ## 3. Horoskopets struktur
 
@@ -84,6 +88,25 @@
 - Ömsesidig reception: Venus och Saturnus (R8)
 - Inneslutna tecken: inga (R8)
 
+### Hus
+
+- Hus 1 (kusp 8°20′ Vågen, 23°05′): härskare Venus, i Stenbocken i hus 3; planeter: Månen och Uranus; övriga: inga (R19)
+- Hus 2 (kusp 1°26′ Skorpionen, 30°47′): härskare Pluto, retrograd, i Jungfrun i hus 12; planeter: Jupiter och Neptunus; övriga: inga (R19)
+- Hus 3 (kusp 2°13′ Skytten, 39°58′): härskare Jupiter, i Skorpionen i hus 2; planeter: Solen och Venus; övriga: Lyckopunkten (R19)
+- Hus 4 (kusp 12°11′ Stenbocken, 37°32′): härskare Saturnus, retrograd, i Oxen i hus 8; planeter: Merkurius; övriga: Pallas och Juno (R19)
+- Hus 5 (kusp 19°43′ Vattumannen, 28°01′): härskare Uranus, i Vågen i hus 1; planeter: Mars; övriga: Nordnoden och Ceres (R19)
+- Hus 6 (kusp 17°44′ Fiskarna, 20°35′): härskare Neptunus, i Skorpionen i hus 2; planeter: inga; övriga: Chiron (R19)
+- Hus 7 (kusp 8°20′ Väduren, 23°05′): härskare Mars, i Fiskarna i hus 5; planeter: inga; övriga: Vertex (R19)
+- Hus 8 (kusp 1°26′ Oxen, 30°47′): härskare Venus, i Stenbocken i hus 3; planeter: Saturnus; övriga: inga (R19)
+- Hus 9 (kusp 2°13′ Tvillingarna, 39°58′): härskare Merkurius, i Stenbocken i hus 4; planeter: inga; övriga: inga (R19)
+- Hus 10 (kusp 12°11′ Kräftan, 37°32′): härskare Månen, i Vågen i hus 1; planeter: inga; övriga: Lilith (R19)
+- Hus 11 (kusp 19°43′ Lejonet, 28°01′): härskare Solen, i Stenbocken i hus 3; planeter: inga; övriga: Sydnoden och Vesta (R19)
+- Hus 12 (kusp 17°44′ Jungfrun, 20°35′): härskare Merkurius, i Stenbocken i hus 4; planeter: Pluto; övriga: inga (R19)
+- Tecken på två kuspar: inga (R19)
+- Härskare i eget hus: inga (R19)
+- Ömsesidigt husutbyte: inga (R19)
+- Hus utan planeter: 6, 7, 9, 10 och 11 (R19)
+
 ### Element, modalitet och polaritet
 
 - Element: eld 0; jord 5 (Solen, Merkurius, Venus, Saturnus och Pluto); luft 2 (Månen och Uranus); vatten 3 (Mars, Jupiter och Neptunus) (R7)
@@ -119,6 +142,7 @@
 - Glädje: inte i sin glädje (glädjehus 9) (R12)
 - Hus 3: fallande hus (R13)
 - Axel- och husgräns: ingen (R3)
+- Månfas: 270°03′, sista kvarteret (R20)
 - Härskar över: hus 11 (kusp i Lejonet) (R8)
 - Härskare: Saturnus, i Oxen i hus 8 (R8)
 - Härskarkedja: Solen → Saturnus → Venus → Saturnus; ändpunkt sluten krets Venus–Saturnus (R8)
@@ -155,6 +179,7 @@
 - Glädje: inte i sin glädje (glädjehus 3) (R12)
 - Hus 1: hörnhus (R13)
 - Axel- och husgräns: ingen (R3)
+- Månfas: 270°03′, sista kvarteret (R20)
 - Härskar över: hus 10 (kusp i Kräftan) (R8)
 - Härskare: Venus, i Stenbocken i hus 3 (R8)
 - Härskarkedja: Månen → Venus → Saturnus → Venus; ändpunkt sluten krets Venus–Saturnus (R8)
@@ -193,6 +218,7 @@
 - Hus 4: hörnhus (R13)
 - Axel- och husgräns: ingen (R3)
 - Solnärhet: ingen, 18°53′ från Solen (R4)
+- Morgon- eller aftonstjärna: aftonstjärna, 18°53′ öster om Solen (R21)
 - Härskar över: hus 9 (kusp i Tvillingarna); hus 12 (kusp i Jungfrun) (R8)
 - Härskare: Saturnus, i Oxen i hus 8 (R8)
 - Härskarkedja: Merkurius → Saturnus → Venus → Saturnus; ändpunkt sluten krets Venus–Saturnus (R8)
@@ -235,6 +261,7 @@
 - Hus 3: fallande hus (R13)
 - Axel- och husgräns: ingen (R3)
 - Solnärhet: förbränd, 5°42′ från Solen (R4)
+- Morgon- eller aftonstjärna: morgonstjärna, 5°42′ väster om Solen (R21)
 - Härskar över: hus 1 (kusp i Vågen); hus 8 (kusp i Oxen) (R8)
 - Härskare: Saturnus, i Oxen i hus 8 (R8)
 - Härskarkedja: Venus → Saturnus → Venus; ändpunkt sluten krets Venus–Saturnus (R8)
@@ -416,6 +443,7 @@
 ### Neptunus
 
 - Position: 29°53′ Skorpionen, hus 2 (beräknat)
+- Grad: 29° i tecknet (R22)
 - Rörelse: direkt, 0°01′49″ per dygn (beräknat)
 - Hastighet: 4,73 × medel (0,0064° per dygn), ingen hastighetsklass (R5)
 - Närmaste station: 61 dygn efter födelsen, där planeten blir retrograd (R5)

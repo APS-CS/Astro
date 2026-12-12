@@ -85,13 +85,18 @@ class Chart:
 
     @property
     def phase_name(self) -> str:
-        return PHASE_NAMES[int(normalize(self.moon_phase - PHASE_START) // 45.0)]
+        return PHASE_NAMES[phase_index(self.moon_phase)]
 
     def row(self, name: str) -> Point:
         for p in self.rows:
             if p.name == name:
                 return p
         raise KeyError(name)
+
+
+def phase_index(angle: float) -> int:
+    """The sector 0-7 of PHASE_NAMES for an angle Moon - Sun."""
+    return int(normalize(angle - PHASE_START) // 45.0)
 
 
 def house_of(lon: float, cusps: Tuple[float, ...]) -> int:

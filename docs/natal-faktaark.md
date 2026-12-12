@@ -4,7 +4,7 @@ Status: **frågorna G1 och G2 är besvarade (avsnitt 8), och faktaarket är
 byggt.** Facitfilen `tests/natal/fixtures/faktaark_1970.md` väntar på
 granskning.
 
-Faktaarket är ett Markdown-dokument som tillämpar fasta regler (R1–R18) på
+Faktaarket är ett Markdown-dokument som tillämpar fasta regler (R1–R22) på
 en beräkning och skriver ut varje slutsats färdig, faktor för faktor. Den
 som läser det ska aldrig behöva räkna själv eller koppla ihop värden från
 olika tabeller.
@@ -78,7 +78,9 @@ faktorn Lilith.
 
 Punkter: Solen–Pluto, Nordnoden, Lilith, Chiron, ASC och MC, samt DSC och
 IC enligt steg B. Vinklarna räknas direkt ur longituderna, inte ur
-aspektberäkningen. Varje ben får ha en orb på högst 5°00′.
+aspektberäkningen. Varje ben får ha en orb på högst 5°00′, utom
+kvinkunxerna i en yod, som får ha högst 2°30′, samma gräns som de mindre
+aspekterna (R17). Yodens sextil har 5°00′ som andra ben.
 
 Ordningen är A, B och C, sedan sökning, D och E:
 
@@ -98,8 +100,10 @@ Ordningen är A, B och C, sedan sökning, D och E:
   - Liten stortrigon: en trigon och två sextiler.
   - Drake: tre trigoner, en opposition och två sextiler.
   - Mystisk rektangel: två oppositioner, två sextiler och två trigoner.
+  - Yod: en sextil och två kvinkunxer från en spets till sextilens båda
+    punkter.
   En figur identifieras av sin mängd av grupper; rollerna (spets i en
-  T-kvadrat, oppositionspunkt i en drake) följer av mängden.
+  T-kvadrat eller yod, oppositionspunkt i en drake) följer av mängden.
 - **D:** figurer av samma typ sorteras efter vidaste ben, stigande, och vid
   lika vidaste ben efter gruppnamnen i punktordningen. De behålls i tur och
   ordning. En figur som delar alla punkter utom en med en redan behållen
@@ -112,7 +116,15 @@ Ordningen är A, B och C, sedan sökning, D och E:
 
 En figur redovisas med typ, grupper, varje ben (aspekt och orb, med R14) och
 det vidaste benet. Ordningen är: stort kors, drake, mystisk rektangel,
-T-kvadrat, stortrigon, liten stortrigon. Inom en typ gäller ordningen från D.
+T-kvadrat, stortrigon, liten stortrigon, yod. Inom en typ gäller ordningen
+från D. Yoden är inte del av någon större figur i E, så den redovisas även
+när den delar punkter med en annan figur.
+
+Yoden stod tidigare i R10. Den använder samma punkter och samma steg A–E
+som de andra figurerna, och samma orb för kvinkunxen som R17, så den kräver
+inga nya beräkningar. Kvinkunxernas gräns gör att sextilens gräns bara kan
+nås när en grupp (A) ingår, eftersom sextilens orb annars högst är summan
+av kvinkunxernas. Referensdiagrammet har ingen yod.
 
 ### R2 Asteroidkontakter
 
@@ -221,9 +233,9 @@ säga "faktorerna".
 ### R10 Inte med i version 1
 
 Fixstjärnor, Sol/Måne-mittpunkten, kontakter mellan asteroider utöver
-aspekterna mellan Ceres, Pallas, Juno och Vesta (R16), asteroider på
-huskuspar och yod. De mindre aspekterna fanns inte i listan; de är nu med
-genom R17.
+aspekterna mellan Ceres, Pallas, Juno och Vesta (R16) och asteroider på
+huskuspar. De mindre aspekterna fanns inte i listan; de är nu med genom
+R17. Yod stod i listan; den är nu en figur i R1.
 
 ### R11 Sekt
 
@@ -352,6 +364,83 @@ poäng. Alla rader märks "(R18)". I denna ordning:
 En del som inte gav något skrivs "inga". Gränsen 1°00′ står i `rules.py`
 (`FOCUS_ORB_ARCMIN`), liksom hustypen och sammanslagningen av axlarna.
 
+### R19–R22: princip
+
+R19–R22 gäller för varje datum, tid och ort och antar ingenting om
+referensdiagrammet. De bygger bara på värden som faktaarket redan har:
+kusparna, longituderna, farterna, husen, härskartabellen och värdigheterna
+(R6), de inneslutna tecknen (R8) och månfasen från `natal/chart.py`. Alla
+dessa beroenden har redan använts och redovisats i tidigare rapporter, och
+inga nya anrop till efemeriden görs.
+
+### R19 Hus
+
+Ett eget underavsnitt, "Hus", i avsnitt 3 direkt efter "Härskare". Alla
+rader märks "(R19)". Det fungerar med både Placidus och Porphyry, eftersom
+det bara läser de tolv kusparna. En rad per hus:
+
+    - Hus N (kusp <grad> <tecken>, <storlek>): härskare <planet>[, retrograd][, <värdighet>], i <tecken> i hus <M>; planeter: <…>; övriga: <…> (R19)
+
+- **Storlek:** nästa kusp − kuspen, mod 360 (så att ett hus över 0° blir
+  rätt), trunkerad.
+- **Härskare:** kusptecknets härskare enligt R6 (moderna härskare), med
+  "retrograd" om farten är negativ och värdigheten (R6) om den har någon;
+  flera värdigheter skrivs med "och", till exempel "exil och fall".
+- **Planeter:** Solen–Pluto i huset, i punktordning, annars "inga".
+- **Övriga:** Nordnoden, Sydnoden, Lilith, Chiron, Ceres, Pallas, Juno,
+  Vesta, Lyckopunkten och Vertex i huset, i punktordning, annars "inga".
+  Ceres–Vesta utan position står inte med.
+- **Inneslutna tecken:** för varje inneslutet tecken i huset läggs
+  "; innesluter <tecken>, härskare <planet>[, retrograd][, <värdighet>] i
+  hus <M>" till före "(R19)". Tecknen står i den ordning zodiaken passerar
+  dem från kuspen, så att ett hus över 0° får Fiskarna före Väduren.
+
+En punkt exakt på en kusp hör till huset som börjar där, som i resten av
+faktaarket. Därefter fyra rader, var och en "inga" när de är tomma:
+
+- "Tecken på två kuspar": varje tecken med mer än en kusp, med husen. Vid
+  höga latituder kan ett tecken ha tre kuspar; de står då alla.
+- "Härskare i eget hus": hus vars kusphärskare står i huset.
+- "Ömsesidigt husutbyte": två hus vars kusphärskare står i varandras hus,
+  "hus X och hus Y", varje par en gång med det lägsta husnumret först.
+- "Hus utan planeter": husen utan någon av Solen–Pluto.
+
+### R20 Månfas
+
+Vinkeln (Månen − Solen) mod 360, samma som `Chart.moon_phase`, skriven
+trunkerad. Fasen tas med `chart.phase_index` ur `PHASE_NAMES` och
+`PHASE_START` (oförändrade): åtta faser om 45° från 0°, och en gräns hör
+till fasen som börjar där. Svenska namn: nymåne, tilltagande skära, första
+kvarteret, tilltagande gibbös måne, fullmåne, spridande fas, sista
+kvarteret och balsamisk fas. Raden "- Månfas: <vinkel>, <fas> (R20)" står
+i både Solens och Månens block. Fasen avgörs av den exakta vinkeln, inte
+den trunkerade: 269°59′59″ är spridande fas. Referensdiagrammet har
+270°03′, sista kvarteret, nära gränsen 270°.
+
+### R21 Morgon- eller aftonstjärna
+
+För Merkurius och Venus: elongationen planeten − Solen på longitud, i
+−180…+180°. Negativ: morgonstjärna (står väster om Solen och går upp före
+den). Positiv: aftonstjärna (står öster om Solen och går ner efter den).
+Exakt 0: i konjunktion med Solen. Avståndet skrivs trunkerat, till exempel
+"- Morgon- eller aftonstjärna: aftonstjärna, 18°53′ öster om Solen (R21)".
+
+R21 säger ingenting om huruvida planeten syns. Om en planet nära Solen
+syns beror på latitud, ekliptikans lutning mot horisonten, planetens
+latitud och ljusstyrka och himlens ljus; att läsa synlighet ur
+elongationen är ett känt fel, och därför står det uttryckligen i regeln.
+
+### R22 Grad 0° eller 29°
+
+För Solen–Pluto, Nordnoden, Sydnoden, Lilith, Chiron, ASC och MC: när den
+trunkerade graden i tecknet är 0 eller 29, samma grad som positionen
+skrivs med, står raden "- Grad: 29° i tecknet (R22)" eller "- Grad: 0° i
+tecknet (R22)" i faktorns block. Sydnodens rad står i Nordnodens block som
+"- Grad, Sydnoden: …". Raden står bara när regeln gäller. Asteroiderna,
+Lyckopunkten och Vertex omfattas inte. 28°59′ är alltså inte med, så
+Merkurius 28°59′ Stenbocken i referensdiagrammet får ingen rad, men
+Neptunus 29°53′ Skorpionen får det.
+
 **Beslut (R16 och R17):** DSC och IC ingår i båda, som i aspektberäkningen,
 och redovisas i ASC- respektive MC-blocket. "Samma undantag för axlarna
 som i dag" betyder att inget par av ASC, MC, DSC och IC sinsemellan räknas.
@@ -367,7 +456,7 @@ prövad.
 1. **Huvud:** alias, lokal tid med förkortning och UTC-offset, UTC, ort,
    koordinater, tidszon, hussystem, regelversion och appversion. Huvudet
    innehåller inget dagens datum, så samma indata ger samma fil.
-2. **Regler:** en rad per regel R1–R18. Varje värde, till exempel gränser,
+2. **Regler:** en rad per regel R1–R22. Varje värde, till exempel gränser,
    medelvärden och tabeller, genereras ur `rules.py`.
 3. **Horoskopets struktur:**
    - tyngdpunkter (R18);
@@ -375,6 +464,8 @@ prövad.
    - stellium;
    - härskarkedjornas ändpunkter och ömsesidig reception;
    - inneslutna tecken;
+   - hus (R19): en rad per hus, tecken på två kuspar, härskare i eget hus,
+     ömsesidigt husutbyte och hus utan planeter;
    - element, modalitet och polaritet (plus ASC och MC);
    - hemisfärer;
    - dag eller natt;
@@ -387,6 +478,7 @@ prövad.
    | position (tecken, grad), hus | alla; ASC och MC utan hus; Ceres–Vesta utan position: bara den raden (R16) |
    | DSC respektive IC | ASC, MC |
    | Sydnoden (R15) | Nordnoden |
+   | grad 0° eller 29° i tecknet (R22), bara när den gäller | Solen–Pluto, Nordnoden (även Sydnoden), Lilith, Chiron, ASC, MC |
    | rörelse: direkt eller retrograd, fart per dygn | Solen–Pluto, Nordnoden, Lilith, Chiron, Ceres–Vesta |
    | hastighetsklass och kvot (R5) | Merkurius–Pluto |
    | närmaste station (R5) | Merkurius–Pluto, Chiron |
@@ -396,6 +488,8 @@ prövad.
    | husets typ (R13) | alla utom ASC och MC |
    | axel- och husgräns (R3) | alla |
    | solnärhet (R4) | Merkurius–Saturnus |
+   | morgon- eller aftonstjärna (R21) | Merkurius, Venus |
+   | månfas (R20) | Solen, Månen |
    | härskar över (R8) | Solen–Pluto |
    | härskare och kedja (R8) | alla |
    | aspekter, sorterade efter orb (beräknat, R14, R15, R16) | alla; ASC-blocket även DSC:s, MC-blocket även IC:s |
@@ -437,6 +531,17 @@ räknas aldrig genom att köra `factsheet.py` för att få fram facit.
   axel inte får tillägg), ett par en gång, lika orb, saknas och ensam, en
   planet utan stora aspekter och härskare med och utan solnärhet och
   reception.
+- `test_factsheet_r19_r22.py`: yod (inom orb, kvinkunx 2°31′, sextil
+  5°01′ genom en grupp, D med två spetsar, yod bredvid en liten
+  stortrigon); R19 med ett och två inneslutna tecken i samma hus, över 0°,
+  samma tecken på två och tre kuspar, härskare retrograd, i eget tecken, i
+  upphöjelse, i exil och i fall, härskare i eget hus, ömsesidigt husutbyte
+  (varje par en gång), hus utan planeter men med övriga punkter, Ceres–Vesta
+  utan position och en punkt exakt på en kusp; R20 varje fas, exakt på och
+  1e-9° före varje gräns; R21 negativ, positiv och exakt 0, över 0°/360°;
+  R22 0°00′, 0°59′, 1°00′, 28°59′, 29°00′, 29°59′ och Sydnoden; och ett
+  påhittat diagram norr om polcirkeln (Tromsø 2001-06-21 12.00 lokal tid,
+  Porphyry) som byggs utan fel.
 - `test_factsheet_astroseek.py`: acceptanstest för R16 och R17 mot två
   listor från Astro-Seek för referensdiagrammet, med standardinställningar
   och alla mindre aspekter påslagna, enligt jämförelseregeln 1.8:

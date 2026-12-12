@@ -71,8 +71,15 @@ STELLIUM_MIN = 3                   # of PLANETS, in one sign or one house
 
 GRAND_CROSS, KITE, MYSTIC_RECTANGLE = "stort kors", "drake", "mystisk rektangel"
 T_SQUARE, GRAND_TRINE, SMALL_GRAND_TRINE = "T-kvadrat", "stortrigon", "liten stortrigon"
+YOD = "yod"
+# The quincunxes of a yod: at most this, the orb of the minor aspects (R17);
+# its sextile, like every other leg, at most FIGURE_ORB_ARCMIN.
+FIGURE_QUINCUNX_ARCMIN = 150
 # Reported in this order.
-FIGURE_TYPES = (GRAND_CROSS, KITE, MYSTIC_RECTANGLE, T_SQUARE, GRAND_TRINE, SMALL_GRAND_TRINE)
+FIGURE_TYPES = (GRAND_CROSS, KITE, MYSTIC_RECTANGLE, T_SQUARE, GRAND_TRINE, SMALL_GRAND_TRINE,
+                YOD)
+# Figures whose third point is named: the apex.
+FIGURE_APEX = (T_SQUARE, YOD)
 FIGURE_DEFINITIONS = {
     T_SQUARE: "två punkter i opposition, båda i kvadrat mot en tredje (spets)",
     GRAND_CROSS: "två oppositioner där alla fyra punkter står i kvadrat mot sina grannar",
@@ -82,6 +89,7 @@ FIGURE_DEFINITIONS = {
           "mot de två andra",
     MYSTIC_RECTANGLE: "två oppositioner där ändpunkterna binds samman av två sextiler och "
                       "två trigoner",
+    YOD: "två punkter i sextil, båda i kvinkunx mot en tredje (spets)",
 }
 # E: a figure inside a larger one of these types is not reported on its own.
 FIGURE_CONTAINS = {GRAND_CROSS: (T_SQUARE,), KITE: (GRAND_TRINE, SMALL_GRAND_TRINE)}
@@ -157,7 +165,7 @@ MIDPOINT_POINTS = PLANETS + (NORTH_NODE, LILITH, CHIRON, FORTUNE, VERTEX)
 
 NOT_INCLUDED = ("fixstjärnor", "Sol/Måne-mittpunkten",
                 "kontakter mellan asteroider utöver aspekterna mellan Ceres, Pallas, Juno och "
-                "Vesta (R16)", "asteroider på huskuspar", "yod")
+                "Vesta (R16)", "asteroider på huskuspar")
 
 # --- R11 sect --------------------------------------------------------------------------------
 
@@ -215,6 +223,32 @@ FOCUS_HOUSE_TYPE = "hörnhus"           # planets in these houses (R13)
 # DSC and IC are written with ASC and MC: an aspect X–DSC beside X–ASC is an
 # addition to the X–ASC line, by the mirror table of R15.
 FOCUS_MERGED_AXES = {DSC: ASC, IC: MC}
+
+# --- R19 houses --------------------------------------------------------------------------------
+
+# Listed per house besides the planets ("övriga"), in point order.
+HOUSE_OTHER_POINTS = (NORTH_NODE, SOUTH_NODE, LILITH, CHIRON) + tuple(BIG_ASTEROIDS) + (FORTUNE,
+                                                                                       VERTEX)
+
+# --- R20 moon phase ------------------------------------------------------------------------------
+
+# natal.chart.PHASE_NAMES (sectors of 45° from PHASE_START) in Swedish.
+MOON_PHASE_NAMES = {"New": "nymåne", "Crescent": "tilltagande skära",
+                    "First Quarter": "första kvarteret", "Gibbous": "tilltagande gibbös måne",
+                    "Full": "fullmåne", "Disseminating": "spridande fas",
+                    "Last Quarter": "sista kvarteret", "Balsamic": "balsamisk fas"}
+MOON_PHASE_BLOCKS = ("Solen", "Månen")
+
+# --- R21 morning or evening star -----------------------------------------------------------------
+
+STAR_PLANETS = ("Merkurius", "Venus")
+MORNING_STAR, EVENING_STAR = "morgonstjärna", "aftonstjärna"
+WITH_THE_SUN = "i konjunktion med Solen"
+
+# --- R22 degree 0 or 29 --------------------------------------------------------------------------
+
+EDGE_DEGREES = (0, 29)
+EDGE_POINTS = PLANETS + (NORTH_NODE, SOUTH_NODE, LILITH, CHIRON, ASC, MC)
 
 # --- asteroid status, as written in the appendix -------------------------------------------------
 

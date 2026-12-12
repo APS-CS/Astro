@@ -125,7 +125,7 @@ class ReferenceFileTest(unittest.TestCase):
 class RulesSectionTest(unittest.TestCase):
     def test_one_line_per_rule(self):
         lines = fs.rules_lines()
-        self.assertEqual([l.split(" ")[0] for l in lines], [f"R{n}" for n in range(1, 19)])
+        self.assertEqual([l.split(" ")[0] for l in lines], [f"R{n}" for n in range(1, 23)])
 
     def test_values_come_from_the_constants(self):
         def arcmin(m):

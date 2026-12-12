@@ -2,7 +2,7 @@
 import unittest
 
 from astrocal.core import aspects as core_aspects
-from astrocal.natal import rules
+from astrocal.natal import chart, rules
 
 
 class TablesTest(unittest.TestCase):
@@ -99,7 +99,26 @@ class TablesTest(unittest.TestCase):
                          {30: "halvsextil", 45: "halvkvadrat", 72: "kvintil", 135: "sesquikvadrat",
                           144: "bikvintil", 150: "kvinkunx"})
         self.assertNotIn("mindre aspekter", " ".join(rules.NOT_INCLUDED))
-        self.assertIn("yod", rules.NOT_INCLUDED)
+        self.assertNotIn("yod", " ".join(rules.NOT_INCLUDED))
+
+    def test_yod(self):
+        # R1: the quincunxes of a yod at most the orb of R17; its apex named like a T-square's.
+        self.assertEqual(rules.FIGURE_QUINCUNX_ARCMIN, 150)
+        self.assertEqual(rules.FIGURE_QUINCUNX_ARCMIN, rules.MINOR_ORB_ARCMIN)
+        self.assertEqual(rules.FIGURE_TYPES[-1], rules.YOD)
+        self.assertEqual(rules.FIGURE_APEX, (rules.T_SQUARE, rules.YOD))
+        self.assertNotIn(rules.YOD, rules.FIGURE_CONTAINS)
+
+    def test_r19_to_r22_tables(self):
+        self.assertEqual(rules.HOUSE_OTHER_POINTS,
+                         ("Nordnoden", "Sydnoden", "Lilith", "Chiron", "Ceres", "Pallas", "Juno",
+                          "Vesta", "Lyckopunkten", "Vertex"))
+        self.assertEqual(set(rules.MOON_PHASE_NAMES), set(chart.PHASE_NAMES))
+        self.assertEqual(chart.PHASE_START, 0.0)
+        self.assertEqual(rules.STAR_PLANETS, ("Merkurius", "Venus"))
+        self.assertEqual(rules.EDGE_DEGREES, (0, 29))
+        self.assertEqual(rules.EDGE_POINTS, rules.PLANETS + ("Nordnoden", "Sydnoden", "Lilith",
+                                                             "Chiron", "ASC", "MC"))
 
     def test_aspect_points(self):
         self.assertEqual(rules.ASPECT_POINTS, rules.FACTORS + ("DSC", "IC"))

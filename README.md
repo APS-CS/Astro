@@ -222,7 +222,7 @@ astrocal\
     aspects.py     aspekter: orb, applicerande eller separerande, Astro-Seeks ordning och namn
     asteroids.py   asteroider ur data\asteroids.csv, med status för rader utan position
     export.py      nedladdning som HTML och som text i astro-seeks format
-    rules.py       faktaarkets regler (R1–R18) som namngivna konstanter, RULES_VERSION
+    rules.py       faktaarkets regler (R1–R22) som namngivna konstanter, RULES_VERSION
     stations.py    närmaste station för Merkurius–Pluto och Chiron (R5)
     factsheet.py   faktaarket i Markdown: reglerna tillämpade på en beräkning
     selftest.py    självtester vid start

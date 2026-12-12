@@ -22,7 +22,7 @@ from . import aspects as natal_aspects
 from . import rules
 from .asteroids import OK as ASTEROID_OK
 from .asteroids import Row as AsteroidRow
-from .chart import PORPHYRY, Chart, house_of
+from .chart import PHASE_NAMES, PHASE_START, PORPHYRY, Chart, house_of, phase_index
 from .stations import Station
 
 # --- text helpers ------------------------------------------------------------------
@@ -142,7 +142,7 @@ class Figure:
     kind: str
     groups: Tuple[Group, ...]  # in point order
     legs: Tuple[Leg, ...]
-    apex: Optional[Group] = None   # T-square: the apex; kite: the opposition point
+    apex: Optional[Group] = None   # T-square, yod: the apex; kite: the opposition point
 
     @property
     def widest(self) -> float:
@@ -187,7 +187,8 @@ def leg(a: Group, b: Group, angle: int, lons: Dict[str, float]) -> Optional[Leg]
             o = orb(lons[p], lons[q], angle)
             if best is None or o < best[0]:
                 best = (o, p, q)
-    if best is None or best[0] > rules.FIGURE_ORB_ARCMIN / 60:
+    limit = rules.FIGURE_QUINCUNX_ARCMIN if angle == rules.QUINCUNX else rules.FIGURE_ORB_ARCMIN
+    if best is None or best[0] > limit / 60:
         return None
     o, p, q = best
     return Leg(a, b, angle, o, (p, q), crosses_sign(lons[p], lons[q], angle))
@@ -221,6 +222,9 @@ def find_figures(lons: Dict[str, float]) -> List[Figure]:
             tri, x1, x2 = L(a, b, rules.TRINE), L(a, c, rules.SEXTILE), L(b, c, rules.SEXTILE)
             if tri and x1 and x2:
                 found.append(Figure(rules.SMALL_GRAND_TRINE, sort(trio), (tri, x1, x2), c))
+            sx, q1, q2 = L(a, b, rules.SEXTILE), L(a, c, rules.QUINCUNX), L(b, c, rules.QUINCUNX)
+            if sx and q1 and q2:
+                found.append(Figure(rules.YOD, sort(trio), (sx, q1, q2), c))
     for four in itertools.combinations(groups, 4):
         for (a, c), (b, d) in (((four[0], four[1]), (four[2], four[3])),
                                ((four[0], four[2]), (four[1], four[3])),
@@ -686,6 +690,78 @@ def missing_and_alone(signs: Dict[str, int]):
 
 # --- the "Regler" section -----------------------------------------------------------------------------
 
+# --- R19 houses -----------------------------------------------------------------------------------
+
+def house_sizes(cusps: Sequence[float]) -> List[float]:
+    """The arc from each cusp to the next, across 0° where it lies between."""
+    return [normalize(cusps[(i + 1) % 12] - cusps[i]) for i in range(12)]
+
+
+def house_points(house: int, names: Iterable[str], houses: Dict[str, int]) -> List[str]:
+    """The names in the house, in point order; a name without a house is left out."""
+    return sorted((n for n in names if houses.get(n) == house), key=order)
+
+
+def intercepted_in(house: int, cusps: Sequence[float]) -> List[int]:
+    """The signs intercepted in the house, in the order the zodiac passes them from its cusp."""
+    signs = [s for s, h in intercepted(cusps) if h == house]
+    return sorted(signs, key=lambda s: normalize(30.0 * s - cusps[house - 1]))
+
+
+def signs_on_cusps(cusps: Sequence[float]) -> List[Tuple[int, Tuple[int, ...]]]:
+    """[(sign, houses)] for each sign on more than one cusp, in zodiac order."""
+    found: Dict[int, List[int]] = {}
+    for h, c in enumerate(cusps, 1):
+        found.setdefault(sign_index(c), []).append(h)
+    return [(s, tuple(hs)) for s, hs in sorted(found.items()) if len(hs) > 1]
+
+
+def rulers_at_home(cusps: Sequence[float], houses: Dict[str, int]) -> List[Tuple[int, str]]:
+    """[(house, ruler)] where the ruler of the cusp sign stands in that house."""
+    return [(h, r) for h, _, r in house_rulers(cusps) if houses[r] == h]
+
+
+def house_exchanges(cusps: Sequence[float], houses: Dict[str, int]) -> List[Tuple[int, int]]:
+    """[(x, y)], x < y: the ruler of each cusp stands in the other house; each pair once."""
+    where = {h: houses[r] for h, _, r in house_rulers(cusps)}
+    return [(x, y) for x, y in itertools.combinations(range(1, 13), 2)
+            if where[x] == y and where[y] == x]
+
+
+def empty_houses(houses: Dict[str, int]) -> List[int]:
+    """The houses without any of the planets."""
+    taken = {houses[p] for p in rules.PLANETS}
+    return [h for h in range(1, 13) if h not in taken]
+
+
+# --- R20 moon phase ------------------------------------------------------------------------------
+
+def moon_phase(sun: float, moon: float) -> Tuple[float, str]:
+    """(angle Moon - Sun mod 360, phase in Swedish), the phase from natal.chart."""
+    angle = normalize(moon - sun)
+    return angle, rules.MOON_PHASE_NAMES[PHASE_NAMES[phase_index(angle)]]
+
+
+# --- R21 morning or evening star ------------------------------------------------------------------
+
+def star_text(lon: float, sun: float) -> str:
+    """'aftonstjärna, 18°53′ öster om Solen': the elongation planet - Sun in (-180, 180]."""
+    e = difference(lon, sun)
+    if e == 0:
+        return rules.WITH_THE_SUN
+    if e < 0:
+        return f"{rules.MORNING_STAR}, {arc(e)} väster om Solen"
+    return f"{rules.EVENING_STAR}, {arc(e)} öster om Solen"
+
+
+# --- R22 degree 0 or 29 ---------------------------------------------------------------------------
+
+def edge_degree(lon: float) -> Optional[int]:
+    """The degree within the sign, as position() writes it, if it is 0 or 29."""
+    d = truncate_dms(normalize(lon) % 30.0)[0]
+    return d if d in rules.EDGE_DEGREES else None
+
+
 def rules_lines() -> List[str]:
     """One line per rule, every value read from natal.rules."""
     planets = f"{rules.PLANETS[0]}–{rules.PLANETS[-1]}"
@@ -695,7 +771,8 @@ def rules_lines() -> List[str]:
     contains = "; ".join(f"{join(small)} i {big}" for big, small in rules.FIGURE_CONTAINS.items())
     r1 = (f"R1 Figurer: punkterna {names_text(figure_points)}, samt "
           f"{join(rules.FIGURE_GROUPED_ONLY)} när de ingår i en grupp med en annan punkt. "
-          f"Vinklar ur longituderna, varje ben högst {arcmin_text(rules.FIGURE_ORB_ARCMIN)}. "
+          f"Vinklar ur longituderna, varje ben högst {arcmin_text(rules.FIGURE_ORB_ARCMIN)}, "
+          f"kvinkunxerna i en {rules.YOD} högst {arcmin_text(rules.FIGURE_QUINCUNX_ARCMIN)}. "
           f"A: punkter inom {arcmin_text(rules.FIGURE_GROUP_ARCMIN)} bildar en grupp (kedjevis); "
           f"ett ben mäts från den gruppunkt som ger minst orb. "
           f"B: {join(rules.FIGURE_GROUPED_ONLY)} tas sedan bort om de inte ingår i en grupp. "
@@ -812,7 +889,34 @@ def rules_lines() -> List[str]:
            f"0 betyder utan stora aspekter mot andra planeter. Planeter i {rules.FOCUS_HOUSE_TYPE} "
            f"({', '.join(map(str, houses))}). Element, modaliteter och polariteter som saknas "
            f"eller har en enda planet, räknat som i R7.")
-    return [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18]
+    others = names_text(list(rules.HOUSE_OTHER_POINTS))
+    r19 = (f"R19 Hus, för varje hus i det hussystem horoskopet använder: kuspens position och "
+           f"husets storlek (nästa kusp − kuspen, trunkerad); kuspens härskare enligt R6 med tecken "
+           f"och hus, retrograd om den är det och dess värdighet (R6) om den har någon; "
+           f"planeterna ({planets}) och övriga punkter ({others}) i huset, i punktordning, "
+           f"{big} bara med position; inneslutna tecken (R8) med härskare och dess hus, i den "
+           f"ordning zodiaken passerar dem från kuspen. Dessutom tecken på mer än en kusp, "
+           f"härskare i eget hus (kuspens härskare står i huset), ömsesidigt husutbyte (två hus "
+           f"vars kusphärskare står i varandras hus; varje par en gång, lägsta husnummer först) "
+           f"och hus utan planeter.")
+    phases = ", ".join(f"{rules.MOON_PHASE_NAMES[n]} från {(PHASE_START + 45 * i) % 360:g}°"
+                       for i, n in enumerate(PHASE_NAMES))
+    r20 = (f"R20 Månfas: vinkeln (Månen − Solen) mod 360, skriven trunkerad; åtta faser om "
+           f"45°: {phases}. En gräns hör till fasen som börjar där. Redovisas i blocken för "
+           f"{join(rules.MOON_PHASE_BLOCKS)}.")
+    r21 = (f"R21 Morgon- eller aftonstjärna för {join(rules.STAR_PLANETS)}: elongationen "
+           f"planeten − Solen på longitud, i −180…+180°. Negativ: {rules.MORNING_STAR} (står "
+           f"väster om Solen och går upp före den); positiv: {rules.EVENING_STAR} (står öster om "
+           f"Solen och går ner efter den); exakt 0: {rules.WITH_THE_SUN}. Avståndet skrivs "
+           f"trunkerat. R21 säger ingenting om huruvida planeten syns.")
+    degrees = " eller ".join(f"{d}°" for d in rules.EDGE_DEGREES)
+    not_edge = [f for f in rules.FACTORS if f not in rules.EDGE_POINTS]
+    r22 = (f"R22 Grad {degrees}: när den trunkerade graden i tecknet är "
+           f"{' eller '.join(str(d) for d in rules.EDGE_DEGREES)}, för "
+           f"{names_text(list(rules.EDGE_POINTS))}; Sydnoden i Nordnodens block. Inte för "
+           f"{names_text(not_edge)}.")
+    return [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18,
+            r19, r20, r21, r22]
 
 
 # --- the document -------------------------------------------------------------------------------------
@@ -985,6 +1089,42 @@ def _focus(sky: _Sky, majors: List[AspectHit], minors: List[AspectHit]) -> List[
     return out + [""]
 
 
+def _conditions(ruler: str, sky: _Sky) -> str:
+    """', retrograd' and ', <dignity>' (R6), each only when it applies."""
+    found = dignities(ruler, sign_index(sky.lons[ruler]))
+    return (", retrograd" if sky.speeds[ruler] < 0 else "") + (f", {join(found)}" if found else "")
+
+
+def _house_ruler(ruler: str, sky: _Sky) -> str:
+    """'Pluto, retrograd, i Jungfrun i hus 12'."""
+    return (f"{ruler}{_conditions(ruler, sky)}, i {rules.SIGNS[sign_index(sky.lons[ruler])]} "
+            f"i hus {sky.houses[ruler]}")
+
+
+def _houses(sky: _Sky) -> List[str]:
+    out = ["### Hus", ""]
+    sizes = house_sizes(sky.cusps)
+    for h, cusp in enumerate(sky.cusps, 1):
+        ruler = rules.RULERS[sign_index(cusp)]
+        planets = join(house_points(h, rules.PLANETS, sky.houses)) or "inga"
+        others = join(house_points(h, rules.HOUSE_OTHER_POINTS, sky.houses)) or "inga"
+        inside = "".join(f"; innesluter {rules.SIGNS[s]}, härskare {rules.RULERS[s]}"
+                         f"{_conditions(rules.RULERS[s], sky)} i hus {sky.houses[rules.RULERS[s]]}"
+                         for s in intercepted_in(h, sky.cusps))
+        out.append(f"- Hus {h} (kusp {position(cusp)}, {arc(sizes[h - 1])}): härskare "
+                   f"{_house_ruler(ruler, sky)}; planeter: {planets}; övriga: {others}{inside} (R19)")
+    two = "; ".join(f"{rules.SIGNS[s]} (hus {join([str(h) for h in hs])})"
+                    for s, hs in signs_on_cusps(sky.cusps))
+    out.append(f"- Tecken på två kuspar: {two or 'inga'} (R19)")
+    home = "; ".join(f"hus {h} ({r})" for h, r in rulers_at_home(sky.cusps, sky.houses))
+    out.append(f"- Härskare i eget hus: {home or 'inga'} (R19)")
+    swaps = "; ".join(f"hus {x} och hus {y}" for x, y in house_exchanges(sky.cusps, sky.houses))
+    out.append(f"- Ömsesidigt husutbyte: {swaps or 'inga'} (R19)")
+    empty = join([str(h) for h in empty_houses(sky.houses)])
+    out.append(f"- Hus utan planeter: {empty or 'inga'} (R19)")
+    return out
+
+
 def _structure(sky: _Sky, day: bool, majors: List[AspectHit] = (),
                minors: List[AspectHit] = ()) -> List[str]:
     planet_signs = {p: sign_index(sky.lons[p]) for p in rules.PLANETS}
@@ -1002,7 +1142,7 @@ def _structure(sky: _Sky, day: bool, majors: List[AspectHit] = (),
             for l in f.legs)
         apex = ""
         if f.apex is not None:
-            apex = f"; {'spets' if f.kind == rules.T_SQUARE else 'oppositionspunkt' if f.kind == rules.KITE else 'sextilpunkt'} {f.apex.name}"
+            apex = f"; {'spets' if f.kind in rules.FIGURE_APEX else 'oppositionspunkt' if f.kind == rules.KITE else 'sextilpunkt'} {f.apex.name}"
         kind = f.kind[0].upper() + f.kind[1:]
         out.append(f"- {kind}: {', '.join(g.name for g in f.groups)}{apex}; ben: {legs}; "
                    f"vidaste ben {arc(f.widest)} (R1)")
@@ -1022,6 +1162,7 @@ def _structure(sky: _Sky, day: bool, majors: List[AspectHit] = (),
     out.append("- Inneslutna tecken: "
                + ("; ".join(f"{rules.SIGNS[s]} i hus {h} (härskare {rules.RULERS[s]})"
                             for s, h in inside) or "inga") + " (R8)")
+    out += [""] + _houses(sky)
     out += ["", "### Element, modalitet och polaritet", ""]
     b = balance(planet_signs)
     for title, groups in (("Element", b.elements), ("Modalitet", b.modalities),
@@ -1067,6 +1208,11 @@ def _block(name: str, sky: _Sky, day: bool, majors: List[AspectHit], minors: Lis
             out.append(f"- {companion}: {where}, hus {sky.houses[companion]} (R15)")
         else:
             out.append(f"- {companion}: {where} (beräknat)")
+    for point in (name,) + rules.COMPANIONS.get(name, ()):
+        degree = edge_degree(sky.lons[point]) if point in rules.EDGE_POINTS else None
+        if degree is not None:
+            title = "Grad" if point == name else f"Grad, {point}"
+            out.append(f"- {title}: {degree}° i tecknet (R22)")
     if planet or big or name in (rules.NORTH_NODE, rules.LILITH, rules.CHIRON):
         speed = sky.speeds[name]
         out.append(f"- Rörelse: {'retrograd' if speed < 0 else 'direkt'}, "
@@ -1101,6 +1247,11 @@ def _block(name: str, sky: _Sky, day: bool, majors: List[AspectHit], minors: Lis
         near = sun_proximity(name, lon, sky.lons["Solen"])
         distance = arc(abs(difference(lon, sky.lons["Solen"])))
         out.append(f"- Solnärhet: {near or 'ingen'}, {distance} från Solen (R4)")
+    if name in rules.STAR_PLANETS:
+        out.append(f"- Morgon- eller aftonstjärna: {star_text(lon, sky.lons['Solen'])} (R21)")
+    if name in rules.MOON_PHASE_BLOCKS:
+        angle, phase = moon_phase(sky.lons["Solen"], sky.lons["Månen"])
+        out.append(f"- Månfas: {arc(angle)}, {phase} (R20)")
     if planet:
         houses, signs = ruled_houses(name, sky.cusps)
         parts = [f"hus {h} (kusp i {rules.SIGNS[sign_index(sky.cusps[h - 1])]})" for h in houses]
