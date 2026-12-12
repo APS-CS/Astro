@@ -24,7 +24,7 @@ Varje post har ett nummer (F1, F2 …) så att den kan nämnas i en kontroll. Ko
 | F4 | Riktningen för en ändrad födelsetid blev fel: en senare tid flyttar kusparna framåt i zodiaken, inte en tidigare. Takten 1° per 4 minuter gäller ungefär MC, inte ASC på nordliga breddgrader | Räkna inte på tidsförskjutningar. Kundens födelsetid gäller | tolkning.md, avsnitt 4 | Inträffat |
 | F5 | Orbgränser angavs som belagda när de inte var det (mindre aspekter 2°00′ i stället för 2°30′) | Gränserna står i faktaarkets regler. Skriv inte om orbgränser ur minnet | Faktaarket (avsnitt 2) | Inträffat |
 | F36 | En belagd uppgift ströks efter minnet av faktaarket (Saturnus station 2 dygn efter födelsen, R5) | Läs faktorns block i faktaarket innan en uppgift stryks eller läggs till | Arbetsunderlaget i SKILL.md, steg 3 | Inträffat (provkörning) |
-| F37 | Det tomma benet i en spänningsfigur räknades fram i chatten och användes som väg ut | Använd bara det som faktaarket redovisar. Tills R1 redovisar det tomma benet nämns det inte | SKILL.md, "Räkna aldrig själv" | Inträffat (provkörning) |
+| F37 | Det tomma benet i en spänningsfigur räknades fram i chatten och användes som väg ut | Citera det tomma benet ur T-kvadratens rad i faktaarket (R1). Räkna aldrig fram det själv | R1 (tomt ben), SKILL.md, "Räkna aldrig själv" | Inträffat (provkörning) |
 
 ## 2. Hus, tecken, aspekter och figurer
 

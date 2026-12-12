@@ -59,7 +59,7 @@ Särskilda fall:
 - Sök en jordad mittläsning, varken tragisk eller upphöjd.
 - Föredra glädje, harmoni och inspirerad verksamhet framför berättelser om tjänande, uppoffring och prövningar.
 - Spänningsaspekter beskrivs som drivkraft och något att växa med, aldrig som öde eller straff.
-- Varje spänning (opposition, kvadrat, kvinkunx, spänningsfigur, stort kors) följs av en väg ut som knyts till en namngiven placering i faktaarket: en trigon eller sextil till någon av punkterna, en annan figur som delar punkter med den, härskaren eller ett hus som faktaarket redovisar. Ett allmänt råd utan placering räcker inte (`fallor.md`, F40). Räkna aldrig fram en punkt som faktaarket inte redovisar (F37).
+- Varje spänning (opposition, kvadrat, kvinkunx, spänningsfigur, stort kors) följs av en väg ut som knyts till en namngiven placering i faktaarket: en trigon eller sextil till någon av punkterna, en annan figur som delar punkter med den, det tomma benet i en T-kvadrat (R1), härskaren eller ett hus som faktaarket redovisar. Ett allmänt råd utan placering räcker inte (`fallor.md`, F40). Räkna aldrig fram en punkt som faktaarket inte redovisar (F37).
 - Mörka arketyper (Pluto, Lilith, underjorden, Skorpionen) beskrivs som djup och resurs. De är varken hot eller mission (`fallor.md`, F28).
 - Inga förutsägelser om händelser som sjukdom, död, separation eller ekonomisk förlust.
 - Skriv med naturlig försiktighet ("traditionen läser det som", "det kan visa sig som") där det behövs, men utan att gardera varje mening.

@@ -11,7 +11,7 @@ En godkänd form för en fristående text, skriven om referenshoroskopet 1970 (1
 | Månfas | 270°03′, sista kvarteret | R20 |
 | Figur | T-kvadrat Solen, Månen, MC; spets Månen | R1 |
 | Aspekter | Kvadrat Solen 0°03′; konjunktion Uranus 1°27′; konjunktion ASC 1°50′; kvadrat MC 2°01′; kvadrat Venus 5°46′ | Beräknat |
-| Väg ut | Det tomma benet mittemot spetsen: omkring 10° Väduren, i sjunde huset | Härlett ur R1 och kusparna |
+| Väg ut | Tomt ben: 10°10′ Väduren, hus 7 | R1 |
 | Asteroider | Amalthea 1°23′, Persephone 1°30′ | R2 |
 | Tolkning | Betydelser ur `planeter.md`, `tecken.md`, `hus.md`, `samband.md` (K1, K2, K9, K11, K13) | Tolkning |
 
@@ -29,7 +29,7 @@ Venus härskar över Vågen och står i Stenbocken i det tredje huset. Din vilja
 
 Du föddes när Månen var i sista kvarteret. Det är fasen då något har mognat och ska sorteras. Den ger ett känsloliv som gärna värderar och väljer ut det som är värt att behålla.
 
-Månen står i en nästan exakt kvadrat till Solen och i kvadrat till MC. Tillsammans bildar de en spänningsfigur där Månen är spetsen. Viljan i Solen och kraven från yrkeslivet möts i dina känslor. Det är där spänningen samlas. Det kan kännas som att behoven av vila och harmoni ständigt får vika för det som ska göras. Vägen ut ligger i Väduren i det sjunde huset, mittemot Månen. Där finns modet att säga vad du behöver i dina nära relationer. När du låter någon annan bära med dig blir spänningen en drivkraft och inte en börda.
+Månen står i en i det närmaste exakt kvadrat till Solen och i kvadrat till MC. Tillsammans bildar de en spänningsfigur där Månen är spetsen. Viljan i Solen och kraven från yrkeslivet möts i dina känslor. Det är där spänningen samlas. Det kan kännas som att behoven av vila och harmoni ständigt får vika för det som ska göras. Vägen ut ligger i Väduren i det sjunde huset, mittemot Månen. Där finns modet att säga vad du behöver i dina nära relationer. När du låter någon annan bära med dig blir spänningen en drivkraft och inte en börda.
 
 Uranus står tillsammans med Månen. Känslorna kan växla snabbt och du behöver frihet även i det nära. Det oväntade kan ge dig energi när du själv får välja det. Kvadraten till Venus gör att det du känner och det du värdesätter ibland drar åt olika håll. Det är en påminnelse om att ta dina egna behov på lika stort allvar som andras.
 
