@@ -98,6 +98,9 @@ class StandAloneTest(unittest.TestCase):
                            (kf.main, ("finns-inte.md",)), (kf.main, (SHEET, "finns-inte.md")),
                            (kt.main, (SHEET, SHEET)), (kt.main, (SHEET, SHEET, "--sprak", "de")),
                            (kt.main, (SHEET, "--sprak", "sv")),
+                           (kt.main, (SHEET, SHEET, "--sprak", "sv", "--faktorer")),
+                           (kt.main, (SHEET, SHEET, "--sprak", "sv", "--faktorer", "Sol")),
+                           (kt.main, (SHEET, SHEET, "--sprak", "sv", "--faktorer", "")),
                            (kt.main, (SHEET, "finns-inte.md", "--sprak", "sv"))):
             self.assertEqual(run(main, *argv)[0], 2, argv)
 
@@ -392,6 +395,163 @@ class TextTest(unittest.TestCase):
     def test_control_characters_are_not_echoed(self):
         found = self.found("T-kvadrat\n\n- \x1b[31mrad")
         self.assertTrue(all("\x1b" not in str(f) for f in found))
+
+
+# --- coverage: what the text leaves out ---------------------------------------------------------
+
+class CoverageTest(unittest.TestCase):
+    LINES = ARK.split("\n")
+    FAKTA = kt.Fakta(LINES)
+
+    def missing(self, text, faktorer=None, sprak="sv"):
+        return kt.kontrollera_tackning(self.LINES, text.split("\n"), self.FAKTA, sprak, faktorer)
+
+    def run_file(self, name, *flags):
+        code, out = run(kt.main, SHEET, fixture(name), "--sprak", "sv", *flags)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn(": FEL [", out)
+        return out
+
+    def check(self, name, reported, not_reported):
+        found = [l for l in self.run_file(name).splitlines() if "[täckning]" in l]
+        for text in reported:
+            self.assertTrue(any(text in l for l in found), text)
+        for text in not_reported:
+            self.assertFalse(any(text in l for l in found), text)
+
+    def test_whole(self):
+        self.check("prov_1970_helhet.md",
+                   ("Uranus konjunktion ASC, orb 0°22′ (R18)", "Lyckopunkten kvadrat ASC",
+                    "Uranus kvadrat Lyckopunkten", "Jupiter kvinkunx Chiron",
+                    "Månfasen sista kvarteret"),
+                   ("Solen kvadrat Månen", "Jupiter opposition Saturnus", "Stort kors", "Drake",
+                    "T-kvadrat", "Liten stortrigon", "Stellium", "sluten krets", "Elementet",
+                    "Merkurius i hörnhus", "Månen i hörnhus", "DSC"))
+
+    def test_sun(self):
+        self.check("prov_1970_solen.md",
+                   ("Solen härskar över hus 11 (R8)", "sekt", "Månfasen", "Geraldina", "Flora",
+                    "Haumea"), ("Solen kvadrat Månen", "Erato", "Sisyphus"))
+
+    def test_nodes(self):
+        self.check("prov_1970_noder.md", ("Ducrosa",), ("Mars konjunktion Nordnoden", "Mars",
+                                                        "Chariklo"))
+
+    def test_output_form(self):
+        out = self.run_file("prov_1970_solen.md").splitlines()
+        found = [l for l in out if "[täckning]" in l]
+        self.assertTrue(all(re.fullmatch(r"GRANSKA \[täckning\] .+ \((?:beräknat|R\d+)\), nämns inte", l)
+                            for l in found))
+        self.assertIn(f"Täckning: {len(found)} rader nämns inte.", out)
+        # Not counted among the other findings.
+        rest = sum(": GRANSKA [" in l for l in out)
+        self.assertEqual(out[-1], f"Sammanfattning: 0 FEL, {rest} GRANSKA.")
+
+    def test_flags(self):
+        self.assertNotIn("äckning", self.run_file("prov_1970_solen.md", "--ingen-tackning"))
+        out = self.run_file("prov_1970_solen.md", "--faktorer", "Nordnoden,Lilith")
+        self.assertIn("Ducrosa", out)
+        self.assertIn("Lilith trigon Chiron", out)
+        self.assertNotIn("Flora", out)
+        self.assertEqual(kt._faktorlista("Ascendenten, Månens noder"),
+                         ["ASC", "Nordnoden", "Sydnoden"])
+
+    def test_factor_from_the_heading(self):
+        for heading, sprak, expected in (
+                ("## Solen i Stenbocken i 3:e huset", "sv", ["Solen"]),
+                ("# Merkurius i Stenbocken\n\n## Venus i Stenbocken", "sv", ["Venus"]),
+                ("## Månens noder", "sv", ["Nordnoden", "Sydnoden"]),
+                ("## Ascendenten i Vågen", "sv", ["ASC"]), ("## Lilith", "sv", ["Lilith"]),
+                ("## Helhetsbilden", "sv", [kt.HELHET]), ("## Husen", "sv", None),
+                ("### Solen i Stenbocken", "sv", None), ("## Om Solen i Stenbocken", "sv", None),
+                ("## The Sun in Capricorn", "en", ["Solen"]),
+                ("## The lunar nodes", "en", ["Nordnoden", "Sydnoden"]),
+                ("## The Moon's nodes", "en", ["Nordnoden", "Sydnoden"])):
+            found = kt.valj_faktorer(heading.split("\n"), kt.Sprak(sprak, self.FAKTA))
+            self.assertEqual(found, expected, heading)
+        self.assertEqual(len(self.missing("## Husen")), 1)
+        self.assertIn("inte kontrollerad", self.missing("## Husen")[0])
+
+    def test_each_kind_of_line(self):
+        for name, text, part in (
+                ("Neptunus", "Merkurius når Neptunus.", "Neptunus sextil Merkurius"),
+                ("Merkurius", "Den rör sig långsamt.", "hastighet"),
+                ("Saturnus", "Den är stationär.", "närmaste station"),
+                ("Venus", "Hon är förbränd.", "Venus förbränd"),
+                ("Venus", "Hon är morgonstjärna.", "Venus morgonstjärna"),
+                ("Mars", "Det är en nattfödsel.", "sekt"),
+                ("Månen", "Det sista kvarteret.", "Månfasen"),
+                ("Neptunus", "På tecknets sista grad.", "29° i tecknet"),
+                ("Neptunus", "Den står på 29°53′.", "29° i tecknet"),
+                ("Uranus", "Nära ascendenten.", "0°22′ efter ASC"),
+                ("Jupiter", "Nära kuspen.", "0°53′ efter kusp 2"),
+                ("Merkurius", "Det nionde huset.", "hus 9"), ("Merkurius", "Det 12:e huset.", "hus 12"),
+                ("Jupiter", "Euterpes musik.", "Euterpe")):
+            self.assertTrue(any(part in l for l in self.missing("", [name])), (name, part))
+            self.assertFalse(any(part in l for l in self.missing(text, [name])), (name, text))
+
+    def test_pairs_need_the_same_sentence(self):
+        def has(text):
+            return any("Uranus konjunktion ASC" in l for l in self.missing(text, ["Uranus"]))
+        self.assertTrue(has("Uranus är fri. Ascendenten är mild."))
+        self.assertFalse(has("Uranus står på ascendenten."))
+        # The opposition to DSC is the same line; naming it is enough.
+        self.assertFalse(has("Uranus står mittemot descendenten."))
+        self.assertFalse(any("DSC" in l for l in self.missing("", ["Uranus"])))
+
+    def test_dignity_final_dispositor_and_figures(self):
+        # A made-up sheet: the changed lines have the form of factsheet.py.
+        text = ARK
+        for old, new in (
+                ("- Värdighet: ingen (R6)", "- Värdighet: eget tecken (R6)"),
+                ("sluten krets Venus–Saturnus; nås från", "slutdispositor Solen (eget tecken); nås från"),
+                ("- Stellium i hus: inga (R1)", "- Stellium i hus: hus 3: Solen, Venus och Mars (R1)")):
+            self.assertIn(old, text)
+            text = text.replace(old, new, 1)
+        lines = text.split("\n")
+
+        def missing(body, name):
+            return "\n".join(kt.kontrollera_tackning(lines, [body], kt.Fakta(lines), "sv", [name]))
+        self.assertIn("Solen, värdighet eget tecken (R6)", missing("", "Solen"))
+        self.assertNotIn("värdighet", missing("Solen är hemma.", "Solen"))
+        self.assertIn("slutdispositor Solen", missing("", kt.HELHET))
+        self.assertNotIn("slutdispositor", missing("Solen är slutdispositor.", kt.HELHET))
+        self.assertIn("Stellium i hus 3: Solen, Venus och Mars", missing("", kt.HELHET))
+        # "liten stortrigon" does not name a "stortrigon", nor the other way round.
+        figures = kt.FIGURORD["sv"]
+        self.assertIsNone(re.search(figures["Stortrigon"], "en liten stortrigon"))
+        self.assertIsNone(re.search(figures["Liten stortrigon"], "en stortrigon"))
+
+    def test_every_factor_on_a_rendered_sheet(self):
+        # No asteroid list, other figures and dignities than 1970: nothing may fail.
+        lines = fs.render(synthetic_chart(), [], fs.Header("", "l", "u", "p", "c", "z", "a")).split("\n")
+        fakta = kt.Fakta(lines)
+        for sprak in ("sv", "en"):
+            found = kt.kontrollera_tackning(lines, [""], fakta, sprak,
+                                            list(kt.GRUNDFAKTORER) + [kt.HELHET])
+            self.assertRegex(found[-1], r"^Täckning: \d+ rader nämns inte\.$")
+            self.assertTrue(any("värdighet" in l for l in found))
+
+    def test_tables_cover_the_program(self):
+        for sprak in ("sv", "en"):
+            self.assertEqual({k.lower() for k in kt.FIGURORD[sprak]},
+                             {k.lower() for k in rules.FIGURE_TYPES})
+            self.assertEqual(set(kt.MANFASORD[sprak]), set(rules.MOON_PHASE_NAMES.values()))
+            self.assertEqual(set(kt.ELEMENTORD[sprak]), set(rules.ELEMENTS))
+
+    def test_aspect_without_a_first_factor(self):
+        def aspects(text):
+            return [(f.niva, f.text) for f in kt.kontrollera_fakta([text], self.FAKTA, "sv")
+                    if f.kategori == "aspekt"]
+        found = aspects("Merkurius är aftonstjärna. Sextilen till Neptunus och trigonen till Pluto "
+                        "ger orden djup och inlevelse.")
+        self.assertEqual([n for n, _ in found], ["GRANSKA"])
+        self.assertIn("aspekten saknar första faktor i satsen; kontrollera vilken faktor som avses",
+                      found[0][1])
+        # A first factor in the clause: still an error.
+        for text in ("Neptunus i trigon till Pluto", "Neptunus bildar trigonen till Pluto",
+                     "Solen, trigon till Månen", "Solen och Mars i kvadrat mot Saturnus"):
+            self.assertIn("FEL", [n for n, _ in aspects(text)], text)
 
 
 if __name__ == "__main__":

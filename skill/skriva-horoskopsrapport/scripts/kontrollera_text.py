@@ -1,6 +1,7 @@
 """Kontrollerar en horoskopstext mot faktaarket och mot stilreglerna.
 
     python kontrollera_text.py <faktaark.md> <text.md> --sprak sv|en
+        [--faktorer Solen,Nordnoden] [--ingen-tackning]
 
 Fristående: bara standardbiblioteket och kontrollera_faktaark.py i samma
 mapp. Skriptet läser filerna och skriver fynden på standard ut; det använder
@@ -18,12 +19,16 @@ from typing import Dict, FrozenSet, Iterable, List, NamedTuple, Optional, Sequen
 sys.dont_write_bytecode = True          # importen nedan ska inte skriva __pycache__
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kontrollera_faktaark import (  # noqa: E402
-    FEL, GRANSKA, TECKEN, Anvandningsfel, Fynd, avmarkera, avsnittsrader, kontrollera_faktaark,
+    FEL, GRANSKA, STORA_ASTEROIDER, TECKEN, Anvandningsfel, Fynd, avmarkera, avsnittsrader, kontrollera_faktaark,
     las_rader, skriv_fynd, underavsnitt, utf8_ut, visa)
 
 MAX_ORD_PLACERING = 4        # ord mellan faktor och tecken, hus eller gradtal
 MAX_ORD_RORELSE = 3          # ord mellan faktor och "retrograd"
 MAX_ORD_EFTER_I = 3          # ord mellan "i" och tecknet eller huset
+
+# Täckningskontrollen: vad i faktaarket som texten ska nämna.
+TACKNING_ORB_MINUTER = 60    # aspekter med orb högst 1°00′
+TACKNING_STATION_DYGN = 7    # antagande: en station så här nära födelsen ska nämnas
 
 # --- faktaarket som data --------------------------------------------------------------------
 
@@ -282,6 +287,12 @@ _SAMORDNAT = re.compile(r"(?i)[\s*_]*(?:,|/|&|(?:,\s*)?\b(?:och|and|samt)\b)[\s*
 _BRYTER = re.compile(r"(?i)[\s*_]*(?:[,;:.(]|\b(?:och|men|samt|and|but|while|medan)\b)")
 
 
+_NYTT_LED = re.compile(r"(?i)[\s*_]*(?:[,;:]\s*)?(?:\b(?:och|men|samt|medan|and|but|while)\b\s*)?"
+                       r"(?:(?:i|in|en|a|the|its|även|också|also)\s+)*[*_]*")
+_BESTAMD_ASPEKT = re.compile(r"(?i)\b(?:the|its)\s+[\w-]+$|(?:en|erna)$")
+_TILL = re.compile(r"(?i)[\s*_]*\b(?:till|mot|med|to|with)\b")
+
+
 class Omnamnande(NamedTuple):
     """En faktor, ett tecken, ett hus eller en aspekt i en mening."""
     namn: str
@@ -516,7 +527,7 @@ class Mening:
         efter = [f for f in self.faktorer if f.start >= a.slut]
         m = re.compile(r"(?i)[\s*_]*(?:mellan|between|av|of)\b").match(self.text, a.slut)
         if m and len(efter) >= 2 and efter[1] in self._samordnade(efter[0], 1):
-            x, y, osaker = efter[0], efter[1], False
+            x, y, osaker, utan_subjekt = efter[0], efter[1], False, False
             fler_x, fler_y = [], []
         elif m and re.search(r"(?i)mellan|between", m[0]):
             return
@@ -525,6 +536,7 @@ class Mening:
             if vanster is None or not efter:
                 return
             x, y = vanster, efter[0]
+            utan_subjekt = self._saknar_subjekt(a, vanster)
             osaker = bool(_BRYTER.match(self.text, a.slut)
                           or any(a.slut <= b.start < y.start for b in self.aspekter))
             # "X och Y i kvadrat mot Z och W": uppräkningarna runt aspektordet.
@@ -545,11 +557,27 @@ class Mening:
             text = self._aspekttext(x.namn, a.namn, y.namn)
             if annan:
                 text += f"; {annan[0].namn} {a.namn} {y.namn} finns"
+            elif utan_subjekt:
+                saker = False
+                text = (f"{a.namn} {y.namn}: aspekten saknar första faktor i satsen; "
+                        "kontrollera vilken faktor som avses")
             self._lagg(a.start, saker, "aspekt", text)
         for f, g in [(x, f) for f in fler_y] + [(f, y) for f in fler_x]:
             if f.namn != g.namn and a.namn not in fakta.aspekter_mellan(f.namn, g.namn):
                 self._lagg(a.start, False, "aspekt",
                            self._aspekttext(f.namn, a.namn, g.namn) + ", om uppräkningen hör ihop")
+
+    def _saknar_subjekt(self, a: Omnamnande, vanster: Omnamnande) -> bool:
+        """"Sextilen till Neptunus och trigonen till Pluto": Neptunus är inte trigonens
+        första faktor. Det är så när aspektordet börjar ett nytt led och antingen är
+        bestämt ("och trigonen till") eller när leden före inte heller har någon."""
+        led = self.text[vanster.slut:a.start]
+        if not led.strip(" \n*_") or not _NYTT_LED.fullmatch(led):
+            return False
+        if _BESTAMD_ASPEKT.search(self.text[vanster.slut:a.slut]) and _TILL.match(self.text, a.slut):
+            return True
+        tidigare = [b for b in self.aspekter if b.slut <= vanster.start]
+        return bool(tidigare) and not any(f.slut <= tidigare[0].start for f in self.faktorer)
 
     def _utan_egen_aspekt(self, f: Omnamnande) -> bool:
         """False när f är vänsterled till ett senare aspektord."""
@@ -727,14 +755,316 @@ def kontrollera_fakta(rader: Sequence[str], fakta: Fakta, sprak: str) -> List[Fy
     return fynd
 
 
+# --- täckning: vad i faktaarket som texten inte nämner -------------------------------------------------
+
+HELHET = "Helhetsbilden"
+NODERNA = ("Nordnoden", "Sydnoden")
+# Punkter som redovisas i en annan faktors block.
+VARDBLOCK = {"DSC": "ASC", "IC": "MC", "Sydnoden": "Nordnoden"}
+FAKTORALIAS = {"Ascendenten": ("ASC",), "Descendenten": ("DSC",), "Månens noder": NODERNA}
+
+# Orden som visar att en rad i blocket är nämnd.
+TACKNINGSORD = {
+    "sv": {
+        "Värdighet": r"eget tecken|egna tecken|hemma|exil(?:en)?|upphöj(?:d|t|da|else\w*)|fall",
+        "Solnärhet": r"förbrän[dt]a?|cazimi|under strålarna",
+        "Hastighet": r"långsam\w*|station\w*|stillastående|vänder",
+        "Station": r"station\w*|stillastående|vänder",
+        "Sekt": r"sekt(?:en)?|(?:dag|natt)(?:född|fött|födda|födsel\w*)",
+        "Morgon- eller aftonstjärna": r"(?:morgon|afton)stjärn\w*",
+        "Grad": r"första grad\w*|sista grad\w*", "Kusp": r"\w*kusp\w*",
+        "Saknas": r"sakna\w*|utan|ing[ae]n|fattas|brist\w*", "Stellium": r"stelli\w*",
+        "slutdispositor": r"slutdispositor\w*", "sluten krets": r"slut(?:en|na) krets\w*",
+    },
+    "en": {
+        "Värdighet": r"own signs?|at home|domicile|rulership|detriment|exile|exalt\w*|fall",
+        "Solnärhet": r"combust\w*|cazimi|under the (?:sun['’]s )?(?:beams|rays)",
+        "Hastighet": r"slow\w*|station\w*|standstill|turns?",
+        "Station": r"station\w*|standstill|turns?",
+        "Sekt": r"sect|(?:day|night)[- ](?:birth|chart|time birth)|born (?:by|at) (?:day|night)|"
+                r"diurnal|nocturnal",
+        "Morgon- eller aftonstjärna": r"(?:morning|evening) star",
+        "Grad": r"first degrees?|(?:last|final) degrees?", "Kusp": r"cusps?",
+        "Saknas": r"missing|lack\w*|without|absent|no", "Stellium": r"stelli\w*",
+        "slutdispositor": r"final dispositor\w*", "sluten krets": r"closed (?:circle|circuit|loop)",
+    },
+}
+FIGURORD = {
+    "sv": {"Stort kors": r"stor(?:t|a) kors\w*", "Drake": r"drak(?:e|en|ens|ar|arna)",
+           "Mystisk rektangel": r"mystiska? rektang\w*", "T-kvadrat": r"spänningsfigur\w*",
+           "Stortrigon": r"(?<!liten )(?<!lilla )(?<!små )stor(?:a )?trigon\w*",
+           "Liten stortrigon": r"(?:liten|lilla|små) stor(?:a )?trigon\w*", "Yod": r"yod\w*"},
+    "en": {"Stort kors": r"grand cross\w*", "Drake": r"kites?",
+           "Mystisk rektangel": r"mystic rectangles?", "T-kvadrat": r"(?:tension|stress) (?:figure|pattern)s?",
+           "Stortrigon": r"(?<!small )(?<!minor )grand trines?",
+           "Liten stortrigon": r"(?:small|minor) (?:grand )?trines?", "Yod": r"yods?"},
+}
+MANFASORD = {
+    "sv": {"nymåne": r"nymån\w*", "tilltagande skära": r"tilltagande (?:mån)?skär\w*",
+           "första kvarteret": r"första kvarter\w*",
+           "tilltagande gibbös måne": r"(?:tilltagande )?gibbös\w* mån\w*", "fullmåne": r"fullmån\w*",
+           "spridande fas": r"spridande fas\w*", "sista kvarteret": r"sista kvarter\w*",
+           "balsamisk fas": r"balsamisk\w* fas\w*"},
+    "en": {"nymåne": r"new moon", "tilltagande skära": r"(?:waxing )?crescent",
+           "första kvarteret": r"first[- ]quarter", "tilltagande gibbös måne": r"gibbous",
+           "fullmåne": r"full moon", "spridande fas": r"disseminating",
+           "sista kvarteret": r"(?:last|third)[- ]quarter", "balsamisk fas": r"balsamic"},
+}
+ELEMENTORD = {"sv": {"eld": r"eld(?:en)?", "jord": r"jord(?:en)?", "luft": r"luft(?:en)?",
+                     "vatten": r"vatt(?:en|net)"},
+              "en": {"eld": "fire", "jord": "earth", "luft": "air", "vatten": "water"}}
+
+
+class Aspektrad(NamedTuple):
+    text: str
+    kalla: str
+    par: List[Tuple[str, str]]      # paret och dess speglingar; ett av dem räcker
+
+
+def valj_faktorer(rader: Sequence[str], monster: Sprak) -> Optional[List[str]]:
+    """Faktorerna enligt första rubriken på nivå 2, [HELHET] eller None."""
+    rubrik = next((r[3:].strip(" *_") for r in rader if r.startswith("## ")), "")
+    if rubrik.lower() == HELHET.lower():
+        return [HELHET]
+    rubrik = re.sub(r"^(?:The|the) ", "", rubrik)
+    if re.fullmatch(f"{INTE_FAKTOR['sv']}|{INTE_FAKTOR['en']}|(?i:lunar nodes)", rubrik):
+        return list(NODERNA)
+    f = next(iter(monster.faktorer(rubrik)), None)
+    if f and f.start == 0 and f.namn in GRUNDFAKTORER and re.match(r"(?: (?:i|in) |$)",
+                                                                  rubrik[f.slut:]):
+        return [f.namn]
+    return None
+
+
+class Tackning:
+    """Raderna i faktaarket som gäller de valda faktorerna, mot hela texten."""
+
+    def __init__(self, faktarader: Sequence[str], textrader: Sequence[str], fakta: Fakta,
+                 monster: Sprak):
+        self.rader, self.fakta, self.sprak = faktarader, fakta, monster.sprak
+        self.ord = TACKNINGSORD[monster.sprak]
+        self.text = re.sub(r"\s+", " ", " ".join(textrader))
+        self.meningar = [(re.sub(r"\s+", " ", m), {f.namn for f in monster.faktorer(m)},
+                          {h.namn for h in monster.hus(m)})
+                         for s in stycken(textrader) for _, m in s.meningar()]
+        self.saknas: List[str] = []
+
+    # vad texten nämner
+
+    def _ord_finns(self, monster: str, text: Optional[str] = None) -> bool:
+        return bool(re.search(rf"(?i)(?<![\w-])(?:{monster})(?![\w-])",
+                              self.text if text is None else text))
+
+    def _faktor_finns(self, *namn: str) -> bool:
+        """Alla namnen i samma mening."""
+        return any(set(namn) <= funna for _, funna, _ in self.meningar)
+
+    def _krav(self, finns: bool, text: str, kalla: str) -> None:
+        rad = f"{GRANSKA} [täckning] {text} ({kalla}), nämns inte"
+        if not finns and rad not in self.saknas:
+            self.saknas.append(rad)
+
+    # aspekter
+
+    def _aspektrader(self, rader: Sequence[str], kalla: Optional[str] = None) -> List[Aspektrad]:
+        """Aspekterna med orb inom gränsen. En rad mot DSC eller IC slås ihop med raden
+        mot ASC eller MC, som säger samma sak."""
+        funna: Dict[Tuple[str, str, str], Aspektrad] = {}
+        speglingar = []
+        for rad in rader:
+            m = _ASPEKTRAD.match(rad[4:]) if rad.startswith("  - ") else None
+            if not m or m[2] or m[5] or int(m[6]) * 60 + int(m[7]) > TACKNING_ORB_MINUTER:
+                continue
+            a, b, orb = m[1], m[4], f"{m[6]}°{m[7]}′"
+            par = [(a, b)] + [(t[1], t[3]) for t in _TILLAGG.finditer(rad)]
+            etikett = re.match(r"[^(]*\((\w+)\)", rad[4 + m.end():])
+            ny = Aspektrad(f"{a} {m[3]} {b}, orb {orb}", kalla or (etikett[1] if etikett else ""), par)
+            if b in ("DSC", "IC"):
+                speglingar.append(((a, VARDBLOCK[b], orb), ny))
+            else:
+                funna[(a, b, orb)] = ny
+        rest = []
+        for nyckel, ny in speglingar:
+            if nyckel in funna:
+                funna[nyckel].par.extend(ny.par)
+            else:
+                rest.append(ny)
+        return list(funna.values()) + rest
+
+    def _krav_aspekt(self, rad: Aspektrad) -> None:
+        self._krav(any(self._faktor_finns(*p) for p in rad.par), rad.text, rad.kalla)
+
+    # en faktor
+
+    def faktor(self, namn: str, valda: Sequence[str]) -> None:
+        vard = VARDBLOCK.get(namn, namn)
+        i, j = next((i, j) for n, i, j in underavsnitt(self.rader, 4) if n == vard)
+        block = self.rader[i + 1:j]
+        kallor = {"beräknat", "R17"} | ({"R16"} if namn in STORA_ASTEROIDER else set())
+        for rad in self._aspektrader(block):
+            if rad.kalla not in kallor:
+                continue
+            if namn == "Sydnoden":
+                # Nordnodens rader med spegling; med båda noderna valda räcker Nordnodens.
+                if "Nordnoden" not in valda and any(namn in p for p in rad.par):
+                    self._krav(any(self._faktor_finns(*p) for p in rad.par),
+                               f"Sydnodens spegling av {rad.text}", "R15")
+            elif rad.par[0][0] == namn:
+                self._krav_aspekt(rad)
+        for rad in block:
+            m = _ASPEKTRAD.match(rad[4:]) if rad.startswith("  - ") else None
+            if m and m[5] and m[1] == namn:
+                asteroid = avmarkera(m[4])
+                self._krav(bool(re.search(rf"(?<!\w){re.escape(asteroid)}(?:['’]?s)?(?!\w)", self.text)),
+                           f"{namn} {m[3]} {asteroid}, orb {m[6]}°{m[7]}′", "R2")
+            elif rad.startswith("- ") and vard == namn:
+                falt, _, varde = re.sub(r" \(\w+\)$", "", rad[2:]).partition(": ")
+                self._tillstand(namn, falt, varde)
+            elif rad.startswith(f"- Grad, {namn}: "):
+                self._grad(namn, rad.partition(": ")[2])
+
+    def _tillstand(self, namn: str, falt: str, varde: str) -> None:
+        ord_ = self.ord
+        if falt == "Värdighet" and varde != "ingen":
+            self._krav(self._ord_finns(ord_[falt]), f"{namn}, värdighet {varde}", "R6")
+        elif falt == "Solnärhet" and not varde.startswith("ingen"):
+            self._krav(self._ord_finns(ord_[falt]), f"{namn} {varde}", "R4")
+        elif falt == "Hastighet" and varde.endswith((", långsam", ", nära station")):
+            self._krav(self._ord_finns(ord_[falt]), f"{namn}, hastighet: {varde.rpartition(', ')[2]}",
+                       "R5")
+        elif falt == "Närmaste station":
+            m = re.match(r"(\d+) dygn", varde)
+            if m and int(m[1]) <= TACKNING_STATION_DYGN:
+                self._krav(self._ord_finns(ord_["Station"]), f"{namn}, närmaste station: {varde}", "R5")
+        elif falt == "Sekt":
+            self._krav(self._ord_finns(ord_[falt]), f"{namn}, sekt: {varde}", "R11")
+        elif falt == "Månfas":
+            self._manfas(varde)
+        elif falt == "Morgon- eller aftonstjärna" and "stjärna" in varde:
+            self._krav(self._ord_finns(ord_[falt]), f"{namn} {varde}", "R21")
+        elif falt == "Grad":
+            self._grad(namn, varde)
+        elif falt == "Axel- och husgräns" and varde != "ingen":
+            for del_ in varde.split("; "):
+                axel = del_.split()[-1]
+                self._krav(self._ord_finns(ord_["Kusp"])
+                           or axel in AXELHUS and self._faktor_finns(axel), f"{namn} {del_}", "R3")
+        elif falt == "Härskar över":
+            for hus in re.findall(r"(?:^|i )hus (\d+)", varde.replace("; hus", "; i hus")):
+                self._krav(any(hus in funna for _, _, funna in self.meningar),
+                           f"{namn} härskar över hus {hus}", "R8")
+
+    def _manfas(self, varde: str) -> None:
+        fas = varde.partition(", ")[2]
+        monster = MANFASORD[self.sprak].get(fas, re.escape(fas))
+        self._krav(self._ord_finns(monster), f"Månfasen {fas}", "R20")
+
+    def _grad(self, namn: str, varde: str) -> None:
+        """"0°" räknas bara för sig eller som faktorns egen position, inte i en orb."""
+        grad = varde.split("°")[0]
+        position = self.fakta.position[namn].split(" ")[0]
+        self._krav(self._ord_finns(self.ord["Grad"])
+                   or bool(re.search(rf"(?<![\d.,])(?:{grad}°(?!\s?\d)|{position})", self.text)),
+                   f"{namn} på {varde}", "R22")
+
+    # helheten
+
+    def helhet(self) -> None:
+        delar = {n: self.rader[i + 1:j] for n, i, j in underavsnitt(self.rader, 3)}
+        for rad in self._aspektrader(delar["Tyngdpunkter"], "R18"):
+            self._krav_aspekt(rad)
+        for rad in delar["Tyngdpunkter"]:
+            falt, _, varde = re.sub(r" \(\w+\)$", "", rad[2:]).partition(": ")
+            if falt == "Planeter i hörnhus":
+                for hus, planeter in re.findall(r"hus (\d+): ([^;]+)", varde):
+                    axel = {str(n): a for a, n in AXELHUS.items()}[hus]
+                    for p in _namnlista(planeter):
+                        self._krav(any(p in namn and (hus in h or axel in namn)
+                                       for _, namn, h in self.meningar),
+                                   f"{p} i hörnhus {hus}", "R18")
+            elif falt == "Element, modalitet och polaritet":
+                for e in _namnlista(re.match(r"saknas: ([^;]*)", varde)[1]):
+                    if e in ELEMENTORD[self.sprak]:
+                        self._krav(any(self._ord_finns(ELEMENTORD[self.sprak][e], t)
+                                       and self._ord_finns(self.ord["Saknas"], t)
+                                       for t, _, _ in self.meningar), f"Elementet {e} saknas", "R18")
+        for rad in delar["Figurer"]:
+            typ, _, varde = rad[2:].partition(": ")
+            if typ in FIGURORD[self.sprak]:
+                self._krav(self._ord_finns(FIGURORD[self.sprak][typ]),
+                           f"{typ}: {varde.partition(';')[0]}", "R1")
+        for rad in delar["Stellium"]:
+            for var, planeter in re.findall(r"(?:: |; )((?:hus \d+|\w+)): ([^;(]+)", rad):
+                self._krav(self._ord_finns(self.ord["Stellium"])
+                           or self._faktor_finns(*_namnlista(planeter)),
+                           f"Stellium i {var}: {planeter.strip()}", "R1")
+        for rad in delar["Härskare"]:
+            m = re.match(r"- Ändpunkt: (slutdispositor|sluten krets) ([^;(]+)", rad)
+            if m:
+                namn = set(re.split("–", m[2].strip()))
+                self._krav(any(namn <= funna and self._ord_finns(self.ord[m[1]], t)
+                               for t, funna, _ in self.meningar), f"{m[1]} {m[2].strip()}", "R8")
+        for n, i, j in underavsnitt(self.rader, 4):
+            if n == "Solen":
+                for rad in self.rader[i:j]:
+                    if rad.startswith("- Månfas: "):
+                        self._manfas(re.sub(r" \(\w+\)$", "", rad[10:]))
+
+
+def _namnlista(text: str) -> List[str]:
+    """"Solen, Merkurius och Venus" som lista; tom för "inga"."""
+    return [n for n in re.split(r", | och ", text.strip()) if n and n != "inga"]
+
+
+def kontrollera_tackning(faktarader: Sequence[str], textrader: Sequence[str], fakta: Fakta,
+                         sprak: str, faktorer: Optional[List[str]] = None) -> List[str]:
+    """Utskriftens rader: en per rad i faktaarket som inte nämns, och sist antalet."""
+    monster = Sprak(sprak, fakta)
+    faktorer = faktorer or valj_faktorer(textrader, monster)
+    if not faktorer:
+        return ["Täckning: inte kontrollerad, första rubriken på nivå 2 anger ingen faktor. "
+                "Använd --faktorer."]
+    t = Tackning(faktarader, textrader, fakta, monster)
+    for namn in faktorer:
+        if namn == HELHET:
+            t.helhet()
+        else:
+            t.faktor(namn, faktorer)
+    n = len(t.saknas)
+    return t.saknas + [f"Täckning: {n} {'rad' if n == 1 else 'rader'} nämns inte."]
+
+
 # --- start ---------------------------------------------------------------------------------------------
 
-ANVANDNING = "Användning: python kontrollera_text.py <faktaark.md> <text.md> --sprak sv|en"
+ANVANDNING = ("Användning: python kontrollera_text.py <faktaark.md> <text.md> --sprak sv|en "
+              "[--faktorer Solen,Nordnoden] [--ingen-tackning]")
 
 
-def _argument(argv: Sequence[str]) -> Tuple[str, str, str]:
+class Argument(NamedTuple):
+    faktaark: str
+    text: str
+    sprak: str
+    faktorer: Optional[List[str]]
+    tackning: bool
+
+
+def _faktorlista(text: str) -> List[str]:
+    funna: List[str] = []
+    for namn in (n.strip() for n in text.split(",")):
+        if namn in GRUNDFAKTORER or namn == HELHET:
+            funna.append(namn)
+        elif namn in FAKTORALIAS:
+            funna += FAKTORALIAS[namn]
+        else:
+            raise Anvandningsfel(f"okänd faktor i --faktorer: {visa(namn)}. Giltiga namn: "
+                                 + ", ".join(GRUNDFAKTORER + (HELHET,) + tuple(FAKTORALIAS)))
+    return list(dict.fromkeys(funna))
+
+
+def _argument(argv: Sequence[str]) -> Argument:
     filer: List[str] = []
-    sprak = None
+    sprak = faktorer = None
+    tackning = True
     kvar = list(argv)
     while kvar:
         a = kvar.pop(0)
@@ -742,20 +1072,26 @@ def _argument(argv: Sequence[str]) -> Tuple[str, str, str]:
             sprak = kvar.pop(0)
         elif a.startswith("--sprak=") and sprak is None:
             sprak = a.partition("=")[2]
+        elif a == "--faktorer" and kvar and faktorer is None:
+            faktorer = _faktorlista(kvar.pop(0))
+        elif a.startswith("--faktorer=") and faktorer is None:
+            faktorer = _faktorlista(a.partition("=")[2])
+        elif a == "--ingen-tackning":
+            tackning = False
         elif a.startswith("-"):
             raise Anvandningsfel(ANVANDNING)
         else:
             filer.append(a)
     if len(filer) != 2 or sprak not in ("sv", "en"):
         raise Anvandningsfel(ANVANDNING)
-    return filer[0], filer[1], sprak
+    return Argument(filer[0], filer[1], sprak, faktorer, tackning)
 
 
 def main(argv: Sequence[str]) -> int:
     utf8_ut()
     try:
-        faktaark, text, sprak = _argument(argv)
-        faktarader, textrader = las_rader(faktaark), las_rader(text)
+        arg = _argument(argv)
+        faktarader, textrader = las_rader(arg.faktaark), las_rader(arg.text)
     except Anvandningsfel as fel:
         print(fel, file=sys.stderr)
         return 2
@@ -763,9 +1099,13 @@ def main(argv: Sequence[str]) -> int:
     if any(f.niva == FEL for f in fore):
         print("Faktaarket går inte igenom; texten är inte kontrollerad. Raderna gäller faktaarket:")
         return skriv_fynd(fore)
-    fynd = kontrollera_fakta(textrader, Fakta(faktarader), sprak) + kontrollera_stil(textrader, sprak)
+    fakta = Fakta(faktarader)
+    fynd = (kontrollera_fakta(textrader, fakta, arg.sprak)
+            + kontrollera_stil(textrader, arg.sprak))
+    tackning = (kontrollera_tackning(faktarader, textrader, fakta, arg.sprak, arg.faktorer)
+                if arg.tackning else [])
     return skriv_fynd(fynd, f" Faktaarket har {len(fore)} GRANSKA, se kontrollera_faktaark.py."
-                      if fore else "")
+                      if fore else "", tackning)
 
 
 if __name__ == "__main__":

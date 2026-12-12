@@ -6,8 +6,14 @@ Två fristående skript för skillen skriva-horoskopsrapport. De kräver Python 
 
 ```
 python kontrollera_faktaark.py <faktaark.md> [<bestallning.md>]
-python kontrollera_text.py <faktaark.md> <text.md> --sprak sv|en
+python kontrollera_text.py <faktaark.md> <text.md> --sprak sv|en [--faktorer Solen,Nordnoden] [--ingen-tackning]
 ```
+
+| Flagga | Betyder |
+|---|---|
+| `--sprak sv` eller `--sprak en` | Textens språk. Krävs |
+| `--faktorer Solen,Nordnoden` | Faktorerna som täckningskontrollen gäller, i stället för dem som rubriken anger. Namnen är faktaarkets, samt Ascendenten, Descendenten, "Månens noder" och Helhetsbilden |
+| `--ingen-tackning` | Stänger av täckningskontrollen |
 
 | Exitkod | Betyder |
 |---|---|
@@ -42,7 +48,7 @@ Kör först kontrollen av faktaarket och stannar med exitkod 1 om den ger FEL. S
 | Kategori | FEL när | GRANSKA när |
 |---|---|---|
 | tecken, hus | "faktor i tecken" eller "faktor i hus", högst fyra ord emellan, inte stämmer | det är osäkert vilken faktor som avses: en uppräkning ("Solen och Månen i Vågen"), härskarskap, ett aspektord, "med" eller "mot" emellan, en nekad mening, en allmän eller tänkt mening (se nedan), eller en annan faktor som stämmer, efteråt eller på andra sidan ett aspektord |
-| aspekt | två faktorer runt ett aspektord, eller "kvadraten mellan X och Y", inte har den aspekten | en annan faktor i meningen har den, aspektordet följs av "och" eller ett skiljetecken, eller faktorn står längre bort i en uppräkning |
+| aspekt | två faktorer runt ett aspektord, eller "kvadraten mellan X och Y", inte har den aspekten | en annan faktor i meningen har den, aspektordet följs av "och" eller ett skiljetecken, aspekten saknar första faktor i satsen ("Sextilen till Neptunus och trigonen till Pluto"), eller faktorn står längre bort i en uppräkning |
 | rörelse | "retrograd" står högst tre ord från en direkt faktor | en retrograd faktor står också nära, eller meningen är nekad |
 | gradtal | talet inte finns i faktaarket som position, orb, kusp eller grad i tecknet, eller inte hör till faktorn strax före, och inte är ett tal som hör till sin plats (se nedan) | varje annat gradtal |
 | streck | "–" eller "—"; på svenska också " - " | |
@@ -78,6 +84,50 @@ De här talen ger GRANSKA där de hör hemma och annars FEL:
 | aspektvinklarna 0°, 30°, 45°, 60°, 72°, 90°, 120°, 135°, 144°, 150° och 180° | ett aspektord, eller två faktorer ("90° från varandra"). "Neptunus på 90°" är FEL |
 
 Väderstrecket och vilken aspekt en vinkel hör till kontrolleras inte: "18°53′ väster om Solen" för Merkurius ger GRANSKA.
+
+### Täckning: det som saknas i texten
+
+Den övriga kontrollen ser bara det som står i texten. Täckningskontrollen går åt andra hållet och visar de rader i faktaarket som texten inte nämner, till exempel `GRANSKA [täckning] Uranus konjunktion ASC, orb 0°22′ (R18), nämns inte`. Fynden står sist och utan radnummer, eftersom de inte hör till någon rad i texten. De räknas på en egen rad ("Täckning: 5 rader nämns inte."), inte i sammanfattningens antal GRANSKA, och de ändrar aldrig exitkoden. En rad får utelämnas, men det ska vara ett val.
+
+Faktorerna bestäms av `--faktorer`, annars av textens första rubrik på nivå 2: "Solen i …" ger Solen, "Månens noder" ger Nordnoden och Sydnoden och "Helhetsbilden" ger helhetsläget. På engelska fungerar "The Sun in …" och "The lunar nodes"; helhetsläget kräver `--faktorer Helhetsbilden`. Anger rubriken ingen faktor görs ingen täckningskontroll, och det står i utskriften.
+
+För en faktor, ur dess block:
+
+| Rad i blocket | Räknas som nämnd när texten innehåller |
+|---|---|
+| Aspekt (beräknat) eller mindre aspekt (R17) med orb högst 1°00′. För Ceres–Vesta även R16 | båda faktorernas namn i samma mening |
+| Asteroidkontakt (R2), alla | asteroidens namn |
+| Värdighet (R6), när den inte är "ingen" | "eget tecken", "hemma", "exil", "upphöjd", "upphöjelse" eller "fall" |
+| Solnärhet (R4), när den inte är "ingen" | "förbränd", "cazimi" eller "under strålarna" |
+| Hastighet (R5), när klassen är "nära station" eller "långsam" | "långsam", "station", "stillastående" eller "vänder" |
+| Närmaste station (R5), högst 7 dygn från födelsen | "station", "stillastående" eller "vänder" |
+| Sekt (R11) | "sekt", "dagfödd", "nattfödd", "dagfödsel" eller "nattfödsel" |
+| Månfas (R20) | fasens namn, till exempel "sista kvarteret" |
+| Morgon- eller aftonstjärna (R21) | "morgonstjärna" eller "aftonstjärna" |
+| Grad 0° eller 29° (R22) | "första grad", "sista grad", "0°", "29°" eller faktorns position |
+| Axel- och husgräns (R3), när den inte är "ingen" | axelns namn eller "kusp" |
+| Härskar över (R8), varje hus för sig | huset: "elfte huset", "11:e huset" eller "hus 11" |
+
+I helhetsläget, ur avsnitt 3:
+
+| Rad | Räknas som nämnd när texten innehåller |
+|---|---|
+| Aspekter i Tyngdpunkter med orb högst 1°00′, stora och mindre | båda faktorernas namn i samma mening |
+| Planeter i hörnhus, en i taget | planeten och huset, eller husets axel, i samma mening |
+| Saknat element | elementet och "saknas", "utan" eller liknande i samma mening |
+| Figur (R1) | figurens namn; "spänningsfigur" för T-kvadrat |
+| Stellium (R1) | "stellium", eller alla planeterna i samma mening |
+| Slutdispositor eller sluten krets (R8) | begreppet och planeterna i samma mening |
+| Månfas (R20) | fasens namn |
+
+Böjda former räknas. På engelska används motsvarande ord ("own sign", "combust", "sect", "last quarter" och så vidare). Gränserna står som konstanter överst i skriptet: `TACKNING_ORB_MINUTER` (60) och `TACKNING_STATION_DYGN` (7, ett antagande). En aspekt mot DSC eller IC slås ihop med samma aspekt mot ASC eller MC, och det räcker att en av dem, eller speglingen mot Sydnoden, nämns.
+
+Täckningen är också bara mönster:
+
+- två faktorer i samma mening räknas som en nämnd aspekt, även om meningen handlar om något annat;
+- ett tillstånd räknas som nämnt även om ordet gäller en annan planet, och en figur när dess typ nämns, även om horoskopet har två av samma typ;
+- "din Sol" och "din Måne" känns inte igen som Solen och Månen, varken här eller i den övriga kontrollen;
+- en omskrivning ("punkten för lycka", "himlens djupaste punkt") räknas inte.
 
 ## Gränser
 

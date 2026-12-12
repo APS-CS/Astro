@@ -83,10 +83,12 @@ def avmarkera(text: str) -> str:
     return re.sub(r"\\([\\`*_\[\]<>&|#!~])", r"\1", text)
 
 
-def skriv_fynd(fynd: Sequence[Fynd], tillagg: str = "") -> int:
-    """Fynden i radordning och en sammanfattning; ger exitkoden."""
+def skriv_fynd(fynd: Sequence[Fynd], tillagg: str = "", fler: Sequence[str] = ()) -> int:
+    """Fynden i radordning, eventuella fler rader och en sammanfattning; ger exitkoden."""
     for f in sorted(fynd, key=lambda f: f.rad):
         print(f)
+    for rad in fler:
+        print(rad)
     antal_fel = sum(f.niva == FEL for f in fynd)
     print(f"Sammanfattning: {antal_fel} FEL, {len(fynd) - antal_fel} GRANSKA.{tillagg}")
     return 1 if antal_fel else 0

@@ -234,6 +234,7 @@ tests\
   skill\                     kontrollskripten i skill\, med påhittade texter i fixtures\
   test_security.py           regler för hela paketet
 skill\skriva-horoskopsrapport\   underlag till en skill utanför appen; importerar inte astrocal
+  SKILL.md, reference\, examples\   skillens text
   bestallning.md     mallen för en beställning
   scripts\           kontroll av faktaark, beställning och färdig text (egen README.md)
 tools\
