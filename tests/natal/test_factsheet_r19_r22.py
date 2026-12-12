@@ -147,15 +147,16 @@ class HouseTest(unittest.TestCase):
         self.assertEqual(self.line(3),
                          "- Hus 3 (kusp 10°00′ Kräftan, 60°00′): härskare Månen, eget tecken, i "
                          "Kräftan i hus 3; planeter: Månen; övriga: Sydnoden och Juno; innesluter "
-                         "Lejonet, härskare Solen, fall i hus 5 (R19)")
+                         "Lejonet, härskare Solen, fall, i Vågen i hus 5 (R19)")
 
     def test_two_intercepted_signs_across_zero(self):
         # House 12 from 320 to 40: Fiskarna before Väduren, as the zodiac passes them.
         self.assertEqual(self.line(12),
                          "- Hus 12 (kusp 20°00′ Vattumannen, 80°00′): härskare Uranus, i "
                          "Tvillingarna i hus 1; planeter: Merkurius, Venus, Mars och Saturnus; "
-                         "övriga: inga; innesluter Fiskarna, härskare Neptunus, retrograd i hus 7; "
-                         "innesluter Väduren, härskare Mars, eget tecken i hus 12 (R19)")
+                         "övriga: inga; innesluter Fiskarna, härskare Neptunus, retrograd, i "
+                         "Skytten i hus 7; innesluter Väduren, härskare Mars, eget tecken, i "
+                         "Väduren i hus 12 (R19)")
         self.assertEqual(fs.intercepted_in(12, CUSPS), [11, 0])
 
     def test_ruler_conditions(self):

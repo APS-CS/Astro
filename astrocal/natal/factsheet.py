@@ -1108,8 +1108,8 @@ def _houses(sky: _Sky) -> List[str]:
         ruler = rules.RULERS[sign_index(cusp)]
         planets = join(house_points(h, rules.PLANETS, sky.houses)) or "inga"
         others = join(house_points(h, rules.HOUSE_OTHER_POINTS, sky.houses)) or "inga"
-        inside = "".join(f"; innesluter {rules.SIGNS[s]}, härskare {rules.RULERS[s]}"
-                         f"{_conditions(rules.RULERS[s], sky)} i hus {sky.houses[rules.RULERS[s]]}"
+        inside = "".join(f"; innesluter {rules.SIGNS[s]}, härskare "
+                         f"{_house_ruler(rules.RULERS[s], sky)}"
                          for s in intercepted_in(h, sky.cusps))
         out.append(f"- Hus {h} (kusp {position(cusp)}, {arc(sizes[h - 1])}): härskare "
                    f"{_house_ruler(ruler, sky)}; planeter: {planets}; övriga: {others}{inside} (R19)")

@@ -391,9 +391,10 @@ det bara läser de tolv kusparna. En rad per hus:
   Vesta, Lyckopunkten och Vertex i huset, i punktordning, annars "inga".
   Ceres–Vesta utan position står inte med.
 - **Inneslutna tecken:** för varje inneslutet tecken i huset läggs
-  "; innesluter <tecken>, härskare <planet>[, retrograd][, <värdighet>] i
-  hus <M>" till före "(R19)". Tecknen står i den ordning zodiaken passerar
-  dem från kuspen, så att ett hus över 0° får Fiskarna före Väduren.
+  "; innesluter <tecken>, härskare <planet>[, retrograd][, <värdighet>],
+  i <tecken> i hus <M>" till före "(R19)", med samma form för härskaren som
+  i husraden. Tecknen står i den ordning zodiaken passerar dem från kuspen,
+  så att ett hus över 0° får Fiskarna före Väduren.
 
 En punkt exakt på en kusp hör till huset som börjar där, som i resten av
 faktaarket. Därefter fyra rader, var och en "inga" när de är tomma:
