@@ -231,7 +231,11 @@ tests\
   core\, calendar\, natal\   tester per del
   natal\fixtures\            referensfiler från astro-seek (versionshanteras)
   natal\astroseek.py         jämförelseregeln mot astro-seek, med gränsfall
+  skill\                     kontrollskripten i skill\, med påhittade texter i fixtures\
   test_security.py           regler för hela paketet
+skill\skriva-horoskopsrapport\   underlag till en skill utanför appen; importerar inte astrocal
+  bestallning.md     mallen för en beställning
+  scripts\           kontroll av faktaark, beställning och färdig text (egen README.md)
 tools\
   verify\            breda prövningar som körs för hand
   extract_zoneinfo.py  packar upp tidszonskatalogen ur Ubuntus tzdata-paket (Python 3.14 eller senare)

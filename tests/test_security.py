@@ -243,7 +243,7 @@ class InvisibleCharacterTest(unittest.TestCase):
         import unicodedata
         root = PACKAGE.parent
         found = []
-        for folder in ("astrocal", "tests", "tools", "packaging", "LICENSES"):
+        for folder in ("astrocal", "tests", "tools", "packaging", "LICENSES", "skill"):
             for path in sorted((root / folder).rglob("*")):
                 if path.suffix not in self.SUFFIXES or "__pycache__" in path.parts:
                     continue
@@ -260,7 +260,7 @@ class InvisibleCharacterTest(unittest.TestCase):
         import warnings
         root = PACKAGE.parent
         found = []
-        for folder in ("astrocal", "tests", "tools"):
+        for folder in ("astrocal", "tests", "tools", "skill"):
             for path in sorted((root / folder).rglob("*.py")):
                 with warnings.catch_warnings():
                     warnings.simplefilter("error")
