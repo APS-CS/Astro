@@ -120,6 +120,15 @@ T-kvadrat, stortrigon, liten stortrigon, yod. Inom en typ gäller ordningen
 från D. Yoden är inte del av någon större figur i E, så den redovisas även
 när den delar punkter med en annan figur.
 
+**Tomt ben:** raden för en T-kvadrat slutar med punkten mittemot spetsen,
+"; tomt ben: 10°10′ Väduren, hus 7". Det är spetsens egen grad och minut i
+motsatt tecken, trunkerad som positionen. Huset bestäms som för planeterna;
+mittemot en axel är det huset vars kusp den motsatta axeln är. Är spetsen en
+grupp räknas från gruppens första punkt i punktordningen, och den anges:
+"hus 7 (mittemot Uranus)". T-kvadrater i ett stort kors redovisas inte (E)
+och får därför inget tomt ben. Skälet är att den som skriver utifrån
+faktaarket aldrig ska behöva räkna fram punkten själv.
+
 Yoden stod tidigare i R10. Den använder samma punkter och samma steg A–E
 som de andra figurerna, och samma orb för kvinkunxen som R17, så den kräver
 inga nya beräkningar. Kvinkunxernas gräns gör att sextilens gräns bara kan

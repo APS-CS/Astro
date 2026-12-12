@@ -21,6 +21,31 @@ def kinds(found):
 
 # --- R1 figures ------------------------------------------------------------------
 
+class EmptyLegTest(unittest.TestCase):
+    """The point opposite the apex of a T-square."""
+    EQUAL = tuple(30.0 * i for i in range(12))
+
+    def test_same_degree_in_the_opposite_sign(self):
+        # Apex 29°50′ Väduren: 29°50′ Vågen, not Skorpionen; house 7 of equal houses.
+        for sign in range(12):
+            lon = 30.0 * sign + 29 + 50.5 / 60
+            self.assertEqual(fs.empty_leg("Månen", lon, self.EQUAL),
+                             (f"29°50′ {rules.SIGNS[(sign + 6) % 12]}", (sign + 6) % 12 + 1))
+
+    def test_the_degree_is_written_like_the_apex(self):
+        # Every whole arcminute, where the float of lon + 180 could fall on either side.
+        for minute in range(360 * 60):
+            lon = minute / 60
+            where = fs.empty_leg("Månen", lon, self.EQUAL)[0]
+            self.assertEqual(where.split(" ")[0], fs.position(lon).split(" ")[0])
+
+    def test_opposite_an_axis(self):
+        # An apex on ASC 0: the descendant, the cusp of house 7.
+        self.assertEqual(fs.empty_leg("ASC", 0.0, self.EQUAL), ("0°00′ Vågen", 7))
+        self.assertEqual([fs.empty_leg(a, 0.0, self.EQUAL)[1] for a in ("MC", "DSC", "IC")],
+                         [4, 1, 10])
+
+
 class GroupTest(unittest.TestCase):
     """A and B."""
 

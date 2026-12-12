@@ -274,6 +274,14 @@ def figures(lons: Dict[str, float]) -> List[Figure]:
     return select(find_figures(lons))
 
 
+def empty_leg(point: str, lon: float, cusps: Sequence[float]) -> Tuple[str, int]:
+    """(position, house) opposite the apex of a T-square. The degree is the apex's
+    own, as position() writes it, so that adding 180° cannot change the arcminute."""
+    sign = rules.SIGNS[(sign_index(lon) + 6) % 12]
+    house = rules.EMPTY_LEG_AXIS_HOUSE.get(point) or house_of(normalize(lon + 180.0), tuple(cusps))
+    return f"{arc(normalize(lon) % 30.0)} {sign}", house
+
+
 def stelliums(signs: Dict[str, int], houses: Dict[str, int]):
     """([(sign, planets)], [(house, planets)]) with at least STELLIUM_MIN planets."""
     def collect(where: Dict[str, int], keys):
@@ -1125,6 +1133,16 @@ def _houses(sky: _Sky) -> List[str]:
     return out
 
 
+def _empty_leg_text(f: Figure, sky: _Sky) -> str:
+    """'; tomt ben: 10°10′ Väduren, hus 7' for a T-square, otherwise nothing."""
+    if f.kind != rules.T_SQUARE:
+        return ""
+    point = f.apex.members[0]
+    where, house = empty_leg(point, sky.lons[point], sky.cusps)
+    group = f" (mittemot {point})" if len(f.apex.members) > 1 else ""
+    return f"; tomt ben: {where}, hus {house}{group}"
+
+
 def _structure(sky: _Sky, day: bool, majors: List[AspectHit] = (),
                minors: List[AspectHit] = ()) -> List[str]:
     planet_signs = {p: sign_index(sky.lons[p]) for p in rules.PLANETS}
@@ -1145,7 +1163,7 @@ def _structure(sky: _Sky, day: bool, majors: List[AspectHit] = (),
             apex = f"; {'spets' if f.kind in rules.FIGURE_APEX else 'oppositionspunkt' if f.kind == rules.KITE else 'sextilpunkt'} {f.apex.name}"
         kind = f.kind[0].upper() + f.kind[1:]
         out.append(f"- {kind}: {', '.join(g.name for g in f.groups)}{apex}; ben: {legs}; "
-                   f"vidaste ben {arc(f.widest)} (R1)")
+                   f"vidaste ben {arc(f.widest)}{_empty_leg_text(f, sky)} (R1)")
     by_sign, by_house = stelliums(planet_signs, planet_houses)
     out += ["", "### Stellium", ""]
     out.append(f"- Stellium i tecken: "

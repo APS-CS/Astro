@@ -225,6 +225,23 @@ class RenderTest(unittest.TestCase):
         h = fs.Header(alias, "l", "u", "p", "c", "z", "AstroNatal 0")
         return fs.render(c, [], h)
 
+    def test_empty_leg_of_a_t_square(self):
+        # Sun 29°50′ opposite Saturn 209°50′, both square Mars 119°50′, which is 29°50′
+        # Kräftan: the empty leg is 299°50′, 29°50′ Stenbocken, house 10 of equal houses.
+        half = 0.5 / 60                     # clear of the arcminute
+        text = self.render(synthetic_chart(Sun=29 + 50 / 60 + half, Saturn=209 + 50 / 60 + half,
+                                           Mars=119 + 50 / 60 + half))
+        line = next(l for l in text.splitlines()
+                    if l.startswith("- T-kvadrat: ") and "; spets Mars;" in l)
+        self.assertTrue(line.endswith("; tomt ben: 29°50′ Stenbocken, hus 10 (R1)"), line)
+        others = [l for l in text.splitlines() if "tomt ben:" in l and not l.startswith("- R1 ")]
+        self.assertTrue(all(l.startswith("- T-kvadrat: ") for l in others))
+
+    def test_empty_leg_opposite_a_group(self):
+        # Mars 119°30′ and Jupiter 120°00′ form the apex: measured from Mars, the first.
+        text = self.render(synthetic_chart(Sun=29.5, Saturn=209.5, Mars=119.5, Jupiter=120.0))
+        self.assertIn("; tomt ben: 29°30′ Stenbocken, hus 10 (mittemot Mars) (R1)", text)
+
     def test_south_node_r15_in_both_blocks(self):
         text = self.render(synthetic_chart(**{"Mars": 100.0, "Node (M)": 280.5}))
         self.assertRegex(text, r"- Mars opposition Nordnoden, orb 0°30′, \w+ \(beräknat\); "

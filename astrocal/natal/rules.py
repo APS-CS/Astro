@@ -81,7 +81,8 @@ FIGURE_TYPES = (GRAND_CROSS, KITE, MYSTIC_RECTANGLE, T_SQUARE, GRAND_TRINE, SMAL
 # Figures whose third point is named: the apex.
 FIGURE_APEX = (T_SQUARE, YOD)
 FIGURE_DEFINITIONS = {
-    T_SQUARE: "två punkter i opposition, båda i kvadrat mot en tredje (spets)",
+    T_SQUARE: "två punkter i opposition, båda i kvadrat mot en tredje (spets); tomt ben: punkten "
+              "mittemot spetsen (spetsen + 180°), med grad, tecken och hus",
     GRAND_CROSS: "två oppositioner där alla fyra punkter står i kvadrat mot sina grannar",
     GRAND_TRINE: "tre punkter i trigon med varandra",
     SMALL_GRAND_TRINE: "två punkter i trigon och en tredje i sextil mot båda",
@@ -91,6 +92,8 @@ FIGURE_DEFINITIONS = {
                       "två trigoner",
     YOD: "två punkter i sextil, båda i kvinkunx mot en tredje (spets)",
 }
+# The empty leg of a T-square opposite an axis lies on a cusp, so its house is given.
+EMPTY_LEG_AXIS_HOUSE = {ASC: 7, MC: 4, DSC: 1, IC: 10}
 # E: a figure inside a larger one of these types is not reported on its own.
 FIGURE_CONTAINS = {GRAND_CROSS: (T_SQUARE,), KITE: (GRAND_TRINE, SMALL_GRAND_TRINE)}
 
