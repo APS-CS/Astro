@@ -19,7 +19,7 @@ from typing import Dict, FrozenSet, Iterable, List, NamedTuple, Optional, Sequen
 sys.dont_write_bytecode = True          # importen nedan ska inte skriva __pycache__
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kontrollera_faktaark import (  # noqa: E402
-    FEL, GRANSKA, STORA_ASTEROIDER, TECKEN, Anvandningsfel, Fynd, avmarkera, avsnittsrader, kontrollera_faktaark,
+    FEL, GRANSKA, TECKEN, Anvandningsfel, Fynd, avmarkera, avsnittsrader, kontrollera_faktaark,
     las_rader, skriv_fynd, underavsnitt, utf8_ut, visa)
 
 MAX_ORD_PLACERING = 4        # ord mellan faktor och tecken, hus eller gradtal
@@ -902,10 +902,7 @@ class Tackning:
         vard = VARDBLOCK.get(namn, namn)
         i, j = next((i, j) for n, i, j in underavsnitt(self.rader, 4) if n == vard)
         block = self.rader[i + 1:j]
-        kallor = {"beräknat", "R17"} | ({"R16"} if namn in STORA_ASTEROIDER else set())
-        for rad in self._aspektrader(block):
-            if rad.kalla not in kallor:
-                continue
+        for rad in self._aspektrader(block):        # (beräknat), R16 och R17
             if namn == "Sydnoden":
                 # Nordnodens rader med spegling; med båda noderna valda räcker Nordnodens.
                 if "Nordnoden" not in valda and any(namn in p for p in rad.par):

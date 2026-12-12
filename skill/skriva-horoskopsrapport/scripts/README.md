@@ -95,7 +95,7 @@ För en faktor, ur dess block:
 
 | Rad i blocket | Räknas som nämnd när texten innehåller |
 |---|---|
-| Aspekt (beräknat) eller mindre aspekt (R17) med orb högst 1°00′. För Ceres–Vesta även R16 | båda faktorernas namn i samma mening |
+| Aspekt (beräknat), aspekt mot Ceres, Pallas, Juno eller Vesta (R16) eller mindre aspekt (R17), med orb högst 1°00′ | båda faktorernas namn i samma mening |
 | Asteroidkontakt (R2), alla | asteroidens namn |
 | Värdighet (R6), när den inte är "ingen" | "eget tecken", "hemma", "exil", "upphöjd", "upphöjelse" eller "fall" |
 | Solnärhet (R4), när den inte är "ingen" | "förbränd", "cazimi" eller "under strålarna" |

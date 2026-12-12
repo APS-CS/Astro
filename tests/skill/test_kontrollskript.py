@@ -464,6 +464,15 @@ class CoverageTest(unittest.TestCase):
         rest = sum(": GRANSKA [" in l for l in out)
         self.assertEqual(out[-1], f"Sammanfattning: 0 FEL, {rest} GRANSKA.")
 
+    def test_large_asteroids_in_a_single_text(self):
+        line = "GRANSKA [täckning] Merkurius konjunktion Pallas, orb 0°56′ (R16), nämns inte"
+        text = "## Merkurius i Stenbocken\n\nMerkurius står i fjärde huset."
+        self.assertIn(line, self.missing(text))
+        self.assertNotIn(line, self.missing(text + " Pallas står tillsammans med Merkurius."))
+        self.assertIn(line, self.missing(text + " Pallas är klok."))     # another sentence
+        # Over 1°00′: Månen trigon Juno 5°31′ is not asked for.
+        self.assertFalse(any("Juno" in l for l in self.missing("", ["Månen"])))
+
     def test_flags(self):
         self.assertNotIn("äckning", self.run_file("prov_1970_solen.md", "--ingen-tackning"))
         out = self.run_file("prov_1970_solen.md", "--faktorer", "Nordnoden,Lilith")
