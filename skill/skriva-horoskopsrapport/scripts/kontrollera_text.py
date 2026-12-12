@@ -54,6 +54,10 @@ class Fakta:
         self.aspekter: Dict[FrozenSet[str], Set[str]] = {}
         self.egna_grader: Dict[str, Set[Grad]] = {}
         self.alla_grader: Set[Grad] = set()
+        # Tal som bara gäller för det de hör till: R21, R20 och R19.
+        self.solavstand: Dict[str, Set[Grad]] = {}
+        self.manfas: Set[Grad] = set()
+        self.husstorlek: Dict[str, Set[Grad]] = {}
         self.asteroider: List[str] = []
         self._las_block(rader)
         self._las_bilaga(rader)
@@ -63,6 +67,9 @@ class Fakta:
                 if namn == "Figurer":      # benens orbar
                     self.alla_grader.update(_grader(_GRAD, rad))
                 self.alla_grader.update(_grader(_POSITION, rad))
+                m = re.match(r"- Hus (\d+) \(kusp [^,]+, " + _GRAD + r"\)", rad)
+                if namn == "Hus" and m:
+                    self.husstorlek[m[1]] = {(int(m[2]), int(m[3]))}
 
     def _placera(self, namn: str, m: "re.Match[str]", hus: Optional[str] = None) -> None:
         self.tecken[namn] = m[3]
@@ -86,6 +93,10 @@ class Fakta:
                 m = _POSITION.match(varde)
                 if m and (falt == "Position" or falt in foljare):
                     self._placera(namn if falt == "Position" else falt, m)
+                elif falt == "Morgon- eller aftonstjärna":
+                    self.solavstand[namn] = _grader(_GRAD, varde)
+                elif falt == "Månfas":
+                    self.manfas |= _grader(_GRAD, varde)
                 elif falt == "Rörelse":
                     for n in (namn,) + (foljare if namn == "Nordnoden" else ()):
                         self.retrograd[n] = varde.startswith("retrograd")
@@ -244,6 +255,21 @@ _RETROGRAD = re.compile(r"(?i)(?<![\w-])retrograd[aet]?(?![\w-])")
 I_ORD = {"i", "in"}
 OCH_ORD = {"och", "and", "samt"}
 NEKANDE = {"inte", "ej", "icke", "aldrig", "varken", "not", "never", "neither", "isn't", "isn’t"}
+# En allmän eller tänkt utsaga: placeringen gäller inte säkert det här horoskopet.
+# "Om" räknas bara först i meningen; annars är det oftast en preposition.
+ALLMAN = {
+    "sv": re.compile(r"(?i)^[\s*_\"”'’(]*om\b|\b(?:traditionellt|anses|räknas|brukar|trivs|generellt|"
+                     r"i\s+allmänhet|hade|skulle)\b"),
+    "en": re.compile(r"(?i)\b(?:traditionally|(?:is|are)\s+(?:considered|regarded)|tends?\s+to|"
+                     r"generally|would|if|had)\b"),
+}
+# Aspekternas vinklar, i hela grader.
+ASPEKTVINKLAR = (0, 30, 45, 60, 72, 90, 120, 135, 144, 150, 180)
+_MANFAS = re.compile(r"(?i)\b(?:månfas|nymån|fullmån)\w*|\b(?:moon|lunar)\s+phase|"
+                     r"\b(?:new|full)\s+moon\b")
+_FRAN = re.compile(r"(?i)\s*(?:bort\s+|away\s+)?(?:från|ifrån|mellan|from|apart|between)\b")
+_SOLAVSTAND = re.compile(r"(?i)\s*(?:(?:bort|away)\s+)?(?:öster\s+om|väster\s+om|från|ifrån|east\s+of|"
+                         r"west\s+of|from)\s+(?:the\s+)?(?:solen|sun)\b")
 # Ord som gör att det inte är faktorn själv som står i tecknet eller huset.
 ANNAT_LED = {"med", "mot", "till", "från", "mellan", "with", "to", "from", "between", "against"}
 _HARSKAR = re.compile(r"(?i)\b(?:härsk|styr|disposit|rul(?:e|ing))")
@@ -373,6 +399,7 @@ def stycken(rader: Sequence[str]) -> List[Stycke]:
 class Mening:
     def __init__(self, text: str, sprak: Sprak, fakta: Fakta):
         self.text, self.fakta = text, fakta
+        self.allman = bool(ALLMAN[sprak.sprak].search(text))
         self.ord = [(m.start(), m.end()) for m in _ORD.finditer(text)]
         self.faktorer = sprak.faktorer(text)
         self.tecken = sprak.tecken(text)
@@ -431,7 +458,7 @@ class Mening:
         if not harskar and not self._star_i(f.slut, mal.start):
             return
         fel = ratt.get(f.namn) != mal.namn
-        saker = (f.saker and not harskar and not NEKANDE & set(emellan)
+        saker = (f.saker and not self.allman and not harskar and not NEKANDE & set(emellan)
                  and not ANNAT_LED & set(emellan)
                  and not any(f.slut <= a.start < mal.start for a in self.aspekter)
                  and not _HARSKARE_EFTER.match(self.text, mal.slut)
@@ -579,7 +606,10 @@ class Mening:
                     f = None
             else:
                 f = None
-            if not finns:
+            eget = self._eget_tal(m, f)
+            if eget:
+                self._lagg(m.start(), eget[0], "gradtal", f"{visa(m[0])} {eget[1]}")
+            elif not finns:
                 self._lagg(m.start(), True, "gradtal",
                            f"{visa(m[0])} finns inte i faktaarket som position, orb, kusp eller "
                            "grad i tecknet" + self._ratt_position(f))
@@ -592,6 +622,50 @@ class Mening:
             else:
                 self._lagg(m.start(), False, "gradtal",
                            f"{visa(m[0])} finns i faktaarket; kontrollera att det är rätt värde")
+
+    def _eget_tal(self, m: "re.Match[str]", f: Optional[Omnamnande]) -> Optional[Tuple[bool, str]]:
+        """(är det FEL, beskrivning) för ett tal som faktaarket ger för en viss faktor,
+        ett visst hus eller en aspekttyp; None när talet inte är ett sådant."""
+        fakta, start, slut = self.fakta, m.start(), m.end()
+        if any(not self.text[slut:t.start].strip(" \n*_") for t in self.tecken if t.start >= slut):
+            return None                     # "18°53′ Stenbocken" är en position
+
+        # Avståndet till Solen: planeten, inte Solen, är den som talet hör till.
+        planet = f
+        if f and f.namn == "Solen":
+            andra = [g for g in self.faktorer if g.namn != "Solen"]
+            planet = next((g for g in reversed(andra) if g.slut <= f.start),
+                          next((g for g in andra if g.start >= slut), None))
+        elif f is None:
+            planet = next((g for g in self.faktorer if g.namn in fakta.solavstand), None)
+        if planet and planet.namn in fakta.solavstand:
+            if _finns(m, fakta.solavstand[planet.namn]):
+                return False, f"är avståndet till Solen för {planet.namn} (R21)"
+            if _SOLAVSTAND.match(self.text, slut):
+                ratt = ", ".join(f"{d}°{n:02d}′" for d, n in fakta.solavstand[planet.namn])
+                return True, (f"är inte avståndet till Solen för {planet.namn}; i faktaarket: "
+                              + (ratt or "0°00′"))
+
+        def ord_till(a: int, b: int) -> int:
+            return len(self._mellan(b, start) if b <= start else self._mellan(slut, a))
+
+        if _finns(m, fakta.manfas):
+            fasord = [ord_till(*p.span()) for p in _MANFAS.finditer(self.text)]
+            if (f and f.namn in ("Solen", "Månen") or fasord and f is None
+                    or any(n <= MAX_ORD_PLACERING for n in fasord)):
+                return False, "är månfasens vinkel (R20)"
+        if f is None:
+            nara = sorted((ord_till(h.start, h.slut), h.start > start, h.namn) for h in self.hus)
+            if (nara and nara[0][0] <= MAX_ORD_PLACERING
+                    and _finns(m, fakta.husstorlek.get(nara[0][2], set()))):
+                return False, f"är storleken på hus {nara[0][2]} (R19)"
+        if m[1].isdigit() and int(m[1]) in ASPEKTVINKLAR and int(m[2] or 0) == 0:
+            aspektnara = any(ord_till(a.start, a.slut) <= MAX_ORD_PLACERING for a in self.aspekter)
+            position = f and self._ordlista(f.slut, start)[-1:] in (["på"], ["at"]) and not any(
+                f.slut <= a.start < start for a in self.aspekter)
+            if f is None or not position and (aspektnara or _FRAN.match(self.text, slut)):
+                return False, "är en aspektvinkel; kontrollera att den hör till rätt aspekt"
+        return None
 
     def _ratt_position(self, f: Optional[Omnamnande]) -> str:
         return f"; {f.namn} står på {self.fakta.position[f.namn]}" if f else ""

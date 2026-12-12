@@ -41,10 +41,10 @@ Kör först kontrollen av faktaarket och stannar med exitkod 1 om den ger FEL. S
 
 | Kategori | FEL när | GRANSKA när |
 |---|---|---|
-| tecken, hus | "faktor i tecken" eller "faktor i hus", högst fyra ord emellan, inte stämmer | det är osäkert vilken faktor som avses: en uppräkning ("Solen och Månen i Vågen"), härskarskap, ett aspektord, "med" eller "mot" emellan, en nekad mening, eller en annan faktor som stämmer, efteråt eller på andra sidan ett aspektord |
+| tecken, hus | "faktor i tecken" eller "faktor i hus", högst fyra ord emellan, inte stämmer | det är osäkert vilken faktor som avses: en uppräkning ("Solen och Månen i Vågen"), härskarskap, ett aspektord, "med" eller "mot" emellan, en nekad mening, en allmän eller tänkt mening (se nedan), eller en annan faktor som stämmer, efteråt eller på andra sidan ett aspektord |
 | aspekt | två faktorer runt ett aspektord, eller "kvadraten mellan X och Y", inte har den aspekten | en annan faktor i meningen har den, aspektordet följs av "och" eller ett skiljetecken, eller faktorn står längre bort i en uppräkning |
 | rörelse | "retrograd" står högst tre ord från en direkt faktor | en retrograd faktor står också nära, eller meningen är nekad |
-| gradtal | talet inte finns i faktaarket som position, orb, kusp eller grad i tecknet, eller inte hör till faktorn strax före | varje annat gradtal |
+| gradtal | talet inte finns i faktaarket som position, orb, kusp eller grad i tecknet, eller inte hör till faktorn strax före, och inte är ett tal som hör till sin plats (se nedan) | varje annat gradtal |
 | streck | "–" eller "—"; på svenska också " - " | |
 | form | en rad är en lista eller tabell | |
 | friskrivning | texten nämner vetenskapligt stöd, grund eller belägg | |
@@ -56,6 +56,28 @@ Kör först kontrollen av faktaarket och stannar med exitkod 1 om den ger FEL. S
 | precision | | "några bågminuter", "a few arcminutes" |
 
 Faktorerna är de i faktaarkets avsnitt 4, Sydnoden, DSC och IC, samt asteroiderna i bilagan. Axlarna räknas som husen 1, 4, 7 och 10. Asteroidnamn som också är vanliga ord (Karma, Lust, Union med flera), och "solen", "månen" och "vertex" med gemen, ger högst GRANSKA.
+
+### Allmänna och tänkta meningar
+
+Tecken och hus ger GRANSKA i stället för FEL i hela meningen när den innehåller en markör:
+
+- svenska: traditionellt, anses, räknas, brukar, trivs, generellt, i allmänhet, hade, skulle, och "om" först i meningen;
+- engelska: traditionally, is/are considered, is/are regarded, tends to, generally, would, if, had.
+
+Ett verkligt fel i en sådan mening ger alltså också bara GRANSKA.
+
+### Gradtal som hör till en viss plats
+
+De här talen ger GRANSKA där de hör hemma och annars FEL:
+
+| Tal | Hör till |
+|---|---|
+| avståndet till Solen (R21) | Merkurius respektive Venus, var och en med sitt eget tal |
+| månfasens vinkel (R20) | Solen, Månen, eller orden månfas, nymåne och fullmåne |
+| husets storlek (R19) | det huset, högst fyra ord från talet |
+| aspektvinklarna 0°, 30°, 45°, 60°, 72°, 90°, 120°, 135°, 144°, 150° och 180° | ett aspektord, eller två faktorer ("90° från varandra"). "Neptunus på 90°" är FEL |
+
+Väderstrecket och vilken aspekt en vinkel hör till kontrolleras inte: "18°53′ väster om Solen" för Merkurius ger GRANSKA.
 
 ## Gränser
 
@@ -71,9 +93,9 @@ De missar bland annat:
 
 De kan ge FEL på korrekt text, till exempel:
 
-- en allmän eller tänkt mening: "Månen trivs i Kräftan", "hade Månen stått i Lejonet";
+- en allmän eller tänkt mening utan någon av markörerna: "Månen är hemma i Kräftan";
 - ett annat led än faktorn som står i tecknet eller huset: "Solen lyser på Lejonet i elfte huset";
-- ett tal i faktaarket som inte är position, orb, kusp eller grad i tecknet: husens storlek, månfasens vinkel, avståndet till Solen, farten och aspekternas vinklar (90°);
+- andra tal i faktaarket, till exempel farten per dygn och avståndet till en axel eller kusp (R3);
 - ben i en figur (R1) vars orb är för stor för aspektlistorna, till exempel en sextil på 4°30′;
 - transiter och andra horoskop än faktaarkets.
 

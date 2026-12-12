@@ -330,6 +330,48 @@ class TextTest(unittest.TestCase):
                      "Solen i konjunktion med Erato", "Solen i Stenbocken. Månen i Vågen."):
             self.assertEqual(fel(self.found(text)), [], text)
 
+    def test_general_and_hypothetical_sentences(self):
+        for text in ("Månen trivs traditionellt i Kräftan, men här står den i Vågen.",
+                     "Mars i Stenbocken räknas som upphöjd, och din Mars står i Fiskarna.",
+                     "Hade Månen stått i Lejonet hade bilden varit en annan.",
+                     "Om Månen stod i fjärde huset"):
+            self.assertEqual(fel(self.found(text)), [], text)
+        # The marker only lowers the level: the placement is still listed.
+        self.assertEqual(self.levels("Månen trivs i Kräftan", "tecken"), ["GRANSKA"])
+        self.assertEqual(self.levels("Månen skulle stå i fjärde huset", "hus"), ["GRANSKA"])
+        for text in ("The Moon is traditionally happy in Cancer", "If the Moon were in Leo",
+                     "Had the Moon been in Leo", "The Moon in Leo tends to shine"):
+            self.assertEqual(self.levels(text, "tecken", "en"), ["GRANSKA"], text)
+        # Only sign and house; "om" elsewhere and in a heading is no marker, nor is the
+        # marker carried to the next sentence.
+        self.assertEqual(self.levels("Mars trivs i kvadrat mot Saturnus", "aspekt"), ["FEL"])
+        for text in ("Månen står i Lejonet.", "Berättelsen om Månen i Lejonet", "# Om Månen i Lejonet",
+                     "Det brukar ta tid. Månen i Lejonet."):
+            self.assertEqual(self.levels(text, "tecken"), ["FEL"], text)
+
+    def test_degrees_that_belong_to_one_factor(self):
+        for text in ("Merkurius står 18°53′ öster om Solen och är därför aftonstjärna.",
+                     "Venus står 5°42′ väster om Solen", "Solen står 18°53′ från Merkurius",
+                     "Merkurius ligger nära Solen, 18°53′ bort",
+                     "Du föddes i sista kvarteret, 270°03′ efter nymånen.",
+                     "Månen står 270°03′ före Solen", "Månfasen är 270°03′",
+                     "Det första huset är 23°05′ stort", "Hus 3 mäter 39°58′",
+                     "Med sina 39°58′ är det tredje huset störst",
+                     "En kvadrat är 90°", "Solen i kvadrat mot Månen, 90°",
+                     "Solen och Månen står 90° från varandra"):
+            self.assertEqual(self.levels(text, "gradtal"), ["GRANSKA"], text)
+        for text in ("Mercury is 18°53′ east of the Sun", "270°03′ after the new moon",
+                     "The first house spans 23°05′", "A trine is 120°"):
+            self.assertEqual(self.levels(text, "gradtal", "en"), ["GRANSKA"], text)
+
+    def test_the_same_degrees_elsewhere_are_errors(self):
+        for text in ("Venus står 18°53′ öster om Solen.", "Merkurius står 5°42′ öster om Solen",
+                     "Venus ligger nära Solen, 18°53′ bort", "Mars står 18°53′ öster om Solen",
+                     "Merkurius på 18°53′ Stenbocken", "Venus på 270°03′", "Talet är 270°03′",
+                     "Det andra huset är 23°05′ stort", "Solen på 23°05′ i första huset",
+                     "Neptunus på 90°", "Månen på 30°", "Månen, 30° Vågen", "Neptunus på 28°."):
+            self.assertEqual(self.levels(text, "gradtal"), ["FEL"], text)
+
     def test_every_degree_is_listed(self):
         self.assertEqual(self.levels("Solen på 10°06′ och Månen på 10°", "gradtal"),
                          ["GRANSKA", "GRANSKA"])
