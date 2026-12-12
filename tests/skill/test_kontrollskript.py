@@ -309,6 +309,23 @@ class TextTest(unittest.TestCase):
                 ("Neptunus på 29°52′", "gradtal"), ("Solen på 10,1°", "gradtal")):
             self.assertEqual(self.levels(text, category), ["FEL"], text)
 
+    def test_sun_and_moon_in_the_indefinite_form(self):
+        for text, category in (
+                ("Din Måne står i Lejonet.", "tecken"), ("Din Sol står i fjärde huset.", "hus"),
+                ("Din Sol i trigon till din Måne", "aspekt"), ("Din Måne är retrograd", "rörelse"),
+                ("Din Sols plats i Lejonet", "tecken"), ("Din Måne på 28°", "gradtal")):
+            self.assertEqual(self.levels(text, category), ["FEL"], text)
+        for text in ("Din Måne står i Vågen och första huset.", "Din Sol i kvadrat mot din Måne",
+                     "Solsystemet i Lejonet", "Månens noder i Fiskarna"):
+            self.assertEqual(self.found(text), [], text)
+        # Lower case: only after "din", and never an error.
+        self.assertEqual(self.levels("Din måne står i Lejonet", "tecken"), ["GRANSKA"])
+        self.assertEqual(self.found("Det var sol i Lejonets land"), [])
+        # Coverage: the pair is named.
+        for text, named in (("Din Sol möter din Måne.", True), ("Din Sol lyser.", False)):
+            missing = kt.kontrollera_tackning(ARK.split("\n"), [text], self.FAKTA, "sv", ["Solen"])
+            self.assertEqual(any("Solen kvadrat Månen" in l for l in missing), not named)
+
     def test_english_errors(self):
         for text, category in (
                 ("The Moon in Leo", "tecken"), ("Your Sun is in the fourth house", "hus"),

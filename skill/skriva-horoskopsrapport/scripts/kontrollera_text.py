@@ -166,7 +166,9 @@ _FORKORTADE = {"ASC": "(?:ASC|Asc|AC)", "DSC": "(?:DSC|Dsc|DC)", "MC": "MC", "IC
 
 FAKTORNAMN = {
     "sv": {
-        "Solen": "[Ss]olen", "Månen": "[Mm]ånen", "Merkurius": "Merkurius", "Venus": "Venus",
+        # "din Sol" och "din Måne"; med gemen bara efter "din", annars är ordet vardagligt.
+        "Solen": "[Ss]olen|Sol|(?<=[Dd]in )sol", "Månen": "[Mm]ånen|Måne|(?<=[Dd]in )måne",
+        "Merkurius": "Merkurius", "Venus": "Venus",
         "Mars": "Mars", "Jupiter": "Jupiter", "Saturnus": "Saturnus", "Uranus": "Uranus",
         "Neptunus": "Neptunus", "Pluto": "Pluto",
         "Nordnoden": "(?i:(?:månens )?(?:norra (?:mån)?nod(?:en)?|nordnod(?:en)?))",

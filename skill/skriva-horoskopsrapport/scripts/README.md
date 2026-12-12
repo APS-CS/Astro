@@ -61,7 +61,7 @@ Kör först kontrollen av faktaarket och stannar med exitkod 1 om den ger FEL. S
 | hus med ord | | "hus 9" (svenska) |
 | precision | | "några bågminuter", "a few arcminutes" |
 
-Faktorerna är de i faktaarkets avsnitt 4, Sydnoden, DSC och IC, samt asteroiderna i bilagan. Axlarna räknas som husen 1, 4, 7 och 10. Asteroidnamn som också är vanliga ord (Karma, Lust, Union med flera), och "solen", "månen" och "vertex" med gemen, ger högst GRANSKA.
+Faktorerna är de i faktaarkets avsnitt 4, Sydnoden, DSC och IC, samt asteroiderna i bilagan. "Sol" och "Måne" räknas som Solen och Månen ("din Måne står i Vågen"). Axlarna räknas som husen 1, 4, 7 och 10. Asteroidnamn som också är vanliga ord (Karma, Lust, Union med flera), och "solen", "månen", "din sol", "din måne" och "vertex" med gemen, ger högst GRANSKA.
 
 ### Allmänna och tänkta meningar
 
@@ -126,7 +126,6 @@ Täckningen är också bara mönster:
 
 - två faktorer i samma mening räknas som en nämnd aspekt, även om meningen handlar om något annat;
 - ett tillstånd räknas som nämnt även om ordet gäller en annan planet, och en figur när dess typ nämns, även om horoskopet har två av samma typ;
-- "din Sol" och "din Måne" känns inte igen som Solen och Månen, varken här eller i den övriga kontrollen;
 - en omskrivning ("punkten för lycka", "himlens djupaste punkt") räknas inte.
 
 ## Gränser
