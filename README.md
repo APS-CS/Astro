@@ -150,6 +150,13 @@ mappen med dess egen Python, och bygget misslyckas om de inte går igenom.
 `Start.bat` och `README.txt` för användaren ligger i `packaging\`, och
 licensnotiserna i `LICENSES\`.
 
+### Starta AstroNatal från projektmappen
+
+Dubbelklicka på `Start AstroNatal.bat` i projektmappen. Filen startar den byggda
+appen i `dist\AstroNatal` om den finns, annars källkoden med `.venv`. Den hämtar
+ingenting. Saknas `.venv`, `data\geonames\` eller `data\zoneinfo\` visar den vad
+som fattas, eftersom de inte ingår i repot.
+
 ### Datafiler för AstroNatal
 
 Datamappen `data\` innehåller `geonames\` och `zoneinfo\`, som hämtas för

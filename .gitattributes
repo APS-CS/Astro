@@ -2,6 +2,10 @@
 # are byte-identical regardless of core.autocrlf.
 * text=auto eol=lf
 
+# Started directly from the project folder: cmd.exe can miss labels in a
+# batch file with LF line endings.
+/*.bat text eol=crlf
+
 # Reference files exported from astro-seek: stored byte for byte as they
 # came (with CRLF), never converted.
 tests/natal/fixtures/** -text

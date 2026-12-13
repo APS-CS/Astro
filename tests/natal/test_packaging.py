@@ -26,6 +26,28 @@ class StartFileTest(unittest.TestCase):
         self.assertEqual(text.count("pause"), 1)
 
 
+class ProjectStartFileTest(unittest.TestCase):
+    """Start AstroNatal.bat in the project folder, not delivered."""
+
+    def setUp(self):
+        with open(os.path.join(ROOT, "Start AstroNatal.bat"), "rb") as fh:
+            self.raw = fh.read()
+        self.text = self.raw.decode("ascii")
+
+    def test_windows_line_endings(self):
+        self.assertEqual(self.raw.count(b"\n"), self.raw.count(b"\r\n"))
+
+    def test_starts_the_built_app_or_the_source(self):
+        self.assertIn('pushd "%~dp0"', self.text)
+        self.assertIn(r'call "dist\AstroNatal\Start.bat"', self.text)
+        self.assertIn(r'".venv\Scripts\python.exe" -E -s -B -m astrocal.natal_app --data data', self.text)
+
+    def test_every_label_exists(self):
+        lines = self.text.splitlines()
+        targets = {line.split("goto ")[1] for line in lines if "goto " in line}
+        self.assertEqual(targets, {line[1:] for line in lines if line.startswith(":")})
+
+
 class ReadmeTest(unittest.TestCase):
     def test_plain_text_with_the_required_notices(self):
         text = read("README.txt")
