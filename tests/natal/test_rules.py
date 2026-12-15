@@ -157,6 +157,18 @@ class TablesTest(unittest.TestCase):
         self.assertNotIn("Node (T)", rules.CHART_NAMES)
         self.assertNotIn("Lilith (T)", rules.CHART_NAMES)
 
+    def test_r23_fixed_stars(self):
+        self.assertEqual(rules.FIXED_STARS, (
+            ("Algol", ",bePer"), ("Alcyone", ",etTau"), ("Aldebaran", ",alTau"),
+            ("Capella", ",alAur"), ("Sirius", ",alCMa"), ("Procyon", ",alCMi"),
+            ("Regulus", ",alLeo"), ("Alkaid", ",etUMa"), ("Algorab", ",deCrv"),
+            ("Spica", ",alVir"), ("Arcturus", ",alBoo"), ("Alphecca", ",alCrB"),
+            ("Antares", ",alSco"), ("Vega", ",alLyr"), ("Deneb Algedi", ",deCap"),
+            ("Fomalhaut", ",alPsA")))
+        self.assertEqual(rules.FIXED_STAR_ORB_ARCMIN, 60)
+        self.assertEqual(rules.FIXED_STAR_TARGETS, rules.ASTEROID_TARGETS[rules.CONJUNCTION])
+        self.assertNotIn("fixstjärnor", rules.NOT_INCLUDED)
+
     def test_version(self):
         self.assertEqual(rules.RULES_VERSION, 1)
 

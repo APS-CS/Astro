@@ -177,15 +177,24 @@ räknas ur `ephe\seas_18.se1`. Övriga asteroider har var sin kort fil i
 med kontrollsummor finns i bilaga B i `docs\natal-steg-2-3.md`.
 
 - **Efemeridfilerna versionshanteras** i `data\ephe\` och hämtas inte igen:
-  `seas_18.se1` (fäst version, GitHub aloistr/swisseph commit `cae9ecd4`)
-  och de 177 asteroidfilerna, inga andra. De kommer från
+  `seas_18.se1` (fäst version, GitHub aloistr/swisseph commit `cae9ecd4`),
+  fixstjärnekatalogen `sefstars.txt` och de 177 asteroidfilerna, inga andra. De kommer från
   `https://ephe.scryr.io/ephe/`, den källa Astrodienst själva hänvisar till
   sedan astro.com lade ned sin ftp-katalog. Licensen och ursprunget står i
   `LICENSES\AGPL-3.0.txt`.
 - En fil byts bara medvetet: den nya filen ska klara acceptanstestet mot
   Astro-Seek, och bilaga B och `checksums.sha256` uppdateras samtidigt.
-- Saknas en fil ändå stoppar det inte appen. Raden visas som "file missing",
-  och en fil som inte står i `checksums.sha256` öppnas aldrig.
+- Saknas en asteroidfil ändå stoppar det inte appen. Raden visas som "file
+  missing", och en fil som inte står i `checksums.sha256` öppnas aldrig.
+
+**Fixstjärnorna.** `data\ephe\sefstars.txt` är Swiss Ephemeris
+fixstjärnekatalog, som faktaarkets R23 läser. Den kommer från GitHub
+aloistr/swisseph, `ephe/sefstars.txt` i commit
+`e28c26536716e03c4530c93d08996e8d1fbb6a23`, med SHA-256
+`a9e3fbc1ac121f36458e2829848b41913d5d13b90c2b8c905bfb3811cea55599`. Filen
+lagras byte för byte med sina CRLF-radslut (`-text` i `.gitattributes`). Den
+är obligatorisk: till skillnad från asteroidfilerna stoppar självtestet
+appen om den saknas eller har en annan kontrollsumma.
 
 `asteroids.csv` skrivs med ett verktyg som läser Swiss Ephemeris namnlista
 `seasnam.txt` från en lokal fil och kontrollerar dess SHA-256:
@@ -229,7 +238,7 @@ astrocal\
     aspects.py     aspekter: orb, applicerande eller separerande, Astro-Seeks ordning och namn
     asteroids.py   asteroider ur data\asteroids.csv, med status för rader utan position
     export.py      nedladdning som HTML och som text i astro-seeks format
-    rules.py       faktaarkets regler (R1–R22) som namngivna konstanter, RULES_VERSION
+    rules.py       faktaarkets regler (R1–R23) som namngivna konstanter, RULES_VERSION
     stations.py    närmaste station för Merkurius–Pluto och Chiron (R5)
     factsheet.py   faktaarket i Markdown: reglerna tillämpade på en beräkning
     selftest.py    självtester vid start
@@ -298,6 +307,7 @@ till `core` först när båda programmen behöver den.
 | Tidszonsdata, Ubuntus paket | tzdata 2026e-0ubuntu0.24.04.1 | SHA-256 i `tools\extract_zoneinfo.py` |
 | GeoNames | `cities1000.zip`, `admin1CodesASCII.txt`, `countryInfo.txt` | `data\checksums.sha256` |
 | Efemeridfil för Chiron, Ceres, Pallas, Juno, Vesta och Pholus | `seas_18.se1`, Astrodienst 2026-05-26 (DE441), GitHub aloistr/swisseph commit `cae9ecd4` | `data\checksums.sha256` |
+| Fixstjärnekatalog (faktaarket R23) | `sefstars.txt`, GitHub aloistr/swisseph commit `e28c2653`, SHA-256 a9e3fbc1… | `data\checksums.sha256` och `astrocal\natal\selftest.py` |
 | Asteroidfiler | 177 korta filer `ephe\astN\…s.se1` från ephe.scryr.io (bilaga B i `docs\natal-steg-2-3.md`), versionshanterade | `data\checksums.sha256` |
 | Asteroidlistan | `data\asteroids.csv`, skriven av `tools\asteroid_list.py` | `data\checksums.sha256` |
 | Swiss Ephemeris namnlista (bara för verktyget) | `seasnam.txt`, SHA-256 6b2fce23… | argument till `tools\asteroid_list.py` |

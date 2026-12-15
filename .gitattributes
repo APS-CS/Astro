@@ -14,3 +14,7 @@ tests/natal/fixtures/** -text
 # diffed as text (an .se1 file begins with text lines ending in CRLF).
 *.png binary
 *.se1 binary
+
+# The fixed star catalogue is pinned by its SHA-256 with the CRLF line ends
+# it came with: stored byte for byte, never converted.
+data/ephe/sefstars.txt -text

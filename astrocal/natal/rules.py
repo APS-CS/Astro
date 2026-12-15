@@ -166,7 +166,7 @@ MIDPOINT_POINTS = PLANETS + (NORTH_NODE, LILITH, CHIRON, FORTUNE, VERTEX)
 
 # --- R10 not in version 1 ---------------------------------------------------------------------
 
-NOT_INCLUDED = ("fixstjärnor", "Sol/Måne-mittpunkten",
+NOT_INCLUDED = ("Sol/Måne-mittpunkten",
                 "kontakter mellan asteroider utöver aspekterna mellan Ceres, Pallas, Juno och "
                 "Vesta (R16)", "asteroider på huskuspar")
 
@@ -252,6 +252,21 @@ WITH_THE_SUN = "i konjunktion med Solen"
 
 EDGE_DEGREES = (0, 29)
 EDGE_POINTS = PLANETS + (NORTH_NODE, SOUTH_NODE, LILITH, CHIRON, ASC, MC)
+
+# --- R23 fixed stars -----------------------------------------------------------------------------
+
+# (name, designation in sefstars.txt), in this order. The star is looked up by
+# its designation: the catalogue lists several names for some stars.
+FIXED_STARS = (
+    ("Algol", ",bePer"), ("Alcyone", ",etTau"), ("Aldebaran", ",alTau"), ("Capella", ",alAur"),
+    ("Sirius", ",alCMa"), ("Procyon", ",alCMi"), ("Regulus", ",alLeo"), ("Alkaid", ",etUMa"),
+    ("Algorab", ",deCrv"), ("Spica", ",alVir"), ("Arcturus", ",alBoo"), ("Alphecca", ",alCrB"),
+    ("Antares", ",alSco"), ("Vega", ",alLyr"), ("Deneb Algedi", ",deCap"), ("Fomalhaut", ",alPsA"),
+)
+# Conjunction only, on longitude only (no latitude, declination, parallel or
+# paran); the limit is inclusive.
+FIXED_STAR_ORB_ARCMIN = 60
+FIXED_STAR_TARGETS = ASTEROID_TARGETS[CONJUNCTION]
 
 # --- asteroid status, as written in the appendix -------------------------------------------------
 

@@ -76,6 +76,12 @@ REFERENCE_CUSPS = (
     ("Cancer", "12°11′"), ("Leo", "19°43′"), ("Virgo", "17°44′"),
 )
 REFERENCE_MOON_PHASE = "270°03′"
+# The fixed star catalogue (fact sheet R23): required, pinned to the file
+# from github.com/aloistr/swisseph commit e28c2653, and Regulus in the
+# reference chart (149.4171°, truncated).
+FIXED_STAR_CATALOGUE = f"{EPHEMERIS_FOLDER}/{eph.FIXED_STAR_FILE}"
+FIXED_STAR_SHA256 = "a9e3fbc1ac121f36458e2829848b41913d5d13b90c2b8c905bfb3811cea55599"
+REFERENCE_FIXED_STAR = ("Regulus", "Leo", "29°25′")
 # Speeds in arcseconds per day (truncated values), allowed to differ by 2″.
 REFERENCE_SPEEDS = {"Sun": 3669, "Moon": 45117, "Mercury": 2045, "Chiron": 58, "Saturn": -19}
 SPEED_TOLERANCE = 2.0
@@ -174,6 +180,19 @@ def check_data_files(data: str, report: Report) -> None:
     for folder in (EPHEMERIS_FOLDER, ZONEINFO_FOLDER, GEONAMES_FOLDER):
         if not any(rel.startswith(folder + "/") for rel in report.checksums):
             report.problems.append(f"checksum list has no entries for {folder}/")
+    report.problems += check_fixed_star_catalogue(report.checksums)
+
+
+def check_fixed_star_catalogue(checksums: Dict[str, str]) -> List[str]:
+    """sefstars.txt is required and must be the pinned file: listed with
+    exactly its SHA-256 (the loop above has checked the file against the list)."""
+    listed = checksums.get(FIXED_STAR_CATALOGUE)
+    if listed is None:
+        return [f"checksum list has no entry for {FIXED_STAR_CATALOGUE}"]
+    if listed != FIXED_STAR_SHA256:
+        return [f"{FIXED_STAR_CATALOGUE} is listed with SHA-256 {listed}, "
+                f"expected {FIXED_STAR_SHA256}"]
+    return []
 
 
 def check_reference_chart() -> List[str]:
@@ -203,6 +222,8 @@ def check_reference_chart() -> List[str]:
     for number, (cusp, wanted) in enumerate(zip(c.cusps, REFERENCE_CUSPS), 1):
         expect(f"house {number} cusp", " ".join(sign_and_degree(cusp)), " ".join(wanted))
     expect("moon phase", format_angle(c.moon_phase), REFERENCE_MOON_PHASE)
+    star, sign, degree = REFERENCE_FIXED_STAR
+    expect(star, " ".join(sign_and_degree(c.fixed_stars[star])), f"{sign} {degree}")
     for name, arcsec in REFERENCE_SPEEDS.items():
         got = c.row(name).speed * 3600.0
         if abs(got - arcsec) > SPEED_TOLERANCE:

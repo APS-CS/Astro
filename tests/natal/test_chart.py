@@ -7,7 +7,7 @@ import unittest
 
 from astrocal.core import ephemeris as eph
 from astrocal.core.angles import normalize, sign_and_degree
-from astrocal.natal import chart, selftest
+from astrocal.natal import chart, rules, selftest
 
 from . import astroseek
 
@@ -103,6 +103,19 @@ class ReferenceChartTest(unittest.TestCase):
         first = reference()
         chart.compute(dt.datetime(2050, 6, 1, 3, 0, tzinfo=UTC), -33.9, 151.2)
         self.assertEqual(reference(), first)
+
+    def test_fixed_stars(self):
+        # R23: every star of the rules, by name; Regulus 149.4171° = 29°25′ Leo.
+        c = reference()
+        self.assertEqual(list(c.fixed_stars), [name for name, _ in rules.FIXED_STARS])
+        self.assertEqual(sign_and_degree(c.fixed_stars["Regulus"]), ("Leo", "29°25′"))
+        self.assertAlmostEqual(c.fixed_stars["Regulus"], 149.4171, places=4)
+
+    def test_fixed_stars_default_to_empty(self):
+        c = reference()
+        old = chart.Chart(c.jd, c.lat, c.lon, c.house_system, c.cusps, c.rows, c.angles, c.day,
+                          c.moon_phase, c.stations)
+        self.assertEqual(old.fixed_stars, {})
 
     def test_rows(self):
         names = [p.name for p in reference().rows]

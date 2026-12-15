@@ -23,7 +23,7 @@
 - R7 Element, modalitet och polaritet för Solen–Pluto utan viktning; ASC och MC redovisas separat. Element (eld: Väduren, Lejonet och Skytten; jord: Oxen, Jungfrun och Stenbocken; luft: Tvillingarna, Vågen och Vattumannen; vatten: Kräftan, Skorpionen och Fiskarna). Modalitet (kardinal: Väduren, Kräftan, Vågen och Stenbocken; fast: Oxen, Lejonet, Skorpionen och Vattumannen; rörlig: Tvillingarna, Jungfrun, Skytten och Fiskarna). Polaritet: eld och luft maskulin; jord och vatten feminin. Hemisfärer efter hus: östra hus 10, 11, 12, 1, 2, 3; västra hus 4, 5, 6, 7, 8, 9; över horisonten hus 7, 8, 9, 10, 11, 12; under horisonten hus 1, 2, 3, 4, 5, 6.
 - R8 Härskare enligt tabellen i R6: per hus efter kuspens tecken, och för varje inneslutet tecken (ett tecken utan kusp). Härskarkedjor fram till slutdispositor (planet i eget tecken) eller sluten krets; alla ändpunkter redovisas. Ömsesidig reception: två planeter i varandras tecken.
 - R9 ASC/MC-mittpunkten (den kortare bågen): konjunktion högst 1°30′ med Solen–Pluto, Nordnoden, Lilith, Chiron, Lyckopunkten och Vertex.
-- R10 Inte med i version 1: fixstjärnor, Sol/Måne-mittpunkten, kontakter mellan asteroider utöver aspekterna mellan Ceres, Pallas, Juno och Vesta (R16) och asteroider på huskuspar.
+- R10 Inte med i version 1: Sol/Måne-mittpunkten, kontakter mellan asteroider utöver aspekterna mellan Ceres, Pallas, Juno och Vesta (R16) och asteroider på huskuspar.
 - R11 Sekt: dagfödd om Solen står i hus 7–12. Dag: Solen, Jupiter och Saturnus; natt: Månen, Venus och Mars; Merkurius hör till dagen om (Solen − Merkurius) mod 360 < 180, annars till natten.
 - R12 Glädje: Merkurius hus 1, Månen hus 3, Venus hus 5, Mars hus 6, Solen hus 9, Jupiter hus 11, Saturnus hus 12.
 - R13 Husens typ: hörnhus 1, 4, 7, 10; följande hus 2, 5, 8, 11; fallande hus 3, 6, 9, 12.
@@ -36,6 +36,7 @@
 - R20 Månfas: vinkeln (Månen − Solen) mod 360, skriven trunkerad; åtta faser om 45°: nymåne från 0°, tilltagande skära från 45°, första kvarteret från 90°, tilltagande gibbös måne från 135°, fullmåne från 180°, spridande fas från 225°, sista kvarteret från 270°, balsamisk fas från 315°. En gräns hör till fasen som börjar där. Redovisas i blocken för Solen och Månen.
 - R21 Morgon- eller aftonstjärna för Merkurius och Venus: elongationen planeten − Solen på longitud, i −180…+180°. Negativ: morgonstjärna (står väster om Solen och går upp före den); positiv: aftonstjärna (står öster om Solen och går ner efter den); exakt 0: i konjunktion med Solen. Avståndet skrivs trunkerat. R21 säger ingenting om huruvida planeten syns.
 - R22 Grad 0° eller 29°: när den trunkerade graden i tecknet är 0 eller 29, för Solen–Pluto, Nordnoden, Sydnoden, Lilith, Chiron, ASC och MC; Sydnoden i Nordnodens block. Inte för Ceres, Pallas, Juno, Vesta, Lyckopunkten och Vertex.
+- R23 Fixstjärnor: Algol (bePer), Alcyone (etTau), Aldebaran (alTau), Capella (alAur), Sirius (alCMa), Procyon (alCMi), Regulus (alLeo), Alkaid (etUMa), Algorab (deCrv), Spica (alVir), Arcturus (alBoo), Alphecca (alCrB), Antares (alSco), Vega (alLyr), Deneb Algedi (deCap) och Fomalhaut (alPsA), ur sefstars.txt efter beteckningen. Bara konjunktion och bara longitud (ingen latitud, deklination, parallell eller paran), högst 1°00′, gränsen inklusiv, mot ASC, MC, DSC, IC, Solen–Pluto, Nordnoden, Sydnoden, Lilith, Chiron, Lyckopunkten och Vertex. Orben skrivs trunkerad, med före, efter eller på som i R3 (faktorn står före eller efter stjärnan); sorterat efter orb, sedan i ordningen ovan. Egna rader för DSC i blocket för ASC, IC i blocket för MC och Sydnoden i blocket för Nordnoden. En rad står bara när någon stjärna är inom gränsen.
 
 ## 3. Horoskopets struktur
 
@@ -494,6 +495,7 @@
   - Pluto bikvintil Saturnus, orb 1°19′, separerande (R17)
 - Asteroider kring Pluto (R2):
   - Pluto konjunktion Pele (MPC 2202), orb 0°36′ (R2)
+- Fixstjärnor: Alkaid 0°52′ efter (R23)
 - Asteroidaspekter (R2):
   - Pluto trigon Amor (MPC 1221), orb 0°10′ (R2)
   - Pluto trigon Dynamene (MPC 200), orb 0°11′ (R2)

@@ -15,6 +15,9 @@ Swiss Ephemeris:
   Astrodienst in Switzerland 2026/05/26, based on JPL Ephemeris DE441",
   from github.com/aloistr/swisseph, commit
   cae9ecd4b201544d85e411aced17660932514d43.
+- sefstars.txt (the fixed star catalogue), from github.com/aloistr/swisseph,
+  commit e28c26536716e03c4530c93d08996e8d1fbb6a23, SHA-256
+  a9e3fbc1ac121f36458e2829848b41913d5d13b90c2b8c905bfb3811cea55599.
 - The 177 asteroid files in data/ephe/astN (short files, based on JPL
   Ephemeris DE441), from ephe.scryr.io, the source Astrodienst itself
   refers to at www.astro.com/ftp/swisseph/ephe/.

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import itertools
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fractions import Fraction
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
@@ -770,6 +770,44 @@ def edge_degree(lon: float) -> Optional[int]:
     return d if d in rules.EDGE_DEGREES else None
 
 
+# --- R23 fixed stars ------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class StarContact:
+    star: str
+    target: str
+    orb: float
+    side: str        # "före", "efter" or "på": where the target stands, as in R3
+    crosses: bool    # R14
+
+
+def fixed_star_contacts(targets: Dict[str, float], stars: Dict[str, float]) -> List[StarContact]:
+    """R23: every star within the limit of a target, in conjunction on longitude.
+    Sorted by target in point order, then written orb, then rules.FIXED_STARS."""
+    limit = rules.FIXED_STAR_ORB_ARCMIN / 60
+    found = []
+    for target in rules.FIXED_STAR_TARGETS:
+        if target not in targets:
+            continue
+        for index, (star, _) in enumerate(rules.FIXED_STARS):
+            if star not in stars:
+                continue
+            d = difference(targets[target], stars[star])
+            if abs(d) <= limit:
+                side = "före" if d < 0 else "efter" if d > 0 else "på"
+                found.append(((order(target), written_minutes(d), index),
+                              StarContact(star, target, abs(d), side,
+                                          crosses_sign(targets[target], stars[star],
+                                                       rules.CONJUNCTION))))
+    return [c for _, c in sorted(found, key=lambda f: f[0])]
+
+
+def fixed_star_text(c: StarContact) -> str:
+    """'Regulus 0°34′ före', with R14 when the star stands in another sign."""
+    return (f"{c.star} {arc(c.orb)} {c.side}"
+            + (", över teckengräns (R14)" if c.crosses else ""))
+
+
 def rules_lines() -> List[str]:
     """One line per rule, every value read from natal.rules."""
     planets = f"{rules.PLANETS[0]}–{rules.PLANETS[-1]}"
@@ -923,8 +961,17 @@ def rules_lines() -> List[str]:
            f"{' eller '.join(str(d) for d in rules.EDGE_DEGREES)}, för "
            f"{names_text(list(rules.EDGE_POINTS))}; Sydnoden i Nordnodens block. Inte för "
            f"{names_text(not_edge)}.")
+    stars = join([f"{n} ({d.lstrip(',')})" for n, d in rules.FIXED_STARS])
+    r23 = (f"R23 Fixstjärnor: {stars}, ur sefstars.txt efter beteckningen. Bara konjunktion och "
+           f"bara longitud (ingen latitud, deklination, parallell eller paran), högst "
+           f"{arcmin_text(rules.FIXED_STAR_ORB_ARCMIN)}, gränsen inklusiv, mot "
+           f"{names_text(rules.FIXED_STAR_TARGETS)}. Orben skrivs trunkerad, med före, efter "
+           f"eller på som i R3 (faktorn står före eller efter stjärnan); sorterat efter orb, "
+           f"sedan i ordningen ovan. Egna rader för "
+           + join([f"{join(v)} i blocket för {k}" for k, v in rules.COMPANIONS.items()])
+           + ". En rad står bara när någon stjärna är inom gränsen.")
     return [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18,
-            r19, r20, r21, r22]
+            r19, r20, r21, r22, r23]
 
 
 # --- the document -------------------------------------------------------------------------------------
@@ -959,6 +1006,7 @@ class _Sky:
     cusps: Tuple[float, ...]
     stations: Dict[str, Station]
     missing: Dict[str, str]          # a large asteroid without a position: why
+    stars: Dict[str, float] = field(default_factory=dict)   # R23, by star name
 
 
 def _sky(c: Chart, asteroid_rows: Sequence[AsteroidRow] = ()) -> _Sky:
@@ -981,7 +1029,7 @@ def _sky(c: Chart, asteroid_rows: Sequence[AsteroidRow] = ()) -> _Sky:
             missing[name] = rules.STATUS_NAMES.get(row.status, row.status)
         else:
             lons[name], speeds[name], houses[name] = row.lon, row.speed, row.house
-    return _Sky(lons, speeds, houses, tuple(c.cusps), stations, missing)
+    return _Sky(lons, speeds, houses, tuple(c.cusps), stations, missing, dict(c.fixed_stars))
 
 
 def _label(text: str, label: str) -> str:
@@ -1291,8 +1339,23 @@ def _block(name: str, sky: _Sky, day: bool, majors: List[AspectHit], minors: Lis
         mine = [c for c in contacts if c.target in own]
         out += _list(f"Asteroider kring {name}", [_contact_text(c, True) for c in mine
                                                    if c.angle == rules.CONJUNCTION], "R2")
+        out += _star_lines(own, sky)
         out += _list("Asteroidaspekter", [_contact_text(c, True) for c in mine
                                            if c.angle != rules.CONJUNCTION], "R2")
+    return out
+
+
+def _star_lines(own: Sequence[str], sky: _Sky) -> List[str]:
+    """R23: one line per point of the block with a star within the limit,
+    'Fixstjärnor, DSC: …' for a companion; nothing when there is none."""
+    targets = {n: sky.lons[n] for n in own if n in sky.lons}
+    found = fixed_star_contacts(targets, sky.stars)
+    out = []
+    for point in own:
+        mine = [fixed_star_text(c) for c in found if c.target == point]
+        if mine:
+            title = "Fixstjärnor" if point == own[0] else f"Fixstjärnor, {point}"
+            out.append(f"- {title}: {'; '.join(mine)} (R23)")
     return out
 
 

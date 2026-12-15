@@ -213,6 +213,41 @@ def file_body_source(jd: float, body: int) -> FilePosition:
     return FilePosition(xx[0], xx[3], path, start, end)
 
 
+# The fixed star catalogue Swiss Ephemeris reads from the ephemeris folder.
+FIXED_STAR_FILE = "sefstars.txt"
+
+
+def fixed_star_position(jd: float, designation: str) -> float:
+    """Apparent geocentric ecliptic longitude (degrees) of a fixed star from
+    sefstars.txt, looked up by its designation (",alLeo"), not by its name:
+    the catalogue lists several names for some stars.
+
+    With pyswisseph 2.10.3.2 a missing catalogue and an unknown star give the
+    same text ("could not find star name"), so whether the file is in the
+    ephemeris folder decides between EphemerisFileMissing and EphemerisError;
+    both carry the library's text. The star the library found must be the one
+    asked for: its returned name ends with the designation. Once read, the
+    catalogue stays in the library's memory for the thread until
+    release_thread, also if the ephemeris folder changes.
+    """
+    with LOCK:
+        _pin_thread()
+        try:
+            xx, name, retflags = swe.fixstar2_ut(designation, jd, swe.FLG_MOSEPH)
+        except swe.Error as exc:
+            text = str(exc)
+            if not os.path.isfile(os.path.join(_ephe_path, FIXED_STAR_FILE)):
+                raise EphemerisFileMissing(text) from None
+            raise EphemerisError(text) from None
+    if not name.endswith(designation):
+        raise EphemerisError(f"fixed star {designation!r}: the ephemeris returned {name!r}")
+    if not retflags & swe.FLG_MOSEPH:
+        raise EphemerisError(
+            f"Moshier ephemeris not used for fixed star {designation!r} at JD {jd} "
+            f"(returned flags {retflags})")
+    return xx[0]
+
+
 def houses(jd: float, lat: float, lon: float, system: bytes) -> Tuple[Tuple[float, ...], Tuple[float, ...]]:
     """House cusps 1-12 and ascmc (0 ASC, 1 MC, 2 ARMC, 3 Vertex; verified in
     natal phase 0) for a house system such as b"P" (Placidus) or b"O" (Porphyry)."""

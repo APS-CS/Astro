@@ -14,6 +14,7 @@ from ..core import ephemeris as eph
 from ..core.angles import difference, format_angle, normalize, sign_and_degree
 from ..core.timeutil import datetime_to_jd
 from . import stations as _stations
+from .rules import FIXED_STARS
 
 PLACIDUS, PORPHYRY = "Placidus", "Porphyry"
 POLAR_NOTE = "Placidus is undefined at this latitude; Porphyry used."
@@ -78,6 +79,8 @@ class Chart:
     moon_phase: float             # (Moon - Sun) mod 360
     # The nearest station of Mercury-Pluto and Chiron (fact sheet R5), by name.
     stations: Dict[str, _stations.Station] = field(default_factory=dict)
+    # Longitudes of the fixed stars of fact sheet R23, by name (rules.FIXED_STARS).
+    fixed_stars: Dict[str, float] = field(default_factory=dict)
 
     @property
     def note(self) -> str:
@@ -143,7 +146,8 @@ def _moving_points(jd: float, lat: float, lon: float, day: bool) -> Dict[str, fl
 
 def compute(utc: _dt.datetime, lat: float, lon: float) -> Chart:
     """The chart for a moment (aware UTC) and a place (degrees, east and
-    north positive). Raises eph.EphemerisFileMissing if seas_18.se1 is absent."""
+    north positive). Raises eph.EphemerisFileMissing if seas_18.se1 or
+    sefstars.txt is absent."""
     jd = datetime_to_jd(utc)
     with eph.LOCK:  # one consistent ephemeris state for the whole chart
         system, cusps, ascmc = _houses(jd, lat, lon)
@@ -157,6 +161,8 @@ def compute(utc: _dt.datetime, lat: float, lon: float) -> Chart:
         before = _moving_points(jd - MINUTE, lat, lon, day)
         after = _moving_points(jd + MINUTE, lat, lon, day)
         stations = _stations.compute(jd)
+        fixed_stars = {name: eph.fixed_star_position(jd, designation)
+                       for name, designation in FIXED_STARS}
     speeds = {k: difference(after[k], before[k]) / (2 * MINUTE) for k in now}
 
     def point(name, lon_, speed):
@@ -167,4 +173,4 @@ def compute(utc: _dt.datetime, lat: float, lon: float) -> Chart:
     rows.append(point("Vertex", now["Vertex"], speeds["Vertex"]))
     angles = {k: point(k, now[k], speeds[k]) for k in ("ASC", "MC", "DSC", "IC")}
     return Chart(jd, lat, lon, system, cusps, tuple(rows), angles, day,
-                 normalize(moon - sun), stations)
+                 normalize(moon - sun), stations, fixed_stars)

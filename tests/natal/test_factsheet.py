@@ -8,6 +8,7 @@ After an intended change, write it again with
 
     python -m tests.natal.test_factsheet --write
 """
+import dataclasses
 import os
 import re
 import sys
@@ -120,12 +121,17 @@ class ReferenceFileTest(unittest.TestCase):
         self.assertIn("- Solnärhet: förbränd, 5°42′ från Solen (R4)", t)        # Venus
         self.assertIn("- Sydnoden: 15°17′ Jungfrun, hus 11 (R15)", t)
         self.assertIn("- Mittpunkt: 25°16′ Lejonet (R9)", t)
+        # R23: Pluto 177°23′ against Alkaid 176°30′ (raw pyswisseph): 52′43″ after;
+        # the only star within 1°00′ of any target (next: Sirius 1°28′ from MC).
+        self.assertIn("### Pluto\n", t)
+        self.assertIn("- Fixstjärnor: Alkaid 0°52′ efter (R23)\n", block(t, "Pluto"))
+        self.assertEqual(len(re.findall(r"^- Fixstjärnor", t, re.M)), 1)
 
 
 class RulesSectionTest(unittest.TestCase):
     def test_one_line_per_rule(self):
         lines = fs.rules_lines()
-        self.assertEqual([l.split(" ")[0] for l in lines], [f"R{n}" for n in range(1, 23)])
+        self.assertEqual([l.split(" ")[0] for l in lines], [f"R{n}" for n in range(1, 24)])
 
     def test_values_come_from_the_constants(self):
         def arcmin(m):
@@ -147,7 +153,10 @@ class RulesSectionTest(unittest.TestCase):
             f"minst {rules.STELLIUM_MIN} av",
             f"±{rules.STATION_SEARCH_DAYS} dygn",
             f"Inte med i version {rules.RULES_VERSION}",
+            f"högst {arcmin(rules.FIXED_STAR_ORB_ARCMIN)}, gränsen inklusiv, mot ASC, MC, DSC, "
+            f"IC, Solen–Pluto, Nordnoden, Sydnoden, Lilith, Chiron, Lyckopunkten och Vertex.",
         ]
+        expected += [f"{n} ({d[1:]})" for n, d in rules.FIXED_STARS]
         expected += [f"{n} högst {arcmin(m)}" for n, m in rules.SUN_PROXIMITY]
         expected += [f"{s} {r}" for s, r in zip(rules.SIGNS, rules.RULERS)]
         expected += [f"{p} {rules.SIGNS[s]}" for p, s in rules.EXALTATIONS.items()]
@@ -174,6 +183,11 @@ class RulesSectionTest(unittest.TestCase):
             self.assertIn("exakt orb högst 0°30′", fs.rules_lines()[17])
         with mock.patch.object(rules, "ASTEROID_CONJUNCTION_ARCMIN", 90):
             self.assertIn("konjunktion högst 1°30′ mot ASC", fs.rules_lines()[1])
+        with mock.patch.object(rules, "FIXED_STAR_ORB_ARCMIN", 30):
+            self.assertIn("högst 0°30′, gränsen inklusiv", fs.rules_lines()[22])
+        with mock.patch.object(rules, "FIXED_STARS", (("Spica", ",alVir"),)):
+            self.assertTrue(fs.rules_lines()[22].startswith("R23 Fixstjärnor: Spica (alVir), ur"))
+        self.assertNotIn("ixstjärnor", fs.rules_lines()[9])
 
     @unittest.skipUnless(HAVE_EPHE, "data/ephe/seas_18.se1 not present")
     def test_the_sheet_prints_the_rules_used(self):
@@ -305,6 +319,32 @@ class RenderTest(unittest.TestCase):
                       "värdighet upphöjelse; ömsesidig reception med Saturnus (R18)\n", text)
         self.assertIn("- MC:s härskare: Saturnus (MC i Stenbocken), 5°00′ Väduren, hus 1, direkt; "
                       "värdighet fall; förbränd; ömsesidig reception med Mars (R18)\n", text)
+
+    def test_fixed_stars_in_the_blocks(self):
+        # R23. Solen 10°00′ stands 0°30′ before a star at 10°30′; DSC (180°)
+        # 0°15′ before one at 180°15′, in the ASC block; Sydnoden (110°)
+        # 0°15′ after one at 109°45′, in Nordnoden's block. Nothing near
+        # Månen 50°, ASC 0° or Nordnoden 290°.
+        c = dataclasses.replace(synthetic_chart(), fixed_stars={
+            "Algol": 10.5, "Spica": 180.25, "Regulus": 109.75, "Vega": 230.0 + 2.0})
+        text = self.render(c)
+        sun = block(text, "Solen")
+        self.assertIn("- Asteroider kring Solen: inga (R2)\n"
+                      "- Fixstjärnor: Algol 0°30′ före (R23)\n"
+                      "- Asteroidaspekter: inga (R2)\n", sun)
+        asc = block(text, "ASC")
+        self.assertIn("- Asteroider kring ASC: inga (R2)\n"
+                      "- Fixstjärnor, DSC: Spica 0°15′ före (R23)\n", asc)
+        self.assertNotIn("- Fixstjärnor: ", asc)
+        self.assertIn("- Fixstjärnor, Sydnoden: Regulus 0°15′ efter (R23)\n",
+                      block(text, "Nordnoden"))
+        for name in ("Månen", "Neptunus", "MC"):          # Neptunus 230°: Vega is 2° away
+            self.assertNotIn("Fixstjärnor", block(text, name), name)
+        self.assertEqual(text.count("Fixstjärnor"), 4)     # R23 in the rules, three lines
+
+    def test_without_fixed_stars_no_line(self):
+        text = self.render(synthetic_chart())
+        self.assertNotIn("- Fixstjärnor", section(text, 4))
 
     def test_without_asteroids(self):
         text = self.render(synthetic_chart())

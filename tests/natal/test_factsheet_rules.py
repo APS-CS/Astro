@@ -867,5 +867,60 @@ class SignBoundaryTest(unittest.TestCase):
         self.assertTrue(fs.crosses_sign(1.0, 239.0, 120))    # Väduren and Skorpionen: 5 signs
 
 
+# --- R23 fixed stars -----------------------------------------------------------------
+
+class FixedStarTest(unittest.TestCase):
+    """Conjunction on longitude, at most 1°00′ inclusive; d = point − star."""
+    REGULUS = 145.0
+
+    def found(self, targets, stars=None):
+        stars = {"Regulus": self.REGULUS} if stars is None else stars
+        return [(c.star, c.target, fs.fixed_star_text(c))
+                for c in fs.fixed_star_contacts(targets, stars)]
+
+    def test_limit_is_inclusive(self):
+        self.assertEqual(self.found({"Solen": self.REGULUS - 1.0}),
+                         [("Regulus", "Solen", "Regulus 1°00′ före")])
+        self.assertEqual(self.found({"Solen": self.REGULUS + 1.0}),
+                         [("Regulus", "Solen", "Regulus 1°00′ efter")])
+        self.assertEqual(self.found({"Solen": self.REGULUS - 1.0 - EPS}), [])
+        self.assertEqual(self.found({"Solen": self.REGULUS + 1.0 + EPS}), [])
+
+    def test_before_after_and_on(self):
+        # 0°34′30″ before: written truncated, 0°34′.
+        self.assertEqual(self.found({"Solen": self.REGULUS - 34.5 / 60}),
+                         [("Regulus", "Solen", "Regulus 0°34′ före")])
+        self.assertEqual(self.found({"Solen": self.REGULUS + 0.25}),
+                         [("Regulus", "Solen", "Regulus 0°15′ efter")])
+        self.assertEqual(self.found({"Solen": self.REGULUS}),
+                         [("Regulus", "Solen", "Regulus 0°00′ på")])
+
+    def test_across_zero_and_r14(self):
+        # 359°45′ is before a star at 0°15′, in Fiskarna against Väduren.
+        self.assertEqual(self.found({"Månen": 359.75}, {"Algol": 0.25}),
+                         [("Algol", "Månen", "Algol 0°30′ före, över teckengräns (R14)")])
+        self.assertEqual(self.found({"Månen": 0.5}, {"Algol": 0.25}),
+                         [("Algol", "Månen", "Algol 0°15′ efter")])
+
+    def test_sorted_by_written_orb_then_the_list(self):
+        # Spica 0°24′12″ and Algol 0°24′48″ are both written 0°24′: Algol comes
+        # first in FIXED_STARS. Regulus 0°15′ is tighter.
+        stars = {"Spica": 100.0 + 24.2 / 60, "Algol": 100.0 - 24.8 / 60, "Regulus": 100.25}
+        self.assertEqual([s for s, _, _ in self.found({"Solen": 100.0}, stars)],
+                         ["Regulus", "Algol", "Spica"])
+
+    def test_targets(self):
+        for target in rules.FIXED_STAR_TARGETS:
+            self.assertEqual(len(self.found({target: self.REGULUS})), 1, target)
+        for other in ("Ceres", "Pallas", "Juno", "Vesta"):
+            self.assertEqual(self.found({other: self.REGULUS}), [], other)
+        self.assertIn("DSC", rules.FIXED_STAR_TARGETS)
+        self.assertIn("Sydnoden", rules.FIXED_STAR_TARGETS)
+
+    def test_only_conjunction(self):
+        for angle in (30, 45, 60, 72, 90, 120, 135, 144, 150, 180):
+            self.assertEqual(self.found({"Solen": self.REGULUS + angle}), [], angle)
+
+
 if __name__ == "__main__":
     unittest.main()

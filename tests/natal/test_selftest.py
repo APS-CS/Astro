@@ -7,6 +7,7 @@ from unittest import mock
 
 from astrocal.core import ephemeris as eph
 from astrocal.core import timezones
+from astrocal.core.datafiles import parse_checksums, sha256_of
 from astrocal.natal import selftest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -76,6 +77,13 @@ class SelfTest(unittest.TestCase):
         os.remove(os.path.join(self.data, "zoneinfo", "Europe", "Oslo"))
         self.assertEqual(selftest.run(self.data).problems,
                          ["data file missing: zoneinfo/Europe/Oslo"])
+
+    def test_missing_fixed_star_catalogue_stops_start(self):
+        # sefstars.txt is required, unlike the asteroid files.
+        os.remove(os.path.join(self.data, "ephe", "sefstars.txt"))
+        report = selftest.run(self.data)
+        self.assertEqual((report.problems, report.missing_optional),
+                         (["data file missing: ephe/sefstars.txt"], []))
 
     def test_missing_asteroid_file_is_only_listed(self):
         with open(os.path.join(self.data, "checksums.sha256"), "a", encoding="utf-8") as fh:
@@ -172,6 +180,32 @@ class SelfTest(unittest.TestCase):
             self.assertEqual(selftest.main(["--data", self.data]), 0)
         printed = "".join(c.args[0] for c in out.write.call_args_list)
         self.assertTrue(printed.startswith("Self-test passed"))
+
+
+class FixedStarCatalogueTest(unittest.TestCase):
+    """sefstars.txt (R23): required and pinned, checked without the other data files."""
+    def test_pinned_in_the_checksum_list(self):
+        with open(os.path.join(DATA, "checksums.sha256"), encoding="utf-8") as fh:
+            listed = parse_checksums(fh.read())
+        self.assertEqual(listed["ephe/sefstars.txt"], selftest.FIXED_STAR_SHA256)
+        self.assertEqual(selftest.check_fixed_star_catalogue(listed), [])
+
+    @unittest.skipUnless(os.path.isfile(os.path.join(DATA, "ephe", "sefstars.txt")),
+                         "data/ephe/sefstars.txt not present")
+    def test_file_matches(self):
+        self.assertEqual(sha256_of(os.path.join(DATA, "ephe", "sefstars.txt")),
+                         "a9e3fbc1ac121f36458e2829848b41913d5d13b90c2b8c905bfb3811cea55599")
+
+    def test_not_optional(self):
+        self.assertFalse(selftest._is_optional("ephe/sefstars.txt"))
+        self.assertTrue(selftest._is_optional("ephe/ast0/se00433s.se1"))
+
+    def test_unlisted_or_other_file_stops_start(self):
+        self.assertEqual(selftest.check_fixed_star_catalogue({}),
+                         ["checksum list has no entry for ephe/sefstars.txt"])
+        problems = selftest.check_fixed_star_catalogue({"ephe/sefstars.txt": "0" * 64})
+        self.assertEqual(len(problems), 1)
+        self.assertIn("expected " + selftest.FIXED_STAR_SHA256, problems[0])
 
 
 if __name__ == "__main__":

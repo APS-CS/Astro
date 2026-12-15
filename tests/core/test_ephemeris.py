@@ -71,6 +71,49 @@ class FileBodyAndHousesTest(unittest.TestCase):
         found = swe.file_body_source(2440587.5, swe.CERES)
         self.assertEqual(os.path.basename(found.path), "seas_18.se1")
 
+    def test_missing_fixed_star_catalogue(self):
+        # pyswisseph says "could not find star name" both for a missing
+        # catalogue and an unknown star; the missing file decides. A catalogue
+        # read earlier stays in memory until the thread is released.
+        swe.release_thread()
+        try:
+            with tempfile.TemporaryDirectory() as empty:
+                swe.set_ephemeris_dir(empty)
+                with self.assertRaises(swe.EphemerisFileMissing) as cm:
+                    swe.fixed_star_position(2440587.5, ",alLeo")
+                self.assertIn("could not find star name ,alLeo", str(cm.exception))
+        finally:
+            swe.release_thread()
+
+    @unittest.skipUnless(os.path.isfile(os.path.join(EPHE, "sefstars.txt")),
+                         "data/ephe/sefstars.txt not present")
+    def test_unknown_fixed_star(self):
+        swe.set_ephemeris_dir(EPHE)
+        with self.assertRaises(swe.EphemerisError) as cm:
+            swe.fixed_star_position(2440587.5, ",xxYyy")
+        self.assertNotIsInstance(cm.exception, swe.EphemerisFileMissing)
+        self.assertIn("could not find star name ,xxYyy", str(cm.exception))
+
+    @unittest.skipUnless(os.path.isfile(os.path.join(EPHE, "sefstars.txt")),
+                         "data/ephe/sefstars.txt not present")
+    def test_fixed_star_by_designation(self):
+        # Regulus at the reference moment, 1969-12-31 23:00 UTC: 149.4171°
+        # (pyswisseph 2.10.3.2, the pinned catalogue).
+        swe.set_ephemeris_dir(EPHE)
+        self.assertAlmostEqual(swe.fixed_star_position(2440587.4583333335, ",alLeo"), 149.4171,
+                               places=4)
+
+    def test_fixed_star_must_be_the_one_asked_for(self):
+        fake = ((69.4, -5.5, 1.0, 0.0, 0.0, 0.0), "Rohini,alTau", swisseph.FLG_MOSEPH)
+        with mock.patch.object(swe.swe, "fixstar2_ut", return_value=fake):
+            with self.assertRaises(EphemerisError) as cm:
+                swe.fixed_star_position(2440587.5, ",alLeo")
+        self.assertIn("Rohini,alTau", str(cm.exception))
+        fake = ((149.4, 0.5, 1.0, 0.0, 0.0, 0.0), "Regulus,alLeo", swisseph.FLG_SWIEPH)
+        with mock.patch.object(swe.swe, "fixstar2_ut", return_value=fake):
+            with self.assertRaises(EphemerisError):
+                swe.fixed_star_position(2440587.5, ",alLeo")
+
     def test_polar_circle(self):
         with self.assertRaises(swe.PolarCircleError):
             swe.houses(2461041.5, 67.85, 20.22, b"P")

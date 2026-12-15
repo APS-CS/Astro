@@ -4,7 +4,7 @@ Status: **frågorna G1 och G2 är besvarade (avsnitt 8), och faktaarket är
 byggt.** Facitfilen `tests/natal/fixtures/faktaark_1970.md` väntar på
 granskning.
 
-Faktaarket är ett Markdown-dokument som tillämpar fasta regler (R1–R22) på
+Faktaarket är ett Markdown-dokument som tillämpar fasta regler (R1–R23) på
 en beräkning och skriver ut varje slutsats färdig, faktor för faktor. Den
 som läser det ska aldrig behöva räkna själv eller koppla ihop värden från
 olika tabeller.
@@ -22,7 +22,8 @@ uppdraget lämnar ett val öppet står beslutet här, märkt **Beslut**.
 |---|---|
 | `astrocal/natal/rules.py` | `RULES_VERSION = 1`, alla regeltabeller, namnlistor och gränsvärden som namngivna konstanter. Det enda stället där reglerna finns. |
 | `astrocal/natal/stations.py` | Stationssökningen (R5). Anropar efemeriden bara via `core/ephemeris.py`, under `LOCK`. |
-| `astrocal/natal/chart.py` | `compute` anropar stationssökningen i samma `LOCK` som resten av beräkningen och lägger resultatet i `Chart.stations`. Fältet har ett tomt standardvärde, så att befintliga `Chart(...)`-anrop fungerar. |
+| `astrocal/core/ephemeris.py` | `fixed_star_position(jd, designation)` (R23): `swe.fixstar2_ut` med Moshier, under `LOCK` efter `_pin_thread`. Ingen annan modul anropar swisseph. |
+| `astrocal/natal/chart.py` | `compute` anropar stationssökningen och räknar fixstjärnornas longituder (R23) i samma `LOCK` som resten av beräkningen och lägger resultaten i `Chart.stations` och `Chart.fixed_stars`. Fälten har tomma standardvärden, så att befintliga `Chart(...)`-anrop fungerar. |
 | `astrocal/natal/factsheet.py` | `render(chart, asteroid_rows, header) -> str`. En ren funktion utan fil-, nät- eller efemeridåtkomst. `header` innehåller alias, sammanfattningen från `api.summary` och appversionen: det är indata som inte finns i `Chart`. |
 | `astrocal/natal/api.py` | `result["export"]["markdown"]` (texten, som både fliken och nedladdningen använder) och `["markdown_name"]` (`natal_<alias>_<YYYYMMDD>.md`, via `export.filename`). |
 | `static/` | Fliken "Faktaark" visar texten i ett `<pre>` (med `textContent`, aldrig `innerHTML`) och har en kopieringsknapp. Exportknappen heter "Faktaark (Markdown)". |
@@ -241,10 +242,11 @@ säga "faktorerna".
 
 ### R10 Inte med i version 1
 
-Fixstjärnor, Sol/Måne-mittpunkten, kontakter mellan asteroider utöver
-aspekterna mellan Ceres, Pallas, Juno och Vesta (R16) och asteroider på
-huskuspar. De mindre aspekterna fanns inte i listan; de är nu med genom
-R17. Yod stod i listan; den är nu en figur i R1.
+Sol/Måne-mittpunkten, kontakter mellan asteroider utöver aspekterna mellan
+Ceres, Pallas, Juno och Vesta (R16) och asteroider på huskuspar. De mindre
+aspekterna fanns inte i listan; de är nu med genom R17. Yod stod i listan;
+den är nu en figur i R1. Fixstjärnor stod i listan; de är nu med genom R23,
+bara som konjunktion på longitud.
 
 ### R11 Sekt
 
@@ -270,7 +272,8 @@ konjunktion, 1 för halvsextil, 2 för sextil, 3 för kvadrat, 4 för trigon, 5
 för kvinkunx och 6 för opposition. Avviker det flaggas aspekten. Halvkvadrat,
 kvintil, sesquikvadrat och bikvintil är inte ett helt antal tecken och
 flaggas aldrig. Regeln gäller aspekterna (R16 och R17 inräknade), figurernas
-ben (för det par som ger benets orb), asteroidkontakterna och R9.
+ben (för det par som ger benets orb), asteroidkontakterna, R9 och
+fixstjärnorna (R23).
 
 ### R15 Sydnoden
 
@@ -451,6 +454,56 @@ Lyckopunkten och Vertex omfattas inte. 28°59′ är alltså inte med, så
 Merkurius 28°59′ Stenbocken i referensdiagrammet får ingen rad, men
 Neptunus 29°53′ Skorpionen får det.
 
+### R23 Fixstjärnor
+
+Sexton stjärnor, i denna ordning, med namn och beteckning i
+`sefstars.txt`: Algol (bePer), Alcyone (etTau), Aldebaran (alTau), Capella
+(alAur), Sirius (alCMa), Procyon (alCMi), Regulus (alLeo), Alkaid (etUMa),
+Algorab (deCrv), Spica (alVir), Arcturus (alBoo), Alphecca (alCrB), Antares
+(alSco), Vega (alLyr), Deneb Algedi (deCap) och Fomalhaut (alPsA). De slås
+upp med beteckningen (`,alLeo`), inte med namnet, eftersom katalogen har
+flera namn för samma stjärna (Regulus och Magha, Alkaid och Benetnash).
+Namnet som biblioteket returnerar måste sluta med den beteckning som
+begärdes.
+
+- **Källa:** `data/ephe/sefstars.txt` från github.com/aloistr/swisseph,
+  commit `e28c26536716e03c4530c93d08996e8d1fbb6a23`, SHA-256
+  `a9e3fbc1ac121f36458e2829848b41913d5d13b90c2b8c905bfb3811cea55599`.
+  Filen är obligatorisk: saknas den eller har den en annan kontrollsumma
+  startar appen inte. Positionen är skenbar, geocentrisk och tropisk, som
+  för planeterna (`swe.fixstar2_ut` med `FLG_MOSEPH`).
+- **Aspekt:** bara konjunktion, och bara på longitud. Latitud, deklination,
+  parallell och paran används inte.
+- **Gräns:** 1°00′ (`FIXED_STAR_ORB_ARCMIN`), inklusiv, jämförd med den
+  exakta orben.
+- **Mot:** samma punkter som asteroidernas konjunktioner i R2
+  (`FIXED_STAR_TARGETS = ASTEROID_TARGETS[CONJUNCTION]`): ASC, MC, DSC, IC,
+  Solen–Pluto, Nordnoden, Sydnoden, Lilith, Chiron, Lyckopunkten och
+  Vertex. Ceres–Vesta prövas inte.
+- **Före, efter och på** som i avsnitt 2, med faktorn mot stjärnan:
+  `d = difference(faktor, stjärna)`. "Regulus 0°34′ före" betyder att
+  faktorn står 0°34′ före Regulus, alltså lägre i zodiaken.
+- **Sortering:** efter orben som den skrivs (hela minuter), sedan i
+  ordningen ovan.
+- **R14:** står stjärnan i ett annat tecken än faktorn får den
+  ", över teckengräns (R14)", som alla kontakter i faktaarket.
+
+I faktorblocket står raden direkt efter "Asteroider kring [faktorn]" (R2),
+i samma block som den:
+
+    - Fixstjärnor: Regulus 0°34′ före; Spica 0°12′ efter (R23)
+
+DSC, IC och Sydnoden redovisas i ASC-, MC- och Nordnodens block, som i R2,
+på en egen rad: "- Fixstjärnor, DSC: …", som Sydnodens rad i R22. En rad
+står bara när någon stjärna är inom gränsen; finns ingen står ingen rad,
+till skillnad från de flesta andra regler.
+
+I referensdiagrammet står bara Alkaid inom gränsen: Pluto 27°23′ Jungfrun
+står 0°52′ efter den. Närmast därefter är Sirius 1°28′ från MC. Självtestet
+kontrollerar att Regulus står på 29°25′ Lejonet (149,4171°, trunkerat).
+
+RULES_VERSION förblir 1, som när R19–R22 lades till.
+
 **Beslut (R16 och R17):** DSC och IC ingår i båda, som i aspektberäkningen,
 och redovisas i ASC- respektive MC-blocket. "Samma undantag för axlarna
 som i dag" betyder att inget par av ASC, MC, DSC och IC sinsemellan räknas.
@@ -466,7 +519,7 @@ prövad.
 1. **Huvud:** alias, lokal tid med förkortning och UTC-offset, UTC, ort,
    koordinater, tidszon, hussystem, regelversion och appversion. Huvudet
    innehåller inget dagens datum, så samma indata ger samma fil.
-2. **Regler:** en rad per regel R1–R22. Varje värde, till exempel gränser,
+2. **Regler:** en rad per regel R1–R23. Varje värde, till exempel gränser,
    medelvärden och tabeller, genereras ur `rules.py`.
 3. **Horoskopets struktur:**
    - tyngdpunkter (R18);
@@ -505,7 +558,8 @@ prövad.
    | aspekter, sorterade efter orb (beräknat, R14, R15, R16) | alla; ASC-blocket även DSC:s, MC-blocket även IC:s |
    | mindre aspekter, sorterade efter orb (R14, R15, R17) | alla; ASC-blocket även DSC:s, MC-blocket även IC:s |
    | asteroider kring faktorn: konjunktioner (R2) | alla utom Ceres–Vesta; ASC även DSC, MC även IC, Nordnoden även Sydnoden |
-   | asteroidaspekter: övriga (R2) | som ovan |
+   | fixstjärnor inom 1°00′ (R23), bara när någon finns | som ovan; DSC, IC och Sydnoden på egna rader |
+   | asteroidaspekter: övriga (R2) | som asteroider kring faktorn |
 
 5. **Asteroidkontakter samlade:** först konjunktionerna, sedan övriga
    aspekter, båda sorterade efter orb (lika orb: punktordning, sedan
@@ -552,6 +606,15 @@ räknas aldrig genom att köra `factsheet.py` för att få fram facit.
   R22 0°00′, 0°59′, 1°00′, 28°59′, 29°00′, 29°59′ och Sydnoden; och ett
   påhittat diagram norr om polcirkeln (Tromsø 2001-06-21 12.00 lokal tid,
   Porphyry) som byggs utan fel.
+- `test_factsheet_rules.py`, R23: gränsen 1°00′ exakt och 1e-9° utanför
+  åt båda hållen, före, efter och på, över 0°/360° med R14, lika skriven
+  orb (ordningen i `FIXED_STARS`), målen (inte Ceres–Vesta) och att bara
+  konjunktionen räknas. `test_factsheet.py`: raderna i blocken, DSC och
+  Sydnoden på egna rader och ingen rad utan träff.
+- `tests/core/test_ephemeris.py`: saknad katalog (`EphemerisFileMissing`),
+  okänd beteckning (`EphemerisError`), fel stjärna tillbaka och Regulus i
+  referensdiagrammet. `test_selftest.py`: katalogen är obligatorisk och
+  fäst med sin kontrollsumma.
 - `test_factsheet_astroseek.py`: acceptanstest för R16 och R17 mot två
   listor från Astro-Seek för referensdiagrammet, med standardinställningar
   och alla mindre aspekter påslagna, enligt jämförelseregeln 1.8:
