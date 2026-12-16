@@ -580,5 +580,58 @@ class CoverageTest(unittest.TestCase):
             self.assertIn("FEL", [n for n, _ in aspects(text)], text)
 
 
+def _with_line_in_block(lines, block, line):
+    """The sheet with line added after the position line of a factor block."""
+    start = lines.index(f"### {block}")
+    i = next(n for n in range(start, len(lines)) if lines[n].startswith("- Position:"))
+    return lines[:i + 1] + [line] + lines[i + 1:]
+
+
+class FixedStarTest(unittest.TestCase):
+    """R23: the reference sheet has Pluto 0°52′ after Alkaid; a made-up sheet adds two
+    stars at DSC, in the form factsheet.py writes them."""
+    LINES = ARK.split("\n")
+    FAKTA = kt.Fakta(LINES)
+    MADE_UP = _with_line_in_block(LINES, "ASC", "- Fixstjärnor, DSC: Spica 0°10′ före, över "
+                                  "teckengräns (R14); Arcturus 0°41′ efter (R23)")
+    MADE_UP_FAKTA = kt.Fakta(MADE_UP)
+
+    def found(self, text, fakta=FAKTA):
+        return [f for f in kt.kontrollera_fakta(text.split("\n"), fakta, "sv")
+                if f.kategori in ("fixstjärna", "gradtal")]
+
+    def test_read_from_the_sheet(self):
+        self.assertEqual(len(self.FAKTA.stjarnor), 16)
+        self.assertEqual(self.FAKTA.stjarnor[0], "Algol")
+        self.assertIn("Deneb Algedi", self.FAKTA.stjarnor)
+        self.assertEqual(self.FAKTA.stjarnkontakter, {"Pluto": [("Alkaid", "0°52′ efter")]})
+        self.assertEqual(self.MADE_UP_FAKTA.stjarnkontakter["DSC"],
+                         [("Spica", "0°10′ före"), ("Arcturus", "0°41′ efter")])
+
+    def test_the_orb_belongs_to_the_contact(self):
+        self.assertEqual(fel(self.found("Pluto står 0°52′ efter Alkaid.")), [])
+
+    def test_a_star_without_a_contact(self):
+        self.assertEqual([f.niva for f in self.found("Pluto står nära Spica.")], [kf.FEL])
+        self.assertEqual(fel(self.found("Spica står på descendenten.", self.MADE_UP_FAKTA)), [])
+
+    def test_a_star_with_another_factor(self):
+        self.assertEqual([f.niva for f in self.found("Venus har något av Alkaid.")], [kf.GRANSKA])
+        self.assertEqual(self.found("Alkaids lynne är skarpt."), [])
+
+    def test_coverage(self):
+        def missing(text, faktorer, lines=self.LINES, fakta=self.FAKTA):
+            return [l for l in kt.kontrollera_tackning(lines, text.split("\n"), fakta, "sv", faktorer)
+                    if "(R23)" in l]
+        self.assertEqual(missing("", ["Pluto"]),
+                         ["GRANSKA [täckning] Pluto och Alkaid, 0°52′ efter (R23), nämns inte"])
+        self.assertEqual(missing("Pluto och Alkaid.", ["Pluto"]), [])
+        self.assertEqual(missing("", ["Venus"]), [])
+        both = missing("Arcturus.", ["DSC"], self.MADE_UP, self.MADE_UP_FAKTA)
+        self.assertEqual(len(both), 1)
+        self.assertIn("DSC och Spica, 0°10′ före", both[0])
+        self.assertEqual(missing("", ["ASC"], self.MADE_UP, self.MADE_UP_FAKTA), [])
+
+
 if __name__ == "__main__":
     unittest.main()

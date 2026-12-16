@@ -42,9 +42,9 @@ Tabeller, horoskophjul och bilder görs när dokumentet sammanställs och hör i
 
 ## 2. Arbetsordning
 
-1. Föreslå röda trådar och temat för Helhetsbilden (avsnitt 3 och 4), med hänvisning till regelnumren. Vänta på godkännande.
-2. Skriv ett avsnitt i taget. Före varje avsnitt visas ett arbetsunderlag i tabellform med de faktaarksrader som avsnittet bygger på. Underlaget hör inte till leverabeln.
-3. Kontrollera avsnittet (`kontrollera_text.py`, språkgranskningen), leverera det och vänta på "kör".
+1. Föreslå röda trådar och temat för Helhetsbilden (avsnitt 3 och 4), med hänvisning till regelnumren. Vänta på godkännande. Det är det enda stoppet.
+2. Skriv sedan alla avsnitt som beställningen omfattar, i ordningen i avsnitt 1, utan att vänta mellan dem. Varje avsnitt får ett arbetsunderlag i en separat fil. Underlaget hör inte till leverabeln.
+3. Kontrollera varje avsnitt (`kontrollera_text.py`, språkgranskningen, läsarläsningen) innan nästa skrivs. Leverera hela leveransen samlat (`SKILL.md`, steg 4).
 
 ## 3. Röda trådar
 
@@ -65,7 +65,7 @@ En sammanhängande text **utan delrubriker och utan fetstilta faktornamn**. Den 
 | b. Ljusen och de personliga planeterna | Solen, Månen, ascendenten, Merkurius och Venus, ett stycke var | Faktorblocken, R20, R21 |
 | c. Det tematiska avsnittet | Horoskopets starkaste betoning, till exempel ett fullt hus, ett stellium eller en figur som binder ihop många faktorer | R1, R18, R19, stellium |
 | d. Djupet och vägen | De planeter som inte tagits i b och c, noderna, Chiron, Lilith, inneslutna tecken och Lyckopunkten | Faktorblocken, R15 |
-| e. Asteroiderna | Bara de som står inom 1° från en axel, Solen, Månen eller en planet, och grupper om minst tre kring samma punkt. Ordnade efter var de står, inte efter grupp. De fristående texterna tar med fler (avsnitt 5, punkt 7) | R2, R16 |
+| e. Asteroiderna och fixstjärnorna | Asteroider bara när de står inom 1° från en axel, Solen, Månen eller en planet, och grupper om minst tre kring samma punkt. Fixstjärnor bara vid en axel, Solen eller Månen. Ordnade efter var de står, inte efter grupp. De fristående texterna tar med fler (avsnitt 5, punkt 7) | R2, R16, R23 |
 
 Temat i steg c föreslås av Claude och godkänns av användaren innan något skrivs.
 
@@ -77,12 +77,30 @@ Varje fristående text följer samma ordning:
 2. Tecknet, med mytologi som knyts till placeringen.
 3. Huset.
 4. Härskaren och var den står, och vilka hus faktorn själv härskar över (R8).
-5. Faktorns tillstånd, när faktaarket redovisar dem: rörelse och närmaste station (R5), värdighet (R6), solnärhet (R4), sekt (R11), glädje och hustyp (R12, R13), morgon- eller aftonstjärna (R21), grad 0° eller 29° (R22) och, för Solen och Månen, månfasen (R20).
-6. Aspekterna, de tätaste först, både stödjande och spänningsfyllda. Varje spänning följs av en väg ut som knyts till en placering (`tolkning.md`, avsnitt 5).
-7. Asteroiderna kring faktorn: alla kontakter i R2 och R16, ordnade och vägda enligt `asteroider.md`, avsnitt 8.
+5. Faktorns tillstånd (R4, R5, R6, R11, R12, R13, R20, R21, R22) **vägs in**. Bara det som bär betydelse skrivs ut, med omskrivning enligt fackordslistan i `stil.md`. Oftast är det värdigheten, en station nära födelsen eller månfasen. Högst två tillstånd per text.
+6. Aspekterna: de som bär mest, både stödjande och spänningsfyllda. Varje spänning följs av en väg ut som knyts till en placering (`tolkning.md`, avsnitt 5). Övriga aspekter vägs in.
+7. Asteroiderna och fixstjärnorna: högst två asteroider, och bara i konjunktion med faktorn, valda enligt `asteroider.md`, avsnitt 8. Högst en fixstjärna ur faktorns rad i R23, läst enligt `fixstjarnor.md`.
 8. En avslutande mening som knyter ihop. Den tillför något och upprepar inte (`fallor.md`, F34).
 
+### Tak för det som skrivs ut
+
+Taket gäller vad som står i löptexten. Allt annat vägs in och redovisas i arbetsunderlaget.
+
+| Text | Stora aspekter | Mindre aspekter | Tillstånd | Asteroider | Fixstjärnor |
+|---|---|---|---|---|---|
+| Planet, hörn eller punkt | Högst 4 | Högst 1 | Högst 2 | Högst 2, i konjunktion | Högst 1 |
+| Hus (avsnitt 8) | Inga, utom en som bär husets slutsats | Inga | Inga | Högst 1 | Inga |
+| Nod | Högst 3 | Högst 1 | Inga | Högst 2, i konjunktion | Högst 1 |
+| De sex asteroiderna | Högst 3 | Inga | Inga | Inga | Inga |
+| Helhetsbilden | Bara de som bär en röd tråd eller ett tema | Inga | Sekt och månfas en gång var, med omskrivning | Enligt steg e | Enligt steg e |
+
+En tung faktor, som horoskopets härskare, får överskrida taket med en aspekt.
+
+### Upprepning
+
 Texten ska kunna läsas för sig. Det som redan har stått i Helhetsbilden får därför stå igen, men med andra ord.
+
+En väg ut berättas fullt ut en gång i leveransen, där den hör hemma. I andra avsnitt räcker en kort hänvisning med andra ord. Samma sak gäller de röda trådarna: de återkommer som tema, inte som upprepade meningar.
 
 Mytologi som berättas i sin helhet berättas en gång i hela leverabeln, där den hör hemma. I andra avsnitt räcker en kort hänvisning. Samma sak gäller rättelser av populära myter.
 

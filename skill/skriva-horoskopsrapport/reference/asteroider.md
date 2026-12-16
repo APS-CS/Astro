@@ -58,7 +58,7 @@ De främsta asteroiderna och reglerna för de övriga. Bara kontrollerade uppgif
 
 ## 8. Övriga asteroider
 
-Alla asteroider i faktaarket kan tas med. Tyngden ligger på de sex ovan.
+Alla asteroider i faktaarket *kan* tas med, men inte alla *ska*. Tyngden ligger på de sex ovan.
 
 **Vikt**, från tyngst till lättast:
 
@@ -72,7 +72,8 @@ Inom samma nivå avgör orben, snävast först. Grupper om minst tre kring samma
 **Urval per avsnitt:**
 
 - Helhetsbilden, steg e: bara de som står inom 1°, och grupper om minst tre (`disposition.md`, avsnitt 4).
-- Fristående texter: alla kontakter i faktorns block. Nivå 1 och 2 får egna meningar, nivå 3 och 4 kan samlas i en mening.
+- Fristående texter: högst två asteroider, och bara i konjunktion med faktorn. Nivå 1 och 2 går först. Aspekter mot asteroider (nivå 4) vägs in men nämns inte i löptexten.
+- En asteroid nämns bara om den tillför en innebörd. En uppräkning av namn utan innebörd skrivs aldrig (`fallor.md`, F41).
 - Valet görs efter vikt och orb, aldrig efter vilken myt som är känd (`fallor.md`, F35).
 
 **Myt och namn:**

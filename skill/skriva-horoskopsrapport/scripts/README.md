@@ -32,7 +32,7 @@ Kontrollerar att faktaarket är helt och har den form skillen är skriven för. 
 | avsnitt | första raden eller avsnitten 1–6 inte stämmer. Med ett alias är första raden `# Faktaark: <alias>` |
 | huvud | ett fält i huvudet saknas, är tomt eller förekommer flera gånger |
 | regelversion | regelversionen är en annan än den förväntade |
-| regler | regelraderna R1–R22 inte finns en gång var, i ordning |
+| regler | regelraderna R1–R23 inte finns en gång var, i ordning |
 | struktur | underavsnitten i avsnitt 3 inte stämmer |
 | hus | underavsnittet Hus inte har husraderna 1–12 |
 | faktorer | de 21 faktorblocken eller deras positioner inte stämmer. Ceres–Vesta utan position ger GRANSKA |
@@ -60,6 +60,7 @@ Kör först kontrollen av faktaarket och stannar med exitkod 1 om den ger FEL. S
 | versal | | "solen" eller "månen" med gemen (svenska) |
 | hus med ord | | "hus 9" (svenska) |
 | precision | | "några bågminuter", "a few arcminutes" |
+| fixstjärna | en stjärna ur R23 nämns men står inte i någon fixstjärnerad i faktaarket | stjärnan står i faktaarket, men vid en annan faktor än dem som nämns i meningen |
 
 Faktorerna är de i faktaarkets avsnitt 4, Sydnoden, DSC och IC, samt asteroiderna i bilagan. "Sol" och "Måne" räknas som Solen och Månen ("din Måne står i Vågen"). Axlarna räknas som husen 1, 4, 7 och 10. Asteroidnamn som också är vanliga ord (Karma, Lust, Union med flera), och "solen", "månen", "din sol", "din måne" och "vertex" med gemen, ger högst GRANSKA.
 
@@ -97,6 +98,7 @@ För en faktor, ur dess block:
 |---|---|
 | Aspekt (beräknat), aspekt mot Ceres, Pallas, Juno eller Vesta (R16) eller mindre aspekt (R17), med orb högst 1°00′ | båda faktorernas namn i samma mening |
 | Asteroidkontakt (R2), alla | asteroidens namn |
+| Fixstjärna (R23), alla | stjärnans namn |
 | Värdighet (R6), när den inte är "ingen" | "eget tecken", "hemma", "exil", "upphöjd", "upphöjelse" eller "fall" |
 | Solnärhet (R4), när den inte är "ingen" | "förbränd", "cazimi" eller "under strålarna" |
 | Hastighet (R5), när klassen är "nära station" eller "långsam" | "långsam", "station", "stillastående" eller "vänder" |

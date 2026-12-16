@@ -12,7 +12,7 @@ import unicodedata
 from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 FÖRVÄNTAD_REGELVERSION = 1
-FÖRVÄNTADE_REGLER = 22
+FÖRVÄNTADE_REGLER = 23
 
 AVSNITT = ("## 1. Huvud", "## 2. Regler", "## 3. Horoskopets struktur", "## 4. Faktorer",
            "## 5. Asteroidkontakter", "## 6. Bilaga")

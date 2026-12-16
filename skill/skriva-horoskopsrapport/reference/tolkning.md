@@ -24,7 +24,7 @@ Principerna för hur ett horoskop tolkas i en rapport: vad tolkningen får bygga
 | Lager | Vem | Vad |
 |---|---|---|
 | Beräkning | AstroNatal | Positioner, hus, aspekter och orbar |
-| Regler | AstroNatal (R1–R22) | Figurer, värdighet, härskare, tyngdpunkter, hus, månfas och tillstånd |
+| Regler | AstroNatal (R1–R23) | Figurer, värdighet, härskare, tyngdpunkter, hus, månfas, tillstånd och fixstjärnor |
 | Betydelser | Skillens referensfiler | Vad planeter, tecken, hus och aspekter står för |
 | Omdöme | Du, med användarens godkännande | Urval, vikt och sammanhang |
 
@@ -35,6 +35,8 @@ Principerna för hur ett horoskop tolkas i en rapport: vad tolkningen får bygga
 
 Börja med avsnitt 3 i faktaarket, i den här ordningen: Tyngdpunkter (R18), Figurer (R1), Stellium, Härskare (R8), Hus (R19) och Element (R7). Det är där horoskopets bärande drag syns.
 
+Urvalet avgör vad som skrivs ut. Allt i faktaarket vägs in, men bara det som bär mest står i texten. Taket per avsnitt står i `disposition.md`, avsnitt 5.
+
 Det som brukar väga tyngst, i ungefärlig ordning:
 
 1. Solen, Månen och ASC, samt horoskopets härskare.
@@ -42,7 +44,7 @@ Det som brukar väga tyngst, i ungefärlig ordning:
 3. Snäva stora aspekter (R18) och planeter i hörnhus.
 4. Övriga stora aspekter, värdighet (R6), solnärhet (R4) och reception (R8).
 5. Ceres, Pallas, Juno och Vesta (R16) och de mindre aspekterna (R17).
-6. Övriga asteroider (R2): de kompletterar och nyanserar, men bär aldrig en tolkning ensamma.
+6. Övriga asteroider (R2) och fixstjärnor (R23): de kompletterar och nyanserar, men bär aldrig en tolkning ensamma. En fixstjärna vid en axel, Solen eller Månen väger mer (`fixstjarnor.md`, avsnitt 1).
 
 Särskilda fall:
 
@@ -83,7 +85,8 @@ Krav på mytologin:
 
 Det som inte står i faktaarket tas inte med, eftersom det inte går att kontrollera:
 
-- det som R10 undantar: fixstjärnor, Sol/Måne-mittpunkten, asteroider på huskuspar och kontakter mellan asteroider utöver R16;
+- det som R10 undantar: Sol/Måne-mittpunkten, asteroider på huskuspar och kontakter mellan asteroider utöver R16;
+- fixstjärnor utöver R23: andra stjärnor, andra aspekter än konjunktion, deklination, parallell och paran;
 - dekaner, termer och andra system som faktaarket inte räknar fram (`fallor.md`, F25);
 - synlighet, soltid och annan astronomi som kräver egen beräkning (`fallor.md`, F23 och F24);
 - transiter, progressioner och solreturer, som är andra leveranstyper;

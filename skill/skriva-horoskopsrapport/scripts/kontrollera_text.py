@@ -38,6 +38,9 @@ _ASPEKTRAD = re.compile(r"(.+?)(?: \(MPC (\d+)\))? (" + "|".join(ASPEKTER)
                         + r") (.+?)(?: \(MPC (\d+)\))?, orb (\d+)°(\d\d)′")
 _TILLAGG = re.compile(r"; alltså (\S+) (" + "|".join(ASPEKTER) + r") (\S+) \(R(?:15|18)\)")
 _GRAD = r"(\d+)°(\d\d)′"
+# R23: "- Fixstjärnor[, DSC]: Alkaid 0°52′ efter[, över teckengräns (R14)]; … (R23)".
+_STJARNRAD = re.compile(r"Fixstjärnor(?:, (\S+))?$")
+_STJARNA = re.compile(r"(?:^|; )([^;]+?) " + _GRAD + r" (före|efter|på)")
 _POSITION = re.compile(_GRAD + " (" + "|".join(TECKEN) + r")(?:, hus (\d+))?")
 # Axlarna är kusparna 1, 4, 7 och 10 (R3); faktaarket skriver inget hus för dem.
 AXELHUS = {"ASC": 1, "IC": 4, "DSC": 7, "MC": 10}
@@ -64,6 +67,9 @@ class Fakta:
         self.manfas: Set[Grad] = set()
         self.husstorlek: Dict[str, Set[Grad]] = {}
         self.asteroider: List[str] = []
+        # R23: stjärnorna i regeln, och kontakterna per punkt som (stjärna, "0°52′ efter").
+        self.stjarnor: List[str] = _stjarnor_i_regeln(rader)
+        self.stjarnkontakter: Dict[str, List[Tuple[str, str]]] = {}
         self._las_block(rader)
         self._las_bilaga(rader)
         self._las_aspekter(rader)
@@ -102,6 +108,12 @@ class Fakta:
                     self.solavstand[namn] = _grader(_GRAD, varde)
                 elif falt == "Månfas":
                     self.manfas |= _grader(_GRAD, varde)
+                elif (s := _STJARNRAD.match(falt)):
+                    punkt = s[1] or namn
+                    for k in _STJARNA.finditer(varde):
+                        self.stjarnkontakter.setdefault(punkt, []).append(
+                            (k[1], f"{k[2]}°{k[3]}′ {k[4]}"))
+                        self._grad(int(k[2]), int(k[3]), punkt, k[1])
                 elif falt == "Rörelse":
                     for n in (namn,) + (foljare if namn == "Nordnoden" else ()):
                         self.retrograd[n] = varde.startswith("retrograd")
@@ -142,6 +154,18 @@ class Fakta:
 
     def aspekter_mellan(self, a: str, b: str) -> Set[str]:
         return self.aspekter.get(frozenset((a, b)), set())
+
+    def stjarnans_punkter(self, stjarna: str) -> List[str]:
+        return [p for p, k in self.stjarnkontakter.items() if any(s == stjarna for s, _ in k)]
+
+
+def _stjarnor_i_regeln(rader: Sequence[str]) -> List[str]:
+    """Namnen i regelraden R23, "Algol (bePer), …, ur sefstars.txt"."""
+    for rad in rader:
+        m = re.match(r"- R23 [^:]+: (.+?), ur ", rad)
+        if m:
+            return re.findall(r"(?:^|, | och )([^,()]+?) \(\w+\)", m[1])
+    return []
 
 
 def _grader(monster, rad: str) -> Set[Grad]:
@@ -753,7 +777,27 @@ def kontrollera_fakta(rader: Sequence[str], fakta: Fakta, sprak: str) -> List[Fy
     for s in stycken(rader):
         for plats, text in s.meningar():
             fynd += [Fynd(s.rad(plats + p), niva, kategori, beskrivning) for p, niva, kategori,
-                     beskrivning in Mening(text, monster, fakta).kontrollera()]
+                     beskrivning in Mening(text, monster, fakta).kontrollera()
+                     + kontrollera_stjarnor(text, monster, fakta)]
+    return fynd
+
+
+def kontrollera_stjarnor(text: str, monster: Sprak, fakta: Fakta) -> List[Tuple[int, str, str, str]]:
+    """R23: en fixstjärna i texten ska ha en kontakt i faktaarket, och en faktor i samma
+    mening ska vara en av stjärnans punkter."""
+    fynd = []
+    for stjarna in fakta.stjarnor:
+        for m in re.finditer(rf"(?<![\w-]){re.escape(stjarna)}(?:s|['’]s)?(?![\w-])", text):
+            punkter = fakta.stjarnans_punkter(stjarna)
+            if not punkter:
+                fynd.append((m.start(), FEL, "fixstjärna",
+                             f"{visa(stjarna)} står inte i någon fixstjärnerad i faktaarket (R23)"))
+                continue
+            namn = {f.namn for f in monster.faktorer(text)}
+            if namn and not namn & set(punkter):
+                fynd.append((m.start(), GRANSKA, "fixstjärna",
+                             f"{visa(stjarna)} står i faktaarket vid {', '.join(punkter)} (R23), "
+                             f"inte vid {', '.join(sorted(namn))}"))
     return fynd
 
 
@@ -916,6 +960,10 @@ class Tackning:
                 asteroid = avmarkera(m[4])
                 self._krav(bool(re.search(rf"(?<!\w){re.escape(asteroid)}(?:['’]?s)?(?!\w)", self.text)),
                            f"{namn} {m[3]} {asteroid}, orb {m[6]}°{m[7]}′", "R2")
+            elif (s := _STJARNRAD.match(rad[2:].partition(": ")[0])) and (s[1] or vard) == namn:
+                for k in _STJARNA.finditer(rad.partition(": ")[2]):
+                    self._krav(bool(re.search(rf"(?<![\w-]){re.escape(k[1])}", self.text)),
+                               f"{namn} och {k[1]}, {k[2]}°{k[3]}′ {k[4]}", "R23")
             elif rad.startswith("- ") and vard == namn:
                 falt, _, varde = re.sub(r" \(\w+\)$", "", rad[2:]).partition(": ")
                 self._tillstand(namn, falt, varde)

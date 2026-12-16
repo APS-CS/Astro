@@ -2,18 +2,20 @@
 
 En godkänd form för en fristående text, skriven om referenshoroskopet 1970 (1 januari 1970 kl. 00.00, Stockholm). Horoskopet är inte en kunds. Exemplet visar hur arbetsunderlaget och texten hänger ihop och hur mallen i `disposition.md`, avsnitt 5, följs.
 
-## Arbetsunderlag (visas i chatten, ingår inte i leverabeln)
+## Arbetsunderlag (skrivs till arbetsunderlag.md, ingår inte i leverabeln)
 
-| Steg i mallen | Faktaarksrad | Källa |
-|---|---|---|
-| Tecken och hus | Position: 10°10′ Vågen, hus 1 | Beräknat |
-| Härskare | Härskare: Venus, i Stenbocken i hus 3; kedjan slutar i den slutna kretsen Venus–Saturnus; ömsesidig reception Venus och Saturnus | R8 |
-| Månfas | 270°03′, sista kvarteret | R20 |
-| Figur | T-kvadrat Solen, Månen, MC; spets Månen | R1 |
-| Aspekter | Kvadrat Solen 0°03′; konjunktion Uranus 1°27′; konjunktion ASC 1°50′; kvadrat MC 2°01′; kvadrat Venus 5°46′ | Beräknat |
-| Väg ut | Tomt ben: 10°10′ Väduren, hus 7 | R1 |
-| Asteroider | Amalthea 1°23′, Persephone 1°30′ | R2 |
-| Tolkning | Betydelser ur `planeter.md`, `tecken.md`, `hus.md`, `samband.md` (K1, K2, K9, K11, K13) | Tolkning |
+Utdrag. Ett fullständigt underlag har en rad per rad i faktorns block.
+
+| Steg i mallen | Faktaarksrad | Källa | Beslut |
+|---|---|---|---|
+| Tecken och hus | Position: 10°10′ Vågen, hus 1 | Beräknat | i texten |
+| Härskare | Härskare: Venus, i Stenbocken i hus 3; kedjan slutar i den slutna kretsen Venus–Saturnus; ömsesidig reception Venus och Saturnus | R8 | i texten |
+| Månfas | 270°03′, sista kvarteret | R20 | i texten |
+| Figur | T-kvadrat Solen, Månen, MC; spets Månen | R1 | i texten |
+| Aspekter | Kvadrat Solen 0°03′; konjunktion Uranus 1°27′; konjunktion ASC 1°50′; kvadrat MC 2°01′; kvadrat Venus 5°46′ | Beräknat | i texten, utom ASC, som vägs in (står i husstycket) |
+| Väg ut | Tomt ben: 10°10′ Väduren, hus 7 | R1 | i texten |
+| Asteroider | Amalthea 1°23′, Persephone 1°30′ | R2 | i texten (två, båda i konjunktion) |
+| Tolkning | Betydelser ur `planeter.md`, `tecken.md`, `hus.md`, `samband.md` (K1, K2, K9, K11, K13) | Tolkning | |
 
 ## Text
 
@@ -29,10 +31,31 @@ Venus härskar över Vågen och står i Stenbocken i det tredje huset. Din vilja
 
 Du föddes när Månen var i sista kvarteret. Det är fasen då något har mognat och ska sorteras. Den ger ett känsloliv som gärna värderar och väljer ut det som är värt att behålla.
 
-Månen står i en i det närmaste exakt kvadrat till Solen och i kvadrat till MC. Tillsammans bildar de en spänningsfigur där Månen är spetsen. Viljan i Solen och kraven från yrkeslivet möts i dina känslor. Det är där spänningen samlas. Det kan kännas som att behoven av vila och harmoni ständigt får vika för det som ska göras. Vägen ut ligger i Väduren i det sjunde huset, mittemot Månen. Där finns modet att säga vad du behöver i dina nära relationer. När du låter någon annan bära med dig blir spänningen en drivkraft och inte en börda.
+Månen står i en i det närmaste exakt kvadrat till Solen och i kvadrat till MC. Tillsammans bildar de en spänningsfigur där Månen är spetsen. Viljan i Solen och kraven från yrkeslivet möts i dina känslor. Det är där spänningen samlas. Det kan kännas som att behoven av vila och harmoni ständigt får vika för det som ska göras. Vägen ut ligger i Väduren i det sjunde huset, mittemot Månen. Där finns modet att säga vad du behöver i dina nära relationer. När du låter någon annan bära med dig blir spänningen en drivkraft.
 
 Uranus står tillsammans med Månen. Känslorna kan växla snabbt och du behöver frihet även i det nära. Det oväntade kan ge dig energi när du själv får välja det. Kvadraten till Venus gör att det du känner och det du värdesätter ibland drar åt olika håll. Det är en påminnelse om att ta dina egna behov på lika stort allvar som andras.
 
 Nära Månen står asteroiden Amalthea, geten som födde upp den unge Zeus, och Persephone, gudinnan som varje år återvände från underjorden. Tillsammans säger de något om det du kan ge andra: omsorg som när och en förmåga att komma tillbaka till ljuset.
 
 Månen beskriver ett känsloliv som söker jämvikt och skönhet. Det blir som starkast när du ger dig själv samma omsorg som du så gärna ger andra.
+
+## Före och efter: samma stycke
+
+Ur provkörningen för TestB (påhittad klient, tredje person). Bara uppgifter som stod i texten används. Före-versionen visar felen F41–F44.
+
+### Före
+
+> Den snävaste stora aspekten är en kvadrat till Ceres, snävare än en grad och applicerande. Ceres står för omsorg och näring, att ta hand om och bli omhändertagen. Kvadraten visar en spänning mellan Tvillingsolens behov av frihet och rörlighet och Ceres krav på att vårda och finnas kvar. Spänningen är under utveckling och blir tydligare med tiden. Vägen ut går genom Ceres, som står i sextil till Venus och i trigon till MC. […] Solen står i opposition till Saturnus, på ett par grader och separerande. […] Det är en av rapportens röda trådar: lätthet och ansvar behöver mötas. Aspekten är separerande och har redan satt sin prägel. Vägen ut finns i ascendenten. Solen står i sextil till ascendenten och Saturnus i trigon till den …
+
+### Efter
+
+> Det finns en dragning i TestB mellan att få röra sig fritt och att stanna och ta hand om. Solen står i en snäv kvadrat till Ceres, som bär namnet efter skördens gudinna, hon som vandrade över jorden med facklor i händerna för att finna sin dotter. Tvillingarnas lust att vara överallt möter här ett lika starkt behov av att vårda det som växer. Spänningen hittar sin form i arbetet och i de nära relationerna, där Ceres har stöd av både Venus och MC. Omsorgen blir då något hen väljer att ge. Samma rörelse syns i Solens opposition till Saturnus, härskaren över kallelsen. Lättheten och allvaret behöver varandra och hos TestB möts de i sättet att möta världen, där båda planeterna har harmoniska kontakter till ascendenten. Den som träffar hen ser någon som kan skämta och ändå hålla det hen lovar.
+
+### Vad som ändrades
+
+- Stycket börjar med det mänskliga, inte med aspekten.
+- Avstånd, "applicerande" och "separerande" är borta.
+- Myten om Demeter är invävd i samma mening som placeringen.
+- Den röda tråden märks genom temat, inte genom att den pekas ut.
+- Vägen ut står en gång, med vanliga ord.
+

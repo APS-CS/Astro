@@ -7,12 +7,12 @@ Varje post har ett nummer (F1, F2 …) så att den kan nämnas i en kontroll. Ko
 ## Innehåll
 
 1. Indata och beräkning (F1–F5, F36–F37)
-2. Hus, tecken, aspekter och figurer (F6–F11)
+2. Hus, tecken, aspekter och figurer (F6–F11, F48)
 3. Mått och precision (F12–F15)
-4. Mytologi och historia (F16–F22, F31, F39)
+4. Mytologi och historia (F16–F22, F31, F39, F45–F46)
 5. Astronomi (F23–F25, F32)
-6. Tolkning och person (F26–F28, F35, F38, F40)
-7. Språk (F29–F30, F33–F34)
+6. Tolkning och person (F26–F28, F35, F38, F40–F42, F47)
+7. Språk (F29–F30, F33–F34, F43–F44)
 
 ## 1. Indata och beräkning
 
@@ -36,6 +36,7 @@ Varje post har ett nummer (F1, F2 …) så att den kan nämnas i en kontroll. Ko
 | F9 | En punkt i kvadrat mot två planeter kallades T-kvadrat trots att ingen opposition fanns | Figurer bara enligt R1. Står figuren inte under Figurer finns den inte | Faktaarket (R1) | Inträffat |
 | F10 | En aspekt som faktiskt fanns (Månen kvadrat Nordnoden) saknades i texten | Gå igenom faktorns hela aspektlista innan delen skrivs | Faktaarket (blocken, R18) | Inträffat |
 | F11 | Asteroiden Lilith (MPC 1181) kan förväxlas med Lilith (Svarta månen, medelapogeum) | Lilith i faktaarket är medelapogeum. Asteroiden skrivs "asteroiden Lilith" | Faktaarket (namn, MPC-nummer) | Risk |
+| F48 | En fixstjärna beskrivs i kvadrat eller trigon mot en faktor, eller med sitt eget tecken och gradtal | Faktaarket redovisar bara konjunktion på longitud (R23) och anger inte stjärnans position | Faktaarket (R23), `fixstjarnor.md`, `kontrollera_text.py` | Risk |
 
 ## 3. Mått och precision
 
@@ -61,6 +62,8 @@ Bygg in rättelsen i texten när en populär version avviker från källorna. Up
 | F22 | Häxprocesserna utplånade kvinnors örtkunskap | Helare och barnmorskor kunde misstänkas, men de var inte de typiska anklagade, och barnmorskor var oftare vittnen. Örtböcker trycktes under samma tid. Folklig läkekonst trängdes undan långsamt av utbildade läkare | Tidigare kontroll | Risk (rättat i texten innan leverans) |
 | F31 | Skytten framställdes som kentaurtecken förknippat med Krotos | Kentaurbilden knyts oftast till Chiron, men i den grekiska stjärnmytologin hörde Chiron främst till stjärnbilden Kentauren. Eratosthenes såg Skytten som Krotos, Pans son, som var en satyr och inte en kentaur | Tidigare kontroll (Eratosthenes enligt sammanställning) | Inträffat (i slutredigeringen) |
 | F39 | Fiskarna "bar Afrodite och Eros i säkerhet över floden Eufrat" | Hos Ovidius hoppar Afrodite med Eros ut i Eufrat, och två fiskar simmar in under dem och bär dem på ryggen. I andra versioner tar gudarna själva fiskarnas gestalt | Ovidius, Fasti 2.458 ff., och Hyginus, Astronomica 2.30 (Theoi) | Inträffat (provkörning) |
+| F45 | Aldebaran, Regulus, Antares och Fomalhaut framställs som persernas fyra kungliga väktare, och de behenska stjärnorna som en lista för födelsehoroskop | Sammanställningen av de kungliga stjärnorna är sen och omstridd (Davis 1945), och persernas Tishtrya är Sirius. De behenska stjärnorna kommer från medeltidens talismanmagi | `fixstjarnor.md`, avsnitt 2 | Risk |
+| F46 | Plejaden Alcyone blandas ihop med Alcyone, Keyx hustru, som blev en isfågel | Stjärnan är plejaden, en av Atlas och Pleiones döttrar | `fixstjarnor.md` | Risk |
 
 ## 5. Astronomi
 
@@ -81,6 +84,9 @@ Bygg in rättelsen i texten när en populär version avviker från källorna. Up
 | F35 | Asteroider valdes efter vilken myt som var känd (Chariklo, 0°02′) i stället för efter orb (Ducrosa, 0°00′ utelämnades) | Ordna efter orb och vikt enligt `asteroider.md`. En asteroid utan kontrollerad myt nämns med det som är kontrollerat eller utelämnas med motivering i arbetsunderlaget | asteroider.md, arbetsunderlaget | Inträffat (provkörning) |
 | F38 | Snäva tyngdpunkter utelämnades (Uranus konjunktion ASC 0°22′, Lyckopunkten kvadrat ASC 0°03′) och tillstånd som station, sekt och månfas saknades | Allt med orb högst 1°00′ i Tyngdpunkter och alla tillstånd i faktorns block tas med eller utelämnas med motivering | Arbetsunderlaget, täckningskontrollen i kontrollera_text.py | Inträffat (provkörning) |
 | F40 | En spänning beskrevs utan väg ut i horoskopet ("behöver balanseras", "när du själv får välja det") | Varje spänning knyts till en namngiven placering som visar vägen ut | tolkning.md, avsnitt 5 | Inträffat (provkörning) |
+| F41 | Katalogtext: varje aspekt, mindre aspekt, tillstånd och asteroidkontakt skrevs ut (112 mindre aspekter och 17 stycken med asteroidaspekter i en rapport om knappt 20 000 ord) | Allt vägs in men bara det som bär mest skrivs ut. Tak per avsnitt | disposition.md avsnitt 5, arbetsunderlagets tre beslut | Inträffat (provkörning TestB) |
+| F42 | Text om texten: "det är rapportens tredje röda tråd", "faktaarket använder medelnoden" | En röd tråd märks genom att temat återkommer. Rapporten nämner inte sina egna källor eller delar | stil.md avsnitt 4 | Inträffat (provkörning TestB) |
+| F47 | En fixstjärna läses som ett öde eller en olycka, till exempel Algol som våld eller Antares som fall | Jordad mittläsning: stjärnan färgar faktorn den står vid och förutsäger ingen händelse | `fixstjarnor.md`, tolkning.md | Risk |
 
 ## 7. Språk
 
@@ -90,3 +96,5 @@ Bygg in rättelsen i texten när en populär version avviker från källorna. Up
 | F30 | Felskriven mening efter omarbetning ("att huset Placidus-husen är olika stora") | Läs om hela meningen efter varje ändring | Skillen svensk-sprakgranskning | Inträffat |
 | F33 | Mönstret "inte X, utan Y" som stilgrepp ("Det är inte en börda. Det är din väg.") | Säg det positiva direkt | stil.md, avsnitt 4 | Inträffat (provkörning) |
 | F34 | Uppräkningar i tre led för rytmens skull ("ordning, nytta och ansvar") och avslutande stycken som upprepar | Ett eller två led med innehåll. Avsluta med något nytt eller inte alls | stil.md, avsnitt 4 | Inträffat (provkörning) |
+| F43 | Samma formel i varje avsnitt ("blir som starkast när" 21 gånger) och samma väg ut upprepad (Ceres trigon MC 11 gånger) | Högst två gånger per formel. En väg ut berättas fullt ut en gång | stil.md avsnitt 4, disposition.md avsnitt 5 | Inträffat (provkörning TestB) |
+| F44 | Fackord och mått i löptexten: applicerande, separerande, slutdispositor, sekt, glädjehus, teckengräns, gradavstånd och antal dygn | Fackordslistan med omskrivningar | stil.md avsnitt 6 och 7, läsarläsningen | Inträffat (provkörning TestB) |
